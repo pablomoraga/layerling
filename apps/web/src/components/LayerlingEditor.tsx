@@ -438,6 +438,7 @@ import { useConfirmTabClose } from "@/lib/useConfirmTabClose";
 const CableChannelPanel = lazyPanel(() => import("./workplane/CableChannelPanel").then((module) => module.CableChannelPanel));
 const IconTagPanel = lazyPanel(() => import("@/components/workplane/IconTagPanel").then((module) => module.IconTagPanel));
 // [mis-mejoras] CanSat panel.
+const HistoryTimelinePanel = lazyPanel(() => import("@/components/workplane/HistoryTimelinePanel").then((m) => m.HistoryTimelinePanel)); // [mis-mejoras]
 const CansatPanel = lazyPanel(() => import("@/components/workplane/CansatPanel").then((module) => module.CansatPanel));
 const QrCodePanel = lazyPanel(() => import("@/components/workplane/QrCodePanel").then((module) => module.QrCodePanel));
 const ToolInsertPanel = lazyPanel(() => import("@/components/workplane/ToolInsertPanel").then((module) => module.ToolInsertPanel));
@@ -3809,6 +3810,7 @@ export function LayerlingEditor({
   const [iconTagPanelOpen, setIconTagPanelOpen] = useState(false);
   const [qrCodePanelOpen, setQrCodePanelOpen] = useState(false);
   const [cansatPanelOpen, setCansatPanelOpen] = useState(false); // [mis-mejoras]
+  const [historyTreeRequest, setHistoryTreeRequest] = useState(0); // [mis-mejoras]
   const [toolInsertPanelOpen, setToolInsertPanelOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // The list of updates over the design (#1530), so it can be read while a new tool is tried.
@@ -28729,6 +28731,7 @@ export function LayerlingEditor({
         toolbarMode={toolbarMode}
         cansatOpen={cansatPanelOpen}
         onCansatToggle={() => setCansatPanelOpen((open) => !open)}
+        onHistoryTree={() => setHistoryTreeRequest((count) => count + 1)}
         projectName={projectName}
         onProjectNameChange={onProjectNameChange}
         onToolbarModeChange={(mode) => {
@@ -29462,6 +29465,27 @@ export function LayerlingEditor({
         />
       ) : null}
       <AppFooter variant="editor" showHoverHints={workspaceSettings.showHoverHints || workspaceSettings.hoverHintsOffOnWorkplaneOnly} hoverHintsSkip={workspaceSettings.showHoverHints ? undefined : onTheWorkplane} version={LYL_CREATED_WITH_VERSION} onBugReport={() => void saveBugReport()} />
+      {toolbarMode === "geometry" ? (
+        // [mis-mejoras] Línea de tiempo, versiones y ramas, bajo el cubo de vista.
+        <HistoryTimelinePanel
+          entries={history}
+          index={historyIndex}
+          viewIndex={historyViewIndex}
+          describe={(state: number) => historyStepText(describeHistoryViewStep(state), workspaceSettings.accuracy)}
+          shapes={shapes}
+          projectId={projectId}
+          language={editorLanguage}
+          treeRequest={historyTreeRequest}
+          onView={(state: number) => {
+            if (historyViewIndex === null) openHistoryView();
+            setHistoryViewIndex(state);
+          }}
+          onRestore={(restored: WorkplaneShape[], message: string) => {
+            if (historyViewIndex !== null) closeHistoryView();
+            commitShapes(restored, [], message);
+          }}
+        />
+      ) : null}
       {historyViewState && toolbarMode === "geometry" ? (
         <HistoryViewOverlay
           index={historyViewState.index}

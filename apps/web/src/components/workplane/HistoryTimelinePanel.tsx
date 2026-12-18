@@ -1,0 +1,283 @@
+"use client";
+
+/**
+ * [mis-mejoras] Historial de diseño al estilo de Fusion 360: un panel en el hueco bajo el cubo de vista, junto a los
+ * botones de cámara, con
+ *  - la línea de tiempo de los pasos (pulsar uno abre la Vista del historial de layerling en ese paso), y
+ *  - un árbol con las versiones guardadas y las ramas: lo que se deshizo y se dejó al hacer otra cosa.
+ * Restaurar una versión o una rama la pone en el diseño como un paso nuevo, así que Deshacer la quita.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { EditorHistoryEntry } from "@/lib/editorHistory";
+import type { Language } from "@/lib/i18n";
+import type { WorkplaneShape } from "@/types/layerling";
+import { historyTreeText, type HistoryTreeKey } from "@/lib/historyTree/historyTreeMessages";
+import { droppedBranch, loadVersions, newVersionId, saveVersions, type DesignVersion } from "@/lib/historyTree/historyVersions";
+import "./historyTimeline.css";
+
+type Tab = "steps" | "tree";
+
+const STEPS_SHOWN = 300;
+
+function clock(at: number | undefined) {
+  if (!at) return "";
+  const date = new Date(at);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+export function HistoryTimelinePanel({
+  entries,
+  index,
+  viewIndex,
+  describe,
+  shapes,
+  projectId,
+  language,
+  treeRequest,
+  onView,
+  onRestore,
+}: {
+  entries: readonly EditorHistoryEntry[];
+  /** The live state's index. */
+  index: number;
+  /** The state the History view shows, null when it is closed. */
+  viewIndex: number | null;
+  /** The sentence for the step that led to state `i`. */
+  describe: (i: number) => string;
+  shapes: readonly WorkplaneShape[];
+  projectId: string | null | undefined;
+  language: Language;
+  /** Changes each time the ribbon's «Version tree» is pressed: the panel opens on its tree. */
+  treeRequest: number;
+  onView: (i: number) => void;
+  onRestore: (shapes: WorkplaneShape[], message: string) => void;
+}) {
+  const tx = (key: HistoryTreeKey, values?: Record<string, string | number>) => historyTreeText(language, key, values);
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem("layerling.historyPanel") !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const [tab, setTab] = useState<Tab>("steps");
+  const [versions, setVersions] = useState<DesignVersion[]>(() => loadVersions(projectId));
+  const [message, setMessage] = useState<string | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("layerling.historyPanel", open ? "open" : "closed");
+    } catch {
+      /* no storage: the panel just forgets */
+    }
+  }, [open]);
+
+  useEffect(() => setVersions(loadVersions(projectId)), [projectId]);
+
+  useEffect(() => {
+    if (treeRequest === 0) return;
+    setOpen(true);
+    setTab("tree");
+  }, [treeRequest]);
+
+  const store = (next: DesignVersion[]) => {
+    setVersions(next);
+    if (!saveVersions(projectId, next)) setMessage(tx("storageFull"));
+  };
+
+  // Branches: a step made after Undo throws the redo steps away; keep the state they led to.
+  const previous = useRef<{ entries: readonly EditorHistoryEntry[]; index: number; projectId: string | null | undefined }>({ entries, index, projectId });
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = { entries, index, projectId };
+    if (before.projectId !== projectId || before.entries === entries) return;
+    const branch = droppedBranch(before.entries, before.index, entries);
+    if (!branch) return;
+    const next = [
+      ...loadVersions(projectId),
+      { id: newVersionId(), name: tx("branchName", { step: branch.step }), kind: "branch" as const, at: Date.now(), step: branch.step, steps: branch.steps, shapes: branch.shapes },
+    ];
+    store(next);
+    // tx and store only read state that this effect does not depend on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, index, projectId]);
+
+  // The gap right of the camera buttons, under the view cube.
+  useLayoutEffect(() => {
+    const place = () => {
+      const controls = document.querySelector(".camera-controls");
+      const cube = document.querySelector(".view-cube");
+      if (!controls) {
+        setPosition(null);
+        return;
+      }
+      const rect = controls.getBoundingClientRect();
+      const top = Math.max(rect.top, cube ? cube.getBoundingClientRect().bottom + 12 : rect.top);
+      setPosition({ left: rect.right + 8, top, maxHeight: Math.max(160, window.innerHeight - top - 90) });
+    };
+    place();
+    const timer = window.setInterval(place, 1500);
+    window.addEventListener("resize", place);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+
+  const steps = useMemo(() => {
+    const first = Math.max(0, entries.length - STEPS_SHOWN);
+    const list: { i: number; text: string; at?: number }[] = [];
+    for (let i = entries.length - 1; i >= first; i -= 1) list.push({ i, text: i === 0 ? tx("start") : describe(i), at: entries[i].at });
+    return list;
+    // tx follows the language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, describe, language]);
+
+  const saveVersion = () => {
+    const count = versions.filter((entry) => entry.kind === "version").length + 1;
+    const name = window.prompt(tx("versionName"), tx("versionDefault", { count }));
+    if (name === null) return;
+    store([...versions, { id: newVersionId(), name: name.trim() || tx("versionDefault", { count }), kind: "version", at: Date.now(), step: index, shapes: structuredClone([...shapes]) }]);
+    setTab("tree");
+    setMessage(tx("versionSaved"));
+  };
+  const restore = (version: DesignVersion) => {
+    onRestore(structuredClone(version.shapes), tx("restored", { name: version.name }));
+    setMessage(tx("restored", { name: version.name }));
+  };
+  const rename = (version: DesignVersion) => {
+    const name = window.prompt(tx("versionName"), version.name);
+    if (!name?.trim()) return;
+    store(versions.map((entry) => (entry.id === version.id ? { ...entry, name: name.trim() } : entry)));
+  };
+  const remove = (version: DesignVersion) => {
+    if (!window.confirm(tx("removeConfirm", { name: version.name }))) return;
+    store(versions.filter((entry) => entry.id !== version.id));
+  };
+
+  if (!position) return null;
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="history-timeline-pill"
+        style={{ left: position.left, top: position.top }}
+        onClick={() => setOpen(true)}
+        title={tx("expand")}
+        aria-label={tx("expand")}
+        data-testid="history-timeline-open"
+      >
+        <ClockIcon />
+        <span>{entries.length - 1}</span>
+      </button>
+    );
+  }
+
+  // The tree: the main line from the start to now, with each version and branch hanging at its step.
+  const hung = [...versions].sort((one, other) => one.step - other.step || one.at - other.at);
+
+  return (
+    <aside className="history-timeline" style={{ left: position.left, top: position.top, maxHeight: position.maxHeight }} aria-label={tx("title")} data-testid="history-timeline">
+      <header className="history-timeline-head">
+        <ClockIcon />
+        <strong>{tx("title")}</strong>
+        <button type="button" className="history-timeline-icon" onClick={() => setOpen(false)} title={tx("collapse")} aria-label={tx("collapse")}>
+          ‹
+        </button>
+      </header>
+      <div className="history-timeline-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === "steps"} className={tab === "steps" ? "active" : ""} onClick={() => setTab("steps")}>
+          {tx("tabSteps")}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "tree"} className={tab === "tree" ? "active" : ""} onClick={() => setTab("tree")} data-testid="history-tree-tab">
+          {tx("tabTree")}
+        </button>
+      </div>
+      {message ? (
+        <p className="history-timeline-message" onClick={() => setMessage(null)}>
+          {message}
+        </p>
+      ) : null}
+      {tab === "steps" ? (
+        <ol className="history-timeline-steps">
+          {steps.map((step) => {
+            const live = step.i === index;
+            const shown = viewIndex === step.i;
+            const undone = step.i > index;
+            return (
+              <li key={step.i}>
+                <button
+                  type="button"
+                  className={`history-timeline-step${live ? " live" : ""}${shown ? " shown" : ""}${undone ? " undone" : ""}`}
+                  onClick={() => onView(step.i)}
+                  title={`${step.text}\n${tx("stepHint")}`}
+                >
+                  <span className="history-timeline-dot" aria-hidden="true" />
+                  <span className="history-timeline-number">{step.i}</span>
+                  <span className="history-timeline-text">{step.text}</span>
+                  <span className="history-timeline-time">{live ? tx("stepNow") : clock(step.at)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <div className="history-tree">
+          <button type="button" className="history-timeline-save" onClick={saveVersion} data-testid="history-save-version">
+            + {tx("saveVersion")}
+          </button>
+          <p className="history-tree-hint">{tx("branchHint")}</p>
+          <ul className="history-tree-root">
+            <li>
+              <span className="history-tree-node root">{tx("start")}</span>
+              <ul>
+                <li>
+                  <span className="history-tree-node main">
+                    {tx("mainLine")} · {tx("steps", { count: entries.length - 1 })}
+                  </span>
+                  <ul>
+                    {hung.map((version) => (
+                      <li key={version.id} className={`history-tree-item ${version.kind}`}>
+                        <div className="history-tree-card" title={version.kind === "branch" ? tx("branchHint") : tx("restoreHint")}>
+                          <span className="history-tree-badge">{version.kind === "branch" ? "⑂" : "★"}</span>
+                          <span className="history-tree-name">{version.name}</span>
+                          <span className="history-tree-meta">
+                            {tx("atStep", { step: version.step })}
+                            {version.steps ? ` · ${tx("steps", { count: version.steps })}` : ""} · {tx("bodies", { count: version.shapes.length })} · {clock(version.at)}
+                          </span>
+                          <span className="history-tree-actions">
+                            <button type="button" onClick={() => restore(version)} title={tx("restoreHint")}>
+                              {tx("restore")}
+                            </button>
+                            <button type="button" onClick={() => rename(version)}>{tx("rename")}</button>
+                            <button type="button" className="danger" onClick={() => remove(version)}>{tx("remove")}</button>
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                    <li className="history-tree-item now">
+                      <span className="history-tree-node now">● {tx("stepNow")} ({index})</span>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+          {hung.length === 0 ? <p className="history-tree-hint">{tx("noVersions")}</p> : null}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}

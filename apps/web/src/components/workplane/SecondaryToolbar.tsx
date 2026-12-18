@@ -26,6 +26,7 @@ import { useWheelField } from "@/lib/useWheelField";
 import { wheelNextValue } from "@/lib/wheelValueStep";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { getLanguage, t, type MessageKey } from "@/lib/i18n";
+import { historyTreeText } from "@/lib/historyTree/historyTreeMessages";
 import { cansatText } from "@/lib/cansat/cansatMessages"; // [mis-mejoras]
 import { useLanguage } from "@/lib/useLanguage";
 import { useBrandLogoSrc } from "@/lib/useBrandLogoSrc";
@@ -289,6 +290,7 @@ function pinnedShapesPanelHome(section: HTMLElement) {
 export function SecondaryToolbar({
   toolbarMode,
   cansatOpen = false,
+  onHistoryTree,
   onCansatToggle,
   projectName,
   onProjectNameChange,
@@ -502,6 +504,8 @@ export function SecondaryToolbar({
   toolbarMode: ToolbarMode;
   /** [mis-mejoras] The CanSat tab: a panel over the 3D editor, not a mode of its own. */
   cansatOpen?: boolean;
+  /** [mis-mejoras] Opens the history panel on its version tree. */
+  onHistoryTree?: () => void;
   onCansatToggle?: () => void;
   projectName: string;
   onProjectNameChange?: (name: string) => void;
@@ -1227,6 +1231,8 @@ export function SecondaryToolbar({
     { id: "undo", label: t("editor.tool.undo"), icon: ToolbarUndoIcon, action: onUndo, enabled: canUndo, hint: canUndo ? undoHint : null, onHover: onUndoRedoHover },
     { id: "redo", label: t("editor.tool.redo"), icon: ToolbarRedoIcon, action: onRedo, enabled: canRedo, hint: canRedo ? redoHint : null, onHover: onUndoRedoHover },
     { id: "history", label: t("editor.tool.history"), icon: ToolbarHistoryIcon, action: onHistoryView, enabled: canHistoryView, active: historyViewActive },
+    // [mis-mejoras] Árbol de versiones y ramas del panel de historial.
+    ...(onHistoryTree ? [{ id: "historyTree", label: historyTreeText(getLanguage(), "tool"), icon: ToolbarVersionTreeIcon, action: onHistoryTree, enabled: !historyViewActive, hint: historyTreeText(getLanguage(), "toolHint") }] : []),
   ];
   const visibilityTools = [
     {
@@ -2494,5 +2500,18 @@ export function SecondaryToolbar({
         />
       ) : null}
     </div>
+  );
+}
+
+/** [mis-mejoras] A trunk with a branch: the version tree of the history panel. */
+function ToolbarVersionTreeIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="6" cy="5" r="2.2" />
+      <circle cx="6" cy="19" r="2.2" />
+      <circle cx="18" cy="9" r="2.2" />
+      <path d="M6 7.2v9.6" />
+      <path d="M18 11.2c0 3-3 4-6 4.3S6 16 6 16" />
+    </svg>
   );
 }

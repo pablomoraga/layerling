@@ -1,0 +1,292 @@
+/* [mis-mejoras] Panel de historial bajo el cubo de vista. */
+.history-timeline,
+.history-timeline-pill {
+  position: fixed;
+  z-index: 35;
+  font-size: 12.5px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--tile, #fff) 94%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgb(15 40 80 / 14%);
+  backdrop-filter: blur(6px);
+}
+
+.history-timeline-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.history-timeline-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.history-timeline {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  overflow: hidden;
+}
+
+.history-timeline-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 6px;
+}
+
+.history-timeline-head strong {
+  flex: 1;
+}
+
+.history-timeline-icon {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+
+.history-timeline-icon:hover {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.history-timeline-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-timeline-tabs button {
+  flex: 1;
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 4px;
+  background: transparent;
+  color: var(--muted-strong, inherit);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.history-timeline-tabs button.active {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+}
+
+.history-timeline-message {
+  margin: 6px 8px 0;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  cursor: pointer;
+}
+
+.history-timeline-steps {
+  list-style: none;
+  margin: 0;
+  padding: 6px 6px 8px;
+  overflow-y: auto;
+  position: relative;
+}
+
+.history-timeline-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px 26px 1fr auto;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-timeline-step::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.history-timeline-step:hover {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.history-timeline-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tile, #fff);
+  border: 2px solid var(--primary);
+}
+
+.history-timeline-step.live .history-timeline-dot {
+  background: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.history-timeline-step.shown {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.history-timeline-step.undone {
+  opacity: 0.55;
+}
+
+.history-timeline-step.undone .history-timeline-dot {
+  border-style: dashed;
+}
+
+.history-timeline-number,
+.history-timeline-time {
+  color: var(--muted-strong, inherit);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.history-timeline-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.history-tree {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px;
+}
+
+.history-timeline-save {
+  width: 100%;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-tree-hint {
+  margin: 6px 2px;
+  color: var(--muted-strong, inherit);
+  font-size: 11.5px;
+}
+
+.history-tree-root,
+.history-tree-root ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-tree-root ul {
+  margin-left: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.history-tree-root li {
+  position: relative;
+  margin: 5px 0;
+}
+
+.history-tree-root ul > li::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 11px;
+  width: 10px;
+  border-top: 2px solid var(--border);
+}
+
+.history-tree-node {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  font-weight: 600;
+}
+
+.history-tree-node.now {
+  background: var(--primary);
+  color: #fff;
+}
+
+.history-tree-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 1px 4px;
+  padding: 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--tile, #fff);
+}
+
+.history-tree-item.branch .history-tree-card {
+  border-style: dashed;
+}
+
+.history-tree-badge {
+  grid-row: span 3;
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.history-tree-name {
+  font-weight: 600;
+}
+
+.history-tree-meta {
+  color: var(--muted-strong, inherit);
+  font-size: 11px;
+}
+
+.history-tree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.history-tree-actions button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.history-tree-actions button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.history-tree-actions button.danger:hover {
+  border-color: #c0392b;
+  color: #c0392b;
+}
