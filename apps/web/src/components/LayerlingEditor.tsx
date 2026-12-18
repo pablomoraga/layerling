@@ -276,6 +276,8 @@ import { revolveAxisShift, revolveAxisWorld } from "@/lib/revolveAxis";
 import { buildSketchRevolveMesh, DEFAULT_SKETCH_REVOLVE_SETTINGS, normalizeSketchRevolveSettings, type SketchRevolveMesh } from "@/lib/sketchRevolve";
 import { AppFooter } from "@/components/AppFooter";
 import { QuickGuide } from "@/components/QuickGuide"; // [mis-mejoras]
+import { AcademyButton } from "@/components/workplane/AcademyButton"; // [mis-mejoras]
+import { academyText } from "@/lib/academy/academyCourse"; // [mis-mejoras]
 import { useFileAccept } from "@/lib/fileAccept";
 import { clipboardFonts, customFontIdsUsed, exportLylProject, registerClipboardFonts, LYL_CREATED_WITH_VERSION, LYL_MEDIA_TYPE, lylThumbnailFiles } from "@/lib/lylProject";
 import { capturedDesignPicture, exportThumbnail, projectThumbnailPngBytes } from "@/lib/backupDownload";
@@ -441,6 +443,7 @@ import { useConfirmTabClose } from "@/lib/useConfirmTabClose";
 const CableChannelPanel = lazyPanel(() => import("./workplane/CableChannelPanel").then((module) => module.CableChannelPanel));
 const IconTagPanel = lazyPanel(() => import("@/components/workplane/IconTagPanel").then((module) => module.IconTagPanel));
 // [mis-mejoras] CanSat panel.
+const AcademyPanel = lazyPanel(() => import("@/components/workplane/AcademyPanel").then((m) => m.AcademyPanel)); // [mis-mejoras]
 const HistoryTimelinePanel = lazyPanel(() => import("@/components/workplane/HistoryTimelinePanel").then((m) => m.HistoryTimelinePanel)); // [mis-mejoras]
 const CansatPanel = lazyPanel(() => import("@/components/workplane/CansatPanel").then((module) => module.CansatPanel));
 const QrCodePanel = lazyPanel(() => import("@/components/workplane/QrCodePanel").then((module) => module.QrCodePanel));
@@ -3839,6 +3842,7 @@ export function LayerlingEditor({
   const [iconTagPanelOpen, setIconTagPanelOpen] = useState(false);
   const [qrCodePanelOpen, setQrCodePanelOpen] = useState(false);
   const [cansatPanelOpen, setCansatPanelOpen] = useState(false); // [mis-mejoras]
+  const [academyOpen, setAcademyOpen] = useState(false); // [mis-mejoras]
   const [historyTreeRequest, setHistoryTreeRequest] = useState(0); // [mis-mejoras]
   const [toolInsertPanelOpen, setToolInsertPanelOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -28857,6 +28861,14 @@ export function LayerlingEditor({
         cansatOpen={cansatPanelOpen}
         onCansatToggle={() => setCansatPanelOpen((open) => !open)}
         onHistoryTree={() => setHistoryTreeRequest((count) => count + 1)}
+        academyButton={
+          <AcademyButton
+            active={academyOpen}
+            label={academyText(editorLanguage).button}
+            hint={academyText(editorLanguage).buttonHint}
+            onClick={() => setAcademyOpen((open) => !open)}
+          />
+        }
         projectName={projectName}
         onProjectNameChange={onProjectNameChange}
         onToolbarModeChange={(mode) => {
@@ -29635,6 +29647,16 @@ export function LayerlingEditor({
         />
       ) : null}
       <AppFooter variant="editor" showHoverHints={workspaceSettings.showHoverHints || workspaceSettings.hoverHintsOffOnWorkplaneOnly} hoverHintsSkip={workspaceSettings.showHoverHints ? undefined : onTheWorkplane} version={LYL_CREATED_WITH_VERSION} onBugReport={() => void saveBugReport()} center={<QuickGuide onOpenShortcuts={() => setShortcutsOpen(true)} />} />
+      {/* [mis-mejoras] Academia: tutorial práctico. */}
+      {academyOpen && !historyViewState ? (
+        <AcademyPanel
+          language={editorLanguage}
+          shapes={shapes}
+          mode={toolbarMode === "sketch" ? "sketch" : "geometry"}
+          cansatOpen={cansatPanelOpen}
+          onClose={() => setAcademyOpen(false)}
+        />
+      ) : null}
       {toolbarMode === "geometry" ? (
         // [mis-mejoras] Línea de tiempo, versiones y ramas, bajo el cubo de vista.
         <HistoryTimelinePanel

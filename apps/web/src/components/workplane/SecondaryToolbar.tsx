@@ -294,6 +294,7 @@ export function SecondaryToolbar({
   toolbarMode,
   cansatOpen = false,
   onHistoryTree,
+  academyButton,
   onCansatToggle,
   projectName,
   onProjectNameChange,
@@ -509,6 +510,8 @@ export function SecondaryToolbar({
   cansatOpen?: boolean;
   /** [mis-mejoras] Opens the history panel on its version tree. */
   onHistoryTree?: () => void;
+  /** [mis-mejoras] The Academy's button, beside focus mode. */
+  academyButton?: ReactNode;
   onCansatToggle?: () => void;
   projectName: string;
   onProjectNameChange?: (name: string) => void;
@@ -2433,6 +2436,7 @@ export function SecondaryToolbar({
           <ProjectNameField projectName={projectName} onProjectNameChange={onProjectNameChange} />
         </div>
         <div className="toolbar-title-row-actions">
+          {academyButton}
           {/* Focus mode (Discussion #1554): this row and the footer make room, a small bar over the view keeps the tabs. */}
           {onFocusModeChange ? (
             <button
@@ -2493,6 +2497,7 @@ export function SecondaryToolbar({
       {focusMode && onFocusModeChange ? (
         <FocusModeBar
           extraTab={cansatTab}
+          extraAction={academyButton}
           toolbarMode={toolbarMode === "sketch" ? "sketch" : "geometry"}
           sketchDisabled={historyViewActive}
           onSelectMode={selectToolbarMode}

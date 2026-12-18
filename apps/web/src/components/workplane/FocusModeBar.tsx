@@ -36,9 +36,12 @@ export function FocusModeBar({
   showSearch,
   nameField,
   extraTab,
+  extraAction,
 }: {
   /** [mis-mejoras] A tab after Sketch (CanSat). */
   extraTab?: ReactNode;
+  /** [mis-mejoras] A button before Leave (the Academy). */
+  extraAction?: ReactNode;
   toolbarMode: "geometry" | "sketch";
   sketchDisabled: boolean;
   onSelectMode: (mode: "geometry" | "sketch") => void;
@@ -130,6 +133,7 @@ export function FocusModeBar({
         <ToolbarSettingsIcon />
       </button>
       <GuideHelpLink section="focusMode" iconSize={17} />
+      {extraAction}
       <button
         className="action-icon-button focus-mode-leave"
         type="button"
