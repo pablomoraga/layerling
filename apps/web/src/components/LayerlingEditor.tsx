@@ -274,6 +274,7 @@ import { rememberSketchCornerSize } from "@/lib/sketchCornerMemory";
 import { revolveAxisShift, revolveAxisWorld } from "@/lib/revolveAxis";
 import { buildSketchRevolveMesh, DEFAULT_SKETCH_REVOLVE_SETTINGS, normalizeSketchRevolveSettings, type SketchRevolveMesh } from "@/lib/sketchRevolve";
 import { AppFooter } from "@/components/AppFooter";
+import { QuickGuide } from "@/components/QuickGuide"; // [mis-mejoras]
 import { useFileAccept } from "@/lib/fileAccept";
 import { clipboardFonts, customFontIdsUsed, exportLylProject, registerClipboardFonts, LYL_CREATED_WITH_VERSION, LYL_MEDIA_TYPE, lylThumbnailFiles } from "@/lib/lylProject";
 import { capturedDesignPicture, exportThumbnail, projectThumbnailPngBytes } from "@/lib/backupDownload";
@@ -29464,7 +29465,7 @@ export function LayerlingEditor({
           onClose={closeShapeContextMenu}
         />
       ) : null}
-      <AppFooter variant="editor" showHoverHints={workspaceSettings.showHoverHints || workspaceSettings.hoverHintsOffOnWorkplaneOnly} hoverHintsSkip={workspaceSettings.showHoverHints ? undefined : onTheWorkplane} version={LYL_CREATED_WITH_VERSION} onBugReport={() => void saveBugReport()} />
+      <AppFooter variant="editor" showHoverHints={workspaceSettings.showHoverHints || workspaceSettings.hoverHintsOffOnWorkplaneOnly} hoverHintsSkip={workspaceSettings.showHoverHints ? undefined : onTheWorkplane} version={LYL_CREATED_WITH_VERSION} onBugReport={() => void saveBugReport()} center={<QuickGuide onOpenShortcuts={() => setShortcutsOpen(true)} />} />
       {toolbarMode === "geometry" ? (
         // [mis-mejoras] Línea de tiempo, versiones y ramas, bajo el cubo de vista.
         <HistoryTimelinePanel

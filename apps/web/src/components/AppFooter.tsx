@@ -102,6 +102,7 @@ export function AppFooter({
   onBugReport,
   onShowWelcome,
   onShowAnnouncement,
+  center,
 }: {
   variant?: "dashboard" | "editor";
   version: string;
@@ -116,6 +117,8 @@ export function AppFooter({
   onShowWelcome?: () => void;
   /** On the start page while an announcement runs that was closed here: the way to read it again. */
   onShowAnnouncement?: () => void;
+  /** [mis-mejoras] Lo que va en el centro de la barra del editor (la guía rápida). */
+  center?: ReactNode;
 }) {
   const language = useLanguage();
   const simpleMode = useSimpleMode();
@@ -221,6 +224,7 @@ export function AppFooter({
           ))),
         ])}
       </div>
+      {center ? <div className="quick-guide-slot">{center}</div> : null}
       <div className="dashboard-legal-group">
         {joinWithDots([
           <a href={readmeUrl(language)} target="_blank" rel="noreferrer" key="readme" title={t("dashboard.projectOnGitHub")}>
