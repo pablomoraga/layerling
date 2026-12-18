@@ -4,7 +4,7 @@
   publish = "apps/web/.next-export"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "24"
   # La exportación es estática: sin el complemento de Next.js de Netlify, que es para servidores.
   NETLIFY_NEXT_PLUGIN_SKIP = "true"
 
