@@ -1,0 +1,14 @@
+# [mis-mejoras] Despliegue en Netlify como web estática (npm run export).
+[build]
+  command = "npm run export"
+  publish = "apps/web/.next-export"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # La exportación es estática: sin el complemento de Next.js de Netlify, que es para servidores.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
