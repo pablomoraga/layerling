@@ -125,3 +125,6 @@ apps/web/public/veiledning/
 
 # Built Romanian user guide.
 apps/web/public/ghid/
+
+# [mis-mejoras] Tema azul, generado por scripts/generate-blue-theme.mjs
+apps/web/src/app/blue-theme.generated.css

@@ -2766,6 +2766,10 @@ export type WorkplaneShape = {
   listFolder?: string;
   /** Drawn see-through in its own colour, like the usual "Transparent". Display only - a solid stays a solid. */
   transparent?: boolean;
+  /** [mis-mejoras] A CanSat guide (can volume, top zone): shown see-through, never exported, printed or counted. */
+  cansatGuide?: boolean;
+  /** [mis-mejoras] The CanSat's can body, so the CanSat panel can put lids on it. */
+  cansatRole?: "can";
   /** Sizes pinned on screen (Discussion #2458): they stay visible, and follow the body, when it is not selected. Display only. */
   pinnedSizes?: Array<"width" | "depth" | "height" | "inner">;
   /**

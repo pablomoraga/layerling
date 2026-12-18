@@ -437,6 +437,8 @@ import { useConfirmTabClose } from "@/lib/useConfirmTabClose";
  */
 const CableChannelPanel = lazyPanel(() => import("./workplane/CableChannelPanel").then((module) => module.CableChannelPanel));
 const IconTagPanel = lazyPanel(() => import("@/components/workplane/IconTagPanel").then((module) => module.IconTagPanel));
+// [mis-mejoras] CanSat panel.
+const CansatPanel = lazyPanel(() => import("@/components/workplane/CansatPanel").then((module) => module.CansatPanel));
 const QrCodePanel = lazyPanel(() => import("@/components/workplane/QrCodePanel").then((module) => module.QrCodePanel));
 const ToolInsertPanel = lazyPanel(() => import("@/components/workplane/ToolInsertPanel").then((module) => module.ToolInsertPanel));
 const SketchWorkspace = lazyPanel(() => import("./SketchWorkspace").then((module) => module.SketchWorkspace));
@@ -3806,6 +3808,7 @@ export function LayerlingEditor({
   /** The icon tag window: an SVG file, its width and OK (the library's Icon tag). */
   const [iconTagPanelOpen, setIconTagPanelOpen] = useState(false);
   const [qrCodePanelOpen, setQrCodePanelOpen] = useState(false);
+  const [cansatPanelOpen, setCansatPanelOpen] = useState(false); // [mis-mejoras]
   const [toolInsertPanelOpen, setToolInsertPanelOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // The list of updates over the design (#1530), so it can be read while a new tool is tried.
@@ -28724,6 +28727,8 @@ export function LayerlingEditor({
       <SecondaryToolbar
         interactionActiveRef={projectInteractionActiveRef}
         toolbarMode={toolbarMode}
+        cansatOpen={cansatPanelOpen}
+        onCansatToggle={() => setCansatPanelOpen((open) => !open)}
         projectName={projectName}
         onProjectNameChange={onProjectNameChange}
         onToolbarModeChange={(mode) => {
@@ -30337,6 +30342,40 @@ export function LayerlingEditor({
       ) : null}
       {iconTagPanelOpen && !historyViewState ? (
         <IconTagPanel onClose={() => setIconTagPanelOpen(false)} onCreate={createIconTag} />
+      ) : null}
+      {cansatPanelOpen && toolbarMode === "geometry" && !historyViewState ? (
+        <CansatPanel
+          shapes={shapes}
+          defaultAxis={buildPlates.newShapeOrigin(placementWorkplane)}
+          onClose={() => setCansatPanelOpen(false)}
+          onAddShapes={(added, message) => commitShapes([...shapes, ...added], added.map((shape) => shape.id), message)}
+          onReplaceShape={(next, message) => commitShapes(shapesRef.current.map((shape) => (shape.id === next.id ? next : shape)), next.id, message)}
+          onMakeLid={async (end, options) => {
+            // [mis-mejoras] The lid tool on the CanSat's can. The tool closes a body's upper end, so for the bottom the
+            // can is opened underneath, turned over, given its lid and turned back.
+            const holds = (shape: WorkplaneShape, id: string): boolean => shape.id === id || Boolean(shape.groupedShapes?.some((child) => holds(child, id)));
+            const isCan = (shape: WorkplaneShape): boolean => shape.cansatRole === "can" || Boolean(shape.groupedShapes?.some(isCan));
+            // The can itself, or the group it went into when a lid's thread or lugs were added to it.
+            const can = shapesRef.current.find(isCan);
+            if (!can) return { ok: false, message: "" };
+            if (end === "top") return makeLid(options, [can]);
+            const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+            // Only a can open at both ends (a tube) can take a bottom lid: the panel makes it so when a bottom lid is chosen.
+            const flipped: WorkplaneShape = { ...can, rotationX: 180 };
+            commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? flipped : shape)), can.id);
+            await settle();
+            const result = await makeLid(options, [flipped]);
+            await settle();
+            // No lid: the can goes back as it was.
+            if (result && typeof result === "object" && "ok" in result && result.ok === false) {
+              commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? can : shape)), can.id, undefined, undefined, true);
+              return result;
+            }
+            const turned = shapesRef.current.find((shape) => holds(shape, can.id));
+            if (turned) commitShapes(shapesRef.current.map((shape) => (shape.id === turned.id ? { ...shape, rotationX: 0 } : shape)), turned.id, undefined, undefined, true);
+            return result;
+          }}
+        />
       ) : null}
       {qrCodePanelOpen && !historyViewState ? (
         <QrCodePanel onClose={() => setQrCodePanelOpen(false)} onCreate={createQrCode} />

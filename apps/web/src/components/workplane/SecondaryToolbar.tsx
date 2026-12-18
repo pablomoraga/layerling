@@ -26,6 +26,7 @@ import { useWheelField } from "@/lib/useWheelField";
 import { wheelNextValue } from "@/lib/wheelValueStep";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { getLanguage, t, type MessageKey } from "@/lib/i18n";
+import { cansatText } from "@/lib/cansat/cansatMessages"; // [mis-mejoras]
 import { useLanguage } from "@/lib/useLanguage";
 import { useBrandLogoSrc } from "@/lib/useBrandLogoSrc";
 import { useSimpleMode } from "@/lib/useSimpleMode";
@@ -287,6 +288,8 @@ function pinnedShapesPanelHome(section: HTMLElement) {
 
 export function SecondaryToolbar({
   toolbarMode,
+  cansatOpen = false,
+  onCansatToggle,
   projectName,
   onProjectNameChange,
   onToolbarModeChange,
@@ -497,6 +500,9 @@ export function SecondaryToolbar({
   splitActive,
 }: {
   toolbarMode: ToolbarMode;
+  /** [mis-mejoras] The CanSat tab: a panel over the 3D editor, not a mode of its own. */
+  cansatOpen?: boolean;
+  onCansatToggle?: () => void;
   projectName: string;
   onProjectNameChange?: (name: string) => void;
   onToolbarModeChange: (mode: ToolbarMode) => void;
@@ -899,6 +905,20 @@ export function SecondaryToolbar({
   const visibilityMenuRef = useRef<HTMLDivElement>(null);
   const touchShapeStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const suppressNextShapeClickRef = useRef(false);
+  // [mis-mejoras] CanSat: opens its panel and leaves the 3D editor as it is.
+  const cansatTab = onCansatToggle ? (
+    <button
+      className={`toolbar-cansat-tab${cansatOpen ? " active" : ""}`}
+      type="button"
+      aria-pressed={cansatOpen}
+      title={cansatText(getLanguage(), "tabHint")}
+      onClick={onCansatToggle}
+      disabled={toolbarMode !== "geometry" || historyViewActive}
+      data-testid="cansat-tab"
+    >
+      {cansatText(getLanguage(), "tab")}
+    </button>
+  ) : null;
   const selectToolbarMode = (mode: "geometry" | "sketch") => {
     setShapesOpen(false);
     setVisibilityOpen(false);
@@ -2395,6 +2415,7 @@ export function SecondaryToolbar({
           >
             {t("editor.modeSketch")}
           </button>
+          {cansatTab}
         </div>
         <div className="toolbar-project-name">
           <ProjectNameField projectName={projectName} onProjectNameChange={onProjectNameChange} />
@@ -2459,6 +2480,7 @@ export function SecondaryToolbar({
       </div>
       {focusMode && onFocusModeChange ? (
         <FocusModeBar
+          extraTab={cansatTab}
           toolbarMode={toolbarMode === "sketch" ? "sketch" : "geometry"}
           sketchDisabled={historyViewActive}
           onSelectMode={selectToolbarMode}

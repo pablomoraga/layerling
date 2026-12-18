@@ -140,19 +140,20 @@ function baseWorkplaneGridPalette(theme: ResolvedAppTheme, configuredColor: stri
       border: { color: "#787878", opacity: 0.9 },
     };
   }
+  // [mis-mejoras] Cuadrícula azul en lugar de dorada.
   if (theme === "dark") {
     return {
-      minor: { color: "#6b5a2a", opacity: 0.5 },
-      major: { color: "#8f7526", opacity: 0.72 },
-      axis: { color: "#c9a23c", opacity: 0.92 },
-      border: { color: "#b08f2f", opacity: 0.88 },
+      minor: { color: "#2f4b6c", opacity: 0.5 },
+      major: { color: "#3f6c9e", opacity: 0.72 },
+      axis: { color: "#74a6de", opacity: 0.92 },
+      border: { color: "#5b8ec6", opacity: 0.88 },
     };
   }
   return {
-    minor: { color: "#e0c377", opacity: 0.55 },
-    major: { color: "#c08a12", opacity: 0.7 },
-    axis: { color: "#9c720c", opacity: 0.88 },
-    border: { color: "#b8830f", opacity: 0.9 },
+    minor: { color: "#a9c6e8", opacity: 0.55 },
+    major: { color: "#3f7fcc", opacity: 0.7 },
+    axis: { color: "#2a5f9f", opacity: 0.88 },
+    border: { color: "#3a76bd", opacity: 0.9 },
   };
 }
 
@@ -182,15 +183,16 @@ export function workplaneThemePalette(
       grid: workplaneGridPalette("light", configuredGridColor, "silver", configuredMajorColor),
     };
   }
+  // [mis-mejoras] Fondo y superficie azulados; un color elegido en los ajustes se sigue respetando.
   return theme === "dark"
     ? {
-        sceneBackground: "#141210",
-        surface: { color: "#332b16", opacity: 0.9 },
+        sceneBackground: "#10151c",
+        surface: { color: "#1b2a3d", opacity: 0.9 },
         grid: workplaneGridPalette("dark", configuredGridColor, "default", configuredMajorColor),
       }
     : {
-        sceneBackground: configuredBackground,
-        surface: { color: configuredSurface, opacity: 0.68 },
+        sceneBackground: configuredBackground.toLowerCase() === DEFAULT_WORKPLANE_BACKGROUND ? "#f3f7fb" : configuredBackground,
+        surface: { color: configuredSurface.toLowerCase() === DEFAULT_WORKPLANE_SURFACE_COLOR ? "#e4eefa" : configuredSurface, opacity: 0.68 },
         grid: workplaneGridPalette("light", configuredGridColor, "default", configuredMajorColor),
       };
 }

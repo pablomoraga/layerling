@@ -35,7 +35,10 @@ export function FocusModeBar({
   onLeave,
   showSearch,
   nameField,
+  extraTab,
 }: {
+  /** [mis-mejoras] A tab after Sketch (CanSat). */
+  extraTab?: ReactNode;
   toolbarMode: "geometry" | "sketch";
   sketchDisabled: boolean;
   onSelectMode: (mode: "geometry" | "sketch") => void;
@@ -115,6 +118,7 @@ export function FocusModeBar({
         >
           {t("editor.modeSketch")}
         </button>
+        {extraTab}
       </div>
       {nameField}
       {showSearch ? (

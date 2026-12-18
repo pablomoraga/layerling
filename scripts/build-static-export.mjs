@@ -31,6 +31,7 @@ run(["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/build-japanese-t
 run(["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/build-guide.mjs"]);
 run(["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/split-whats-new.mjs"]);
 run(["scripts/generate-graphite-theme.mjs"]);
+run(["scripts/generate-blue-theme.mjs"]); // [mis-mejoras] tema azul
 // Next.js 16 builds with Turbopack unless told otherwise. The CAD worker is
 // bundled by webpack, and the check below looks for its webpack runtime, so
 // the export asks for webpack there. Next.js 15 builds with webpack already

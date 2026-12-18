@@ -291,8 +291,9 @@ export function isNonSolidShapeKind(kind: WorkplaneShape["kind"]) {
  * the plate or a face to line parts up on. Neither is exported, cut, grouped, printed or counted
  * in the print estimate.
  */
-export function isNonSolidShape(shape: Pick<WorkplaneShape, "kind" | "imagePlate">) {
-  return isNonSolidShapeKind(shape.kind) || Boolean(shape.imagePlate);
+export function isNonSolidShape(shape: Pick<WorkplaneShape, "kind" | "imagePlate" | "cansatGuide">) {
+  // [mis-mejoras] A CanSat guide is a guide too.
+  return isNonSolidShapeKind(shape.kind) || Boolean(shape.imagePlate) || Boolean(shape.cansatGuide);
 }
 
 /**

@@ -1,0 +1,165 @@
+/* [mis-mejoras] Panel CanSat. Usa las variables del tema, así sigue a claro, oscuro, Graphite y Silver. */
+.cansat-panel {
+  width: min(380px, calc(100vw - 24px));
+}
+
+.cansat-body {
+  display: grid;
+  gap: 10px;
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
+}
+
+.cansat-intro,
+.cansat-hint,
+.cansat-source {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-strong);
+}
+
+.cansat-source {
+  font-style: italic;
+}
+
+.cansat-section {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--tile);
+  display: grid;
+  gap: 8px;
+}
+
+.cansat-section[open] {
+  padding-bottom: 10px;
+}
+
+.cansat-section > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--foreground);
+  list-style-position: inside;
+}
+
+.cansat-section h4 {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.cansat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+
+.cansat-field {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.cansat-field select,
+.cansat-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.cansat-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cansat-input small {
+  color: var(--muted-strong);
+  min-width: 2.2em;
+}
+
+.cansat-figures {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.cansat-figures dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cansat-status {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.cansat-status.ok {
+  background: color-mix(in srgb, #2fbf71 14%, transparent);
+  color: color-mix(in srgb, #1d7a47 80%, var(--foreground));
+}
+
+.cansat-status.warn {
+  background: color-mix(in srgb, #ffc93c 22%, transparent);
+  color: color-mix(in srgb, #7a5600 80%, var(--foreground));
+}
+
+.cansat-status.bad {
+  background: color-mix(in srgb, #dc3f36 16%, transparent);
+  color: color-mix(in srgb, #9e1f18 80%, var(--foreground));
+}
+
+html[data-theme="dark"] .cansat-status.ok { color: #8fe0b2; }
+html[data-theme="dark"] .cansat-status.warn { color: #ffd979; }
+html[data-theme="dark"] .cansat-status.bad { color: #ff9a94; }
+
+.cansat-action {
+  justify-self: start;
+  padding: 6px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cansat-action:hover {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.cansat-action.primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.cansat-action.primary:hover {
+  background: color-mix(in srgb, var(--primary) 85%, #000000);
+}
+
+.cansat-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
