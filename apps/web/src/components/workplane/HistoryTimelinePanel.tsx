@@ -7,6 +7,7 @@
  *  - un árbol con las versiones guardadas y las ramas: lo que se deshizo y se dejó al hacer otra cosa.
  * Restaurar una versión o una rama la pone en el diseño como un paso nuevo, así que Deshacer la quita.
  */
+import { GitBranch } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { EditorHistoryEntry } from "@/lib/editorHistory";
 import type { Language } from "@/lib/i18n";
@@ -63,7 +64,7 @@ export function HistoryTimelinePanel({
   const [tab, setTab] = useState<Tab>("steps");
   const [versions, setVersions] = useState<DesignVersion[]>(() => loadVersions(projectId));
   const [message, setMessage] = useState<string | null>(null);
-  const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number; cube: { left: number; top: number; height: number } | null } | null>(null);
 
   useEffect(() => {
     try {
@@ -113,8 +114,14 @@ export function HistoryTimelinePanel({
         return;
       }
       const rect = controls.getBoundingClientRect();
-      const top = Math.max(rect.top, cube ? cube.getBoundingClientRect().bottom + 12 : rect.top);
-      setPosition({ left: rect.right + 8, top, maxHeight: Math.max(160, window.innerHeight - top - 90) });
+      const cubeRect = cube?.getBoundingClientRect();
+      const top = Math.max(rect.top, cubeRect ? cubeRect.bottom + 12 : rect.top);
+      setPosition({
+        left: rect.right + 8,
+        top,
+        maxHeight: Math.max(160, window.innerHeight - top - 90),
+        cube: cubeRect && cubeRect.width > 0 ? { left: cubeRect.right + 8, top: cubeRect.top, height: cubeRect.height } : null,
+      });
     };
     place();
     const timer = window.setInterval(place, 1500);
@@ -158,8 +165,34 @@ export function HistoryTimelinePanel({
 
   if (!position) return null;
 
+  // The version tree, right beside the view cube: opens the panel on its tree, or folds it when the tree is showing.
+  const treeOpen = open && tab === "tree";
+  const treeButton = position.cube ? (
+    <button
+      type="button"
+      className={treeOpen ? "history-tree-cube-button active" : "history-tree-cube-button"}
+      style={{ left: position.cube.left, top: position.cube.top + Math.max(0, (position.cube.height - 34) / 2) }}
+      onClick={() => {
+        if (treeOpen) {
+          setOpen(false);
+          return;
+        }
+        setOpen(true);
+        setTab("tree");
+      }}
+      title={`${tx("tool")}: ${tx("toolHint")}`}
+      aria-label={tx("tool")}
+      aria-pressed={treeOpen}
+      data-testid="history-tree-cube-button"
+    >
+      <GitBranch size={18} aria-hidden="true" />
+    </button>
+  ) : null;
+
   if (!open) {
     return (
+      <>
+      {treeButton}
       <button
         type="button"
         className="history-timeline-pill"
@@ -172,6 +205,7 @@ export function HistoryTimelinePanel({
         <ClockIcon />
         <span>{entries.length - 1}</span>
       </button>
+      </>
     );
   }
 
@@ -179,6 +213,8 @@ export function HistoryTimelinePanel({
   const hung = [...versions].sort((one, other) => one.step - other.step || one.at - other.at);
 
   return (
+    <>
+    {treeButton}
     <aside className="history-timeline" style={{ left: position.left, top: position.top, maxHeight: position.maxHeight }} aria-label={tx("title")} data-testid="history-timeline">
       <header className="history-timeline-head">
         <ClockIcon />
@@ -269,6 +305,7 @@ export function HistoryTimelinePanel({
         </div>
       )}
     </aside>
+    </>
   );
 }
 
