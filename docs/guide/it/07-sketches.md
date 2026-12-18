@@ -74,7 +74,7 @@ Inizia o termina un tratto su un’estremità aperta per proseguire quella linea
 > Il tratto non segue la griglia di aggancio, così segue la tua mano. Un punto che trascini dopo invece vi si aggancia, a meno che {{ui:inspector.snapGrid}} non sia disattivato.
 :::
 
-> Finché non stai disegnando una linea, [[1]]–[[5]] selezionano uno strumento di disegno e [[6]]–[[8]] attivano e disattivano {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} e {{ui:sketch.bezierSplit}}; mentre ne tracci una, le cifre ne digitano la lunghezza (vedi sotto). Con {{ui:sketch.select}} e linee o punti selezionati, [[1]]–[[3]] li modificano invece: [[1]] rende dritte le linee e a spigolo i punti, [[2]] trasforma le linee in curve e [[3]] rende morbidi i punti. Senza selezione scelgono lo strumento come prima.
+> Finché non stai disegnando una linea, [[1]]–[[5]] selezionano uno strumento di disegno e [[6]]–[[8]] attivano e disattivano {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} e {{ui:sketch.bezierSplit}}; mentre ne tracci una, le cifre ne digitano la lunghezza (vedi sotto). Con {{ui:sketch.select}} e linee o punti selezionati, [[1]]–[[3]] li modificano invece: [[1]] rende dritte le linee e a spigolo i punti, [[2]] trasforma le linee in curve e [[3]] rende morbidi i punti. [[8]] separa le maniglie dei punti morbidi selezionati. Senza selezione scelgono lo strumento come prima.
 
 > Mentre tracci una linea, una curva o un arco, i tasti freccia spostano il punto successivo di un passo di griglia ([[Shift]] per un passo più grande, [[Alt]] per un passo fine), mostrando la linea di anteprima con lunghezza e angolo come di consueto; [[Enter]] posiziona il punto lì e muovendo di nuovo il mouse il controllo torna al puntatore.
 
@@ -227,6 +227,8 @@ Seleziona una linea retta e fai clic su {{ui:sketch.curveLine}} nella barra che 
 
 Un punto mostra il suo tipo con la forma: un **cerchio** è un punto morbido, un **quadrato** è un punto le cui maniglie si muovono separatamente (maniglie divise), un **rombo** è un angolo senza maniglie.
 
+Con {{ui:sketch.select}}, [[Alt]] e un clic su un punto trasformano uno spigolo in un punto morbido e un punto morbido o separato di nuovo in spigolo. Tieni premuto [[Alt]] mentre afferri una maniglia: le due maniglie si separano e si muove solo quel lato. [[8]] separa le maniglie dei punti morbidi selezionati.
+
 I valori si possono anche digitare. Un punto selezionato mostra {{ui:sketch.selectionX}} e {{ui:sketch.selectionY}} nella barra: dove si trova, in mm dall'origine dello schizzo, con Y che cresce verso l'alto. Fai clic su una maniglia e la barra mostra invece {{ui:sketch.handleX}} e {{ui:sketch.handleY}}: dove si trova la maniglia rispetto al suo punto. Su un punto morbido la maniglia opposta ruota insieme. Dai alla maniglia corrispondente sull'altro lato la stessa Y e la X con il segno opposto, e la curva viene esattamente speculare; {{ui:sketch.mirror}} specchia un'intera metà in una volta.
 
 Per allineare due linee rette, seleziona quella che deve ruotare, clicca {{ui:sketch.makeParallel}} o {{ui:sketch.makePerpendicular}} nella barra e poi l'altra linea. La linea selezionata ruota attorno a una delle sue estremità finché non è parallela o perpendicolare all'altra, con qualsiasi angolo, e mantiene la sua lunghezza; l'altra linea resta dov'è. Su un lato dritto di un contorno chiuso ruota l'intera forma attorno a quell'estremità, mantenendone intatto il profilo. Se le due linee si incontrano in un angolo, ruota attorno a quell'angolo. È un passo unico: non resta nulla collegato, quindi dopo si può spostare liberamente l'una o l'altra.
@@ -377,10 +379,10 @@ L'albero accanto a una casa, una figura davanti a uno sfondo affollato – dove 
 | [[Ctrl]]+[[A]] | seleziona tutti i punti e le linee |
 | [[Ctrl]]+[[I]] | {{ui:sketch.addImage}} |
 | [[Shift]] | durante il disegno: aggancia la linea a incrementi di 15°; durante il trascinamento: vincola il movimento a un asse |
-| [[Alt]] | mentre metti o trascini un punto: solo sulla griglia, senza agganciarsi ad angoli e punti medi |
+| [[Alt]] | mentre metti o trascini un punto: solo sulla griglia, senza agganciarsi ad angoli e punti medi; con {{ui:sketch.select}}: clic su un punto alterna tra spigolo e punto morbido, trascinare una maniglia separa le maniglie |
 | cifra, [[<]], [[Tab]], [[Enter]] | durante il disegno: inserisce e conferma lunghezza e angolo della linea successiva |
 | da [[1]] a [[5]] | quando non stai disegnando: sceglie {{ui:sketch.line}}, {{ui:sketch.arc}}, {{ui:sketch.bezier}}, {{ui:sketch.smooth}} o {{ui:sketch.freehand}}; con {{ui:sketch.select}} e una selezione, [[1]]–[[3]] trasformano in linea retta/angolo, curva o morbido |
-| [[6]], [[7]], [[8]] | quando non stai disegnando: attiva o disattiva {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} e {{ui:sketch.bezierSplit}} |
+| [[6]], [[7]], [[8]] | quando non stai disegnando: attiva o disattiva {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} e {{ui:sketch.bezierSplit}}; [[8]] separa le maniglie dei punti morbidi selezionati |
 | [[R]] | ruota lo schizzo chiuso di 45° |
 | [[Ctrl]]+[[L]] | blocca o sblocca il contorno selezionato o l’immagine di riferimento |
 | [[N]] | inserisci una nota: il clic successivo la mette nello schizzo |

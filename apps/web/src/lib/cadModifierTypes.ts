@@ -6,6 +6,8 @@ import type { ScrewBossFields } from "@/lib/screwBoss";
 import type { SnapFitFields } from "@/lib/snapFit";
 import type { RibFields } from "@/lib/rib";
 import type { PipeClampFields } from "@/lib/pipeClamp";
+import type { LatchFields } from "@/lib/latchShape";
+import type { CagedLadderSolidFields, EntryStairsSolidFields, GratingPlatformSolidFields } from "@/lib/modelPartSolid";
 import type { GridfinityCompartmentLabel, GridfinityCompartmentSplit, GridfinityLabelCorner, GridfinityLabelOutside, GridfinityOpening, GridfinityOutlinePoint, GridfinityType, ShellEdges, ShellOpenings } from "@/types/layerling";
 
 export type CadModifierKind = "chamfer" | "chamfillet" | "fillet" | "shell" | "deleteFace" | "offset";
@@ -248,6 +250,11 @@ export type CadModifierProfilePart = {
   capChamfer?: { radius: number; size: number; bottomScale?: number; topScale?: number; lean?: { x: number; z: number } };
   /** The first loop is the outer boundary, any further loops are holes. */
   loops: CadModifierProfileLoop[];
+  /**
+   * Extrusion only: stacked horizontal layers fused into one solid (each `loops` extruded from `bottom` to `top`
+   * along local +Y), used for stepped profiles such as the keyhole hanger's opening [0..lip] and chamber [lip..height].
+   */
+  layers?: Array<{ bottom: number; top: number; loops: CadModifierProfileLoop[] }>;
   /**
    * Extrusion only: a text widened all round (#215) - its letters' own outlines, with the font's
    * curves, which the kernel moves out by `width` itself, so the walls stay planes and single
@@ -536,6 +543,10 @@ export type CadModifierGridfinityPart = {
 export type CadModifierEnclosurePart = (
   | { kind: "screwBoss"; fields: ScrewBossFields }
   | { kind: "snapFit"; fields: SnapFitFields }
+  | { kind: "latch"; fields: LatchFields }
+  | { kind: "gratingPlatform"; fields: GratingPlatformSolidFields }
+  | { kind: "entryStairs"; fields: EntryStairsSolidFields }
+  | { kind: "cagedLadder"; fields: CagedLadderSolidFields }
   | { kind: "rib"; fields: RibFields }
   | { kind: "pipeClamp"; fields: PipeClampFields }
 ) & {

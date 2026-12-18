@@ -1,5 +1,10 @@
 import { normalizePolygonCornerRadius } from "@/lib/roundedPolygonGeometry";
 import { shapeFlare } from "@/lib/shapeFlare";
+import { latchPlan } from "@/lib/latchShape";
+import { GRATING_PLATFORM_KEYS } from "@/lib/gratingPlatform";
+import { CAGED_LADDER_EXACT_MAX_PIECES, GRATING_EXACT_MAX_CELLS, cagedLadderPieceCount, gratingPlatformCellCount, type CagedLadderSolidFields, type GratingPlatformSolidFields } from "@/lib/modelPartSolid";
+import { ENTRY_STAIRS_KEYS } from "@/lib/entryStairs";
+import { CAGED_LADDER_KEYS } from "@/lib/cagedLadder";
 import * as THREE from "three";
 import { taperedSlotOutline } from "@/lib/slotGeometry";
 import { weldOnGrid } from "@/lib/gridWeld";
@@ -10,7 +15,7 @@ import { profileArcPoint, profileLoopBounds, TWIST_SECTION_STEP, validateCadProf
 import { cadTransformFromMatrix } from "@/lib/cadBakeMetadata";
 import { CAD_MODIFIER_EXACT_SEGMENT_LIMIT } from "@/lib/cadModifierRuntime";
 import { deformsAboutOrigin, extrudeTwistPivot, meshYawDegrees, mirrorSign, shapeDepth, shapeHasExtrudeDeform, shapeHasShapeDeform, shapeHasTaper, shapeTaperDimensions, shapeWidth } from "@/lib/workplaneShapes";
-import { alongLevels, LYING_ALONG_KINDS, narrowCurveForShape, narrowHalfWidthAt, normalizeSlopeSide, shapeHasAlongDeform, shapeHasNarrow, shapeHasSymmetricDeform, shapeHasSlope, slopeAlongWidth, slopeCurveForShape, slopeLengths, slopeScaleAt, slopeSectionCount } from "@/lib/slopeAlong";
+import { alongLevels, LYING_ALONG_KINDS, narrowCurveForShape, narrowHalfWidthAtDistance, narrowLevels, type NarrowCurve, normalizeSlopeSide, shapeHasAlongDeform, shapeHasNarrow, shapeHasSymmetricDeform, shapeHasSlope, slopeAlongWidth, slopeCurveForShape, slopeLengths, slopeScaleAt, slopeSectionCount } from "@/lib/slopeAlong";
 import { polygonFlatAngle, regularPolygonFootprintScale } from "@/lib/regularPolygonFootprint";
 import { roundSideCount } from "@/lib/roundSideCount";
 import { drawnRound, ROUND_FROM_BENT_TUBE_QUALITY, ROUND_FROM_HALF_SPHERE_STEPS, ROUND_FROM_ROOF_SIDES, ROUND_FROM_SIDES, ROUND_FROM_SPHERE_STEPS } from "@/lib/roundness";
@@ -51,6 +56,7 @@ import { springBuildPlan, springRingSectionShare } from "@/lib/springGeometry";
 import { flatSpringProfileLoops } from "@/lib/flatSpringGeometry";
 import { gridfinityHasPieces, gridfinityLabelText, gridfinityPlan } from "@/lib/gridfinityGeometry";
 import { gridfinityLabelGlyphs } from "@/lib/gridfinityLabelText";
+import { keyholeMeasures } from "@/lib/keyholeShape";
 import { knurlCorners, knurlSettings, roundKnurlWave } from "@/lib/knurlGeometry";
 import { pulleyArcPoint, pulleyMeasures, pulleyRevolutionProfile, pulleyToothArcs } from "@/lib/pulleyGeometry";
 import { shaftBoreLoop, type ShaftBore } from "@/lib/shaftBore";
@@ -68,7 +74,7 @@ type Point = { x: number; z: number };
 type Arc = { cx: number; cz: number; rx: number; rz: number; start: number; end: number };
 type Corner = { start: Point; end: Point; arc?: Arc };
 
-export const CAD_PROFILE_SHAPE_KINDS = new Set<WorkplaneShape["kind"]>(["polygon", "star", "heart", "crescent", "sector", "slot", "honeycomb", "windowFrame", "vesaPlate", "gear", "pulley", "knurl", "dovetail", "teardrop", "port", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "ellipse", "cylinder", "tube", "ring", "halfSphere", "paraboloid", "curvedCone", "head", "sphere", "cone", "pyramid", "trapezohedron", "wedge", "roof", "cove", "roundRoof", "roundedBox", "text", "bentTube", "loft", "spring", "vase"]);
+export const CAD_PROFILE_SHAPE_KINDS = new Set<WorkplaneShape["kind"]>(["polygon", "star", "heart", "crescent", "sector", "slot", "honeycomb", "windowFrame", "vesaPlate", "gear", "pulley", "knurl", "dovetail", "teardrop", "keyhole", "port", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "ellipse", "cylinder", "tube", "ring", "halfSphere", "paraboloid", "curvedCone", "head", "sphere", "cone", "pyramid", "trapezohedron", "wedge", "roof", "cove", "roundRoof", "roundedBox", "text", "bentTube", "loft", "spring", "vase"]);
 
 function shortestAngleDelta(from: number, to: number) {
   let delta = to - from;
@@ -1637,7 +1643,7 @@ function profileTransformForShape(shape: WorkplaneShape, local?: THREE.Matrix4) 
  * of the exact-body plan), an imported or grouped body, or a body that already
  * carries its own BREP.
  */
-const SIDED_ROUND_KINDS = new Set<WorkplaneShape["kind"]>(["cylinder", "ellipse", "cone", "tube", "ring", "roundRoof", "sphere", "halfSphere", "paraboloid", "curvedCone", "head", "counterbore", "countersink", "doubleCountersink", "finishingWasher"]);
+const SIDED_ROUND_KINDS = new Set<WorkplaneShape["kind"]>(["cylinder", "ellipse", "cone", "tube", "ring", "roundRoof", "sphere", "halfSphere", "paraboloid", "curvedCone", "head", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "keyhole"]);
 
 /**
  * The shape as designed round: a round kind's side or step count left unset,
@@ -1934,6 +1940,7 @@ function narrowedBoxProfile(shape: WorkplaneShape, width: number, depth: number)
   const curve = narrowCurveForShape(shape);
   const alongWidth = slopeAlongWidth(side);
   const keepAt = keptEndAt(side, (alongWidth ? width : depth) / 2);
+  if (curve.both) return narrowedBothBoxProfile(shape, curve, alongWidth, keepAt);
   const at = alongAt(keepAt, curve.total);
   // (along, across) -> the outline's (x, z): along the depth, across is x; along the width, across is z.
   const point = (along: number, across: number) => (alongWidth ? { x: along, z: across } : { x: across, z: along });
@@ -1957,6 +1964,36 @@ function narrowedBoxProfile(shape: WorkplaneShape, width: number, depth: number)
 }
 
 /**
+ * A box narrowing at both ends (Discussion #2764): the same outline mirrored about the middle,
+ * which keeps the full width - from one narrow end in to where the narrowing starts on that
+ * side, straight across the middle, out to the other end and back the same way on the other side.
+ */
+function narrowedBothBoxProfile(shape: WorkplaneShape, curve: NarrowCurve, alongWidth: boolean, keepAt: number): CadModifierProfilePart {
+  // d runs from -total to total through the middle (0); the outline goes the same way round as the one-ended one, from the kept end's side.
+  const sign = keepAt >= 0 ? 1 : -1;
+  const at = (d: number) => -sign * d;
+  const point = (d: number, across: number) => (alongWidth ? { x: at(d), z: across } : { x: across, z: at(d) });
+  const straight = Math.abs(curve.control.s - curve.length / 2) < 1e-9 && Math.abs(curve.control.y - (curve.keep + curve.end) / 2) < 1e-9;
+  const reach = curve.start + curve.control.s;
+  // A narrowing run between (d, y) and (towards, toY), its control point at `controlD` across `controlY`.
+  const run = (d: number, y: number, controlD: number, controlY: number): CadModifierProfileSegment =>
+    (straight ? { kind: "line", ...point(d, y) } : { kind: "bezier", ...point(d, y), controls: [point(controlD, controlY)] });
+  const segments: CadModifierProfileSegment[] = [];
+  segments.push(run(-curve.start, curve.keep, -reach, curve.control.y));
+  if (curve.start > 1e-9) segments.push({ kind: "line", ...point(curve.start, curve.keep) });
+  segments.push(run(curve.total, curve.end, reach, curve.control.y));
+  segments.push({ kind: "line", ...point(curve.total, -curve.end) });
+  segments.push(run(curve.start, -curve.keep, reach, -curve.control.y));
+  if (curve.start > 1e-9) segments.push({ kind: "line", ...point(-curve.start, -curve.keep) });
+  segments.push(run(-curve.total, -curve.end, -reach, -curve.control.y));
+  const start = point(-curve.total, curve.end);
+  segments.push({ kind: "line", ...start });
+  const part: CadModifierProfilePart = { kind: "extrusion", loops: [{ ...start, segments }], height: shape.height, transform: profileTransformForShape(shape) };
+  validateCadProfile(part);
+  return part;
+}
+
+/**
  * A round roof sloping, narrowing or both (front to back only): its half-ellipse
  * lofted along the length, each section as high as the top and as wide as the
  * narrowing there. Where both lines run straight the loft is ruled between two
@@ -1973,13 +2010,18 @@ function alongRoofProfile(shape: WorkplaneShape, depth: number, designedRound?: 
   const fromKept = (side: string, e: number) => (side === "back" ? e : depth - e);
   const toE = (side: string, s: number) => (side === "back" ? s : depth - s);
   const sz = (e: number) => (slope ? slopeScaleAt(slope.curve, fromKept(slope.side, e)) : 1);
-  const sx = (e: number) => (narrow ? narrowHalfWidthAt(narrow.curve, fromKept(narrow.side, e)) / Math.max(1e-9, narrow.curve.keep) : 1);
+  const sx = (e: number) => (narrow ? narrowHalfWidthAtDistance(narrow.curve, fromKept(narrow.side, e)) / Math.max(1e-9, narrow.curve.keep) : 1);
   const stops = new Set<number>([0, depth]);
   const corners = new Set<number>();
   if (slope) alongLevels(slope.curve.length, 0, slope.curve, false).forEach((s) => stops.add(toE(slope.side, s)));
   if (narrow) {
-    alongLevels(narrow.curve.total, narrow.curve.start, narrow.curve, false).forEach((s) => stops.add(toE(narrow.side, s)));
-    if (narrow.curve.start > 1e-9) corners.add(toE(narrow.side, narrow.curve.start));
+    narrowLevels(narrow.curve, false).forEach((s) => stops.add(toE(narrow.side, s)));
+    // Where the narrowing starts the loft breaks; with both ends on each side of the middle, or at the middle itself when it starts there.
+    const middle = narrow.curve.full / 2;
+    if (!narrow.curve.both) {
+      if (narrow.curve.start > 1e-9) corners.add(toE(narrow.side, narrow.curve.start));
+    } else if (narrow.curve.start > 1e-9) [middle - narrow.curve.start, middle + narrow.curve.start].forEach((s) => corners.add(toE(narrow.side, s)));
+    else corners.add(toE(narrow.side, middle));
   }
   const es = [...stops].sort((a, b) => a - b);
   const sections = es.map((e) => ({ t: e / depth, sx: sx(e), sz: sz(e), corner: [...corners].some((c) => Math.abs(c - e) < 1e-9) }));
@@ -2053,6 +2095,7 @@ export function cadModifierProfileForShape(shape: WorkplaneShape, options: { des
     if (shape.kind === "pyramid") return pyramidProfile(shape, width, depth);
     if (shape.kind === "trapezohedron") return trapezohedronProfile(shape, width, depth);
     if (shape.kind === "pulley") return pulleyProfile(shape);
+    if (shape.kind === "keyhole") return keyholeProfile(shape, width, depth, options.designedRound);
     const profile = cadProfileForShapeKind(shape, options.designedRound);
     if (!profile) return null;
     const part: CadModifierProfilePart = {
@@ -2573,7 +2616,7 @@ export function cadModifierHirthForShape(shape: WorkplaneShape): CadModifierHirt
  * boss set as a hole takes that along, so its body is its pocket alone (#1288). They take no taper or extrude deform.
  */
 export function cadModifierEnclosureForShape(shape: WorkplaneShape): CadModifierEnclosurePart | null {
-  if (shape.kind !== "screwBoss" && shape.kind !== "snapFit" && shape.kind !== "rib" && shape.kind !== "pipeClamp") return null;
+  if (shape.kind !== "screwBoss" && shape.kind !== "snapFit" && shape.kind !== "latch" && shape.kind !== "rib" && shape.kind !== "pipeClamp" && shape.kind !== "gratingPlatform" && shape.kind !== "entryStairs" && shape.kind !== "cagedLadder") return null;
   if (shape.importedMesh || shape.groupedShapes?.length || shape.cadBrep || shape.imagePlate || shapeHasShapeDeform(shape)) return null;
   const width = shapeWidth(shape);
   const depth = shapeDepth(shape);
@@ -2619,6 +2662,46 @@ export function cadModifierEnclosureForShape(shape: WorkplaneShape): CadModifier
       transform,
     };
   }
+  if (shape.kind === "latch") {
+    const fields = {
+      latchPart: shape.latchPart,
+      latchWidth: shape.latchWidth,
+      latchGrip: shape.latchGrip,
+      latchSpacing: shape.latchSpacing,
+      latchPinsFitBox: shape.latchPinsFitBox,
+    };
+    const plan = latchPlan(fields);
+    const sx = width / plan.width;
+    const sy = height / plan.height;
+    const sz = depth / plan.depth;
+    const local = Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6 || Math.abs(sz - 1) > 1e-6
+      ? new THREE.Matrix4().makeScale(sx, sy, sz)
+      : undefined;
+    return {
+      kind: "latch",
+      fields,
+      transform: profileTransformForShape(shape, local),
+    };
+  }
+  // The grating platform, the entry stairs and the caged ladder: their settings and their box, as their meshes take them.
+  if (shape.kind === "gratingPlatform" || shape.kind === "entryStairs" || shape.kind === "cagedLadder") {
+    const keys: readonly string[] = shape.kind === "gratingPlatform" ? GRATING_PLATFORM_KEYS : shape.kind === "entryStairs" ? ENTRY_STAIRS_KEYS : CAGED_LADDER_KEYS;
+    const settings: Record<string, unknown> = {};
+    for (const key of keys) {
+      const value = (shape as unknown as Record<string, unknown>)[key];
+      if (value !== undefined) settings[key] = value;
+    }
+    const fields = { ...settings, width, depth, height };
+    if (shape.kind === "gratingPlatform") {
+      // A very dense grating keeps its mesh: its exact body would take the kernel minutes (GRATING_EXACT_MAX_CELLS).
+      if (gratingPlatformCellCount(fields as GratingPlatformSolidFields) > GRATING_EXACT_MAX_CELLS) return null;
+      return { kind: "gratingPlatform", fields, transform };
+    }
+    if (shape.kind === "entryStairs") return { kind: "entryStairs", fields, transform };
+    // A very tall, dense ladder keeps its mesh too (CAGED_LADDER_EXACT_MAX_PIECES).
+    if (cagedLadderPieceCount(fields as CagedLadderSolidFields) > CAGED_LADDER_EXACT_MAX_PIECES) return null;
+    return { kind: "cagedLadder", fields, transform };
+  }
   if (shape.kind === "pipeClamp") {
     return {
       kind: "pipeClamp",
@@ -2654,10 +2737,82 @@ export function cadModifierEnclosureForShape(shape: WorkplaneShape): CadModifier
   };
 }
 
+/**
+ * A keyhole hanger (Discussion #2788) as an exact solid: the opening layer [0..lip] (head hole and shank slot)
+ * fused with the chamber layer [lip..height] (full-width slot), using true circular arcs matching `keyholeOutlines`.
+ */
+function keyholeProfile(shape: WorkplaneShape, width: number, depth: number, designedRound?: boolean): CadModifierProfilePart | null {
+  const measures = keyholeMeasures({ width, depth, height: shape.height, keyholeShank: shape.keyholeShank, keyholeLip: shape.keyholeLip });
+  if (!designedRound && !drawnRound(shape.sides, ROUND_FROM_SIDES, Math.floor(roundSideCount(shape.sides, width, width)), measures.head, measures.head)) return null;
+  const height = measures.lip + measures.chamber;
+  const r = measures.head / 2;
+  const s = measures.shank / 2;
+  const centre = measures.travel / 2;
+  const meet = Math.sqrt(Math.max(0, r * r - s * s));
+  const circleLoop = (cx: number, cz: number, radius: number): CadModifierProfileLoop => ({
+    x: cx + radius,
+    z: cz,
+    segments: [arcSegment({ cx, cz, rx: radius, rz: radius, start: 0, end: Math.PI * 2 })],
+  });
+  const openingLoop = (): CadModifierProfileLoop => {
+    if (measures.travel <= meet + 1e-3) return circleLoop(0, centre, r);
+    const side = Math.acos(Math.min(1, s / r));
+    const headArc: Arc = { cx: 0, cz: centre, rx: r, rz: r, start: Math.PI + side, end: -side };
+    const slotArc: Arc = { cx: 0, cz: -centre, rx: s, rz: s, start: 0, end: -Math.PI };
+    const start = profileArcPoint(headArc, headArc.start);
+    const slotStart = profileArcPoint(slotArc, slotArc.start);
+    return {
+      ...start,
+      segments: [
+        arcSegment(headArc),
+        { kind: "line", ...slotStart },
+        arcSegment(slotArc),
+        { kind: "line", ...start },
+      ],
+    };
+  };
+  const chamberLoop = (): CadModifierProfileLoop => {
+    const nearArc: Arc = { cx: 0, cz: centre, rx: r, rz: r, start: Math.PI, end: 0 };
+    const farArc: Arc = { cx: 0, cz: -centre, rx: r, rz: r, start: 0, end: -Math.PI };
+    const start = profileArcPoint(nearArc, nearArc.start);
+    const farStart = profileArcPoint(farArc, farArc.start);
+    return {
+      ...start,
+      segments: [
+        arcSegment(nearArc),
+        { kind: "line", ...farStart },
+        arcSegment(farArc),
+        { kind: "line", ...start },
+      ],
+    };
+  };
+  const flat = measures.travel < 1e-3 || measures.chamber < 1e-3;
+  const opening = openingLoop();
+  let part: CadModifierProfilePart;
+  if (flat) {
+    part = { kind: "extrusion", loops: [opening], height, transform: profileTransformForShape(shape) };
+  } else {
+    const chamber = chamberLoop();
+    part = {
+      kind: "extrusion",
+      loops: [chamber],
+      layers: [
+        { bottom: 0, top: measures.lip, loops: [opening] },
+        { bottom: measures.lip, top: height, loops: [chamber] },
+      ],
+      height,
+      transform: profileTransformForShape(shape),
+    };
+  }
+  validateCadProfile(part);
+  return part;
+}
+
 /** Outline pieces of a profile, the measure its kernel cost grows with. */
 export function cadProfileSegmentCount(profile: CadModifierProfilePart) {
   // A polyhedron has no outline: its faces carry the edges.
   if (profile.kind === "polyhedron") return (profile.faces ?? []).reduce((total, face) => total + face.length, 0);
+  if (profile.layers?.length) return profile.layers.reduce((total, layer) => total + layer.loops.reduce((sum, loop) => sum + loop.segments.length, 0), 0);
   // A sweep builds its section once per piece of the centre line.
   return profile.loops.reduce((total, loop) => total + loop.segments.length, 0) * Math.max(1, profile.path?.length ?? 1);
 }

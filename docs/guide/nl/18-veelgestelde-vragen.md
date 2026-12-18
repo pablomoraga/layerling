@@ -438,6 +438,12 @@ Waarschijnlijk ligt het ver naast de plaat. Open de objectlijst ({{ui:editor.too
 
 Meer: [De objectlijst](chapter:selecteren-en-schikken#the-object-list)
 
+### Hoe typ ik een eenheid of een percentage in een maatveld?
+
+Elk lengteveld herkent een eenheid achter het getal (`mm`, `cm`, `m`, `in` of `"`, `ft` of `'`, `stud`) en rekent die om naar de eenheid van het veld – ook inchbreuken (`1 5/8 in`), meerdere eenheden (`1 ft 2 in`) en sommen (`1 in + 3 mm`). Een percentage geldt van de huidige waarde: `50%` halveert die, `110%` telt er een tiende bij op en `(40+10)%` werkt ook. Een som met een procentteken zoals `10+10%` blijft ongelezen omdat het 10,1 of 11 kan betekenen – typ in plaats daarvan `110%` of `10*1.1`.
+
+Meer: [Vormen](chapter:vormen#de-instellingen-van-de-vorm)
+
 ## Printen en exporteren
 
 ### STL, 3MF, OBJ of STEP: welke kies ik?
@@ -448,7 +454,7 @@ Meer: [Exporteren](chapter:bestanden-en-opslaan#exporteren)
 
 ### Waarom is mijn STL tien keer te groot of te klein?
 
-Een STL-bestand kent geen eenheid, alleen getallen. layerling schrijft ze in millimeters. Een programma dat ze als centimeters leest, toont het model tien keer te groot. Kies daar bij het importeren millimeters, of exporteer 3MF, dat zijn eenheid vermeldt. Is de 3MF ook te groot, controleer dan de eenheid in layerling: met {{ui:scale.centimeters}} bij {{ui:workspace.title}} betekent 10 dus 100 mm.
+Een STL-bestand kent geen eenheid, alleen getallen. layerling schrijft ze in millimeters. Een programma dat ze als centimeters leest, toont het model tien keer te groot. Kies daar bij het importeren millimeters, of exporteer 3MF, dat zijn eenheid vermeldt. Is de 3MF ook te groot, controleer dan de eenheid in layerling: met {{ui:scale.centimeters}} bij {{ui:workspace.title}} betekent 10 dus 100 mm. Leest een programma de getallen als inches, dan lijkt het model 25,4 keer te groot: een onderdeel van 3,5 inch (88,9 mm) hoog komt binnen als ongeveer 90 inch. Kies daar ook millimeters.
 
 Meer: [Exporteren](chapter:bestanden-en-opslaan#exporteren)
 

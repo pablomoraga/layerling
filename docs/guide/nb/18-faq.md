@@ -438,6 +438,12 @@ Den ligger sannsynligvis langt ved siden av platen. Åpne objektlisten ({{ui:edi
 
 Mer: [Objektlisten](chapter:select-and-arrange#the-object-list)
 
+### Hvordan skriver jeg inn en enhet eller prosent i et målfelt?
+
+Alle lengdefelt godtar en enhet etter tallet (`mm`, `cm`, `m`, `in` eller `"`, `ft` eller `'`, `stud`) og regner den om til feltets enhet – også tommebrøker (`1 5/8 in`), flere enheter (`1 ft 2 in`) og summer (`1 in + 3 mm`). En prosent gjelder av nåværende verdi: `50%` halverer den, `110%` legger til en tidel, og `(40+10)%` fungerer også. En sum med prosenttegn som `10+10%` blir ikke lest fordi den kan bety 10,1 eller 11 – skriv `110%` eller `10*1.1` i stedet.
+
+Mer: [Former](chapter:shapes#innstillingene-til-formen)
+
 ## Utskrift og eksport
 
 ### STL, 3MF, OBJ eller STEP: hva bør jeg velge?
@@ -448,7 +454,7 @@ Mer: [Eksportere](chapter:files-and-saving#exporting)
 
 ### Hvorfor er STL-en min ti ganger for stor eller for liten?
 
-En STL-fil har ingen enhet, bare tall. layerling skriver dem i millimeter. Et program som leser dem som centimeter, viser modellen ti ganger for stor. Velg millimeter når du importerer filen der, eller eksporter 3MF, som oppgir enheten. Er 3MF-filen også for stor, sjekk enheten i layerling: med {{ui:scale.centimeters}} under {{ui:workspace.title}} betyr 10 altså 100 mm.
+En STL-fil har ingen enhet, bare tall. layerling skriver dem i millimeter. Et program som leser dem som centimeter, viser modellen ti ganger for stor. Velg millimeter når du importerer filen der, eller eksporter 3MF, som oppgir enheten. Er 3MF-filen også for stor, sjekk enheten i layerling: med {{ui:scale.centimeters}} under {{ui:workspace.title}} betyr 10 altså 100 mm. Leser et program tallene som tommer, vises modellen 25,4 ganger for stor: en del på 3,5 tommer (88,9 mm) i høyden kommer inn som omtrent 90 tommer. Velg millimeter der også.
 
 Mer: [Eksportere](chapter:files-and-saving#exporting)
 

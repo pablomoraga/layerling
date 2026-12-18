@@ -74,7 +74,7 @@ Begin of eindig een streek bij een open uiteinde om die lijn voort te zetten, zo
 > De streek houdt zich niet aan het raster, zodat hij je hand volgt. Een punt dat je daarna sleept klikt er wel op vast, tenzij {{ui:inspector.snapGrid}} uit staat.
 :::
 
-> Zolang er geen lijn wordt getekend, kiezen [[1]] tot en met [[5]] een tekengereedschap en schakelen [[6]] tot en met [[8]] {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} en {{ui:sketch.bezierSplit}} aan en uit; terwijl er een lijn wordt getekend, typen cijfers de lengte ervan (zie hieronder). Met {{ui:sketch.select}} en lijnen of punten geselecteerd veranderen [[1]] tot en met [[3]] die in plaats daarvan: [[1]] maakt lijnen recht en punten hoeken, [[2]] verandert lijnen in krommen en [[3]] maakt punten vloeiend. Zonder selectie kiezen ze het gereedschap zoals eerder.
+> Zolang er geen lijn wordt getekend, kiezen [[1]] tot en met [[5]] een tekengereedschap en schakelen [[6]] tot en met [[8]] {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} en {{ui:sketch.bezierSplit}} aan en uit; terwijl er een lijn wordt getekend, typen cijfers de lengte ervan (zie hieronder). Met {{ui:sketch.select}} en lijnen of punten geselecteerd veranderen [[1]] tot en met [[3]] die in plaats daarvan: [[1]] maakt lijnen recht en punten hoeken, [[2]] verandert lijnen in krommen en [[3]] maakt punten vloeiend. [[8]] koppelt de grepen van de geselecteerde vloeiende punten los. Zonder selectie kiezen ze het gereedschap zoals eerder.
 
 > Terwijl een lijn, kromme of boog in aanbouw is, verplaatsen de pijltjestoetsen het volgende punt één rasterstap ([[Shift]] voor een grotere stap, [[Alt]] voor een fijne stap), met de gebruikelijke voorvertoning met lengte en hoek; [[Enter]] plaatst het punt daar, en zodra je de muis weer beweegt neemt de aanwijzer het over.
 
@@ -227,6 +227,8 @@ Selecteer een rechte lijn en klik op {{ui:sketch.curveLine}} in de balk die vers
 
 Een punt toont zijn soort met zijn vorm: een **cirkel** is een vloeiend punt, een **vierkant** is een punt waarvan de handvatten los van elkaar bewegen (gesplitste handvatten), een **ruit** is een hoek zonder handvatten.
 
+Met {{ui:sketch.select}} maakt [[Alt]] en een klik op een punt van een hoek een vloeiend punt, en van een vloeiend of losgekoppeld punt weer een hoek. Houd [[Alt]] ingedrukt als je een greep vastpakt: de twee grepen komen los en alleen die kant beweegt. [[8]] koppelt de grepen van de geselecteerde vloeiende punten los.
+
 Waarden kun je ook typen. Een geselecteerd punt toont {{ui:sketch.selectionX}} en {{ui:sketch.selectionY}} in de balk: waar het ligt, in mm vanaf de oorsprong van de schets, met Y omhoog geteld. Klik op een greep en de balk toont in plaats daarvan {{ui:sketch.handleX}} en {{ui:sketch.handleY}}: waar de greep ligt vanaf zijn eigen punt. Bij een glad punt draait de tegenoverliggende greep mee. Geef de bijbehorende greep aan de andere kant dezelfde Y en de X met het tegengestelde teken, en de kromme wordt precies gespiegeld; {{ui:sketch.mirror}} spiegelt een hele helft in één keer.
 
 Om twee rechte lijnen op elkaar af te stemmen, selecteer je de lijn die moet draaien, klik je in de balk op {{ui:sketch.makeParallel}} of {{ui:sketch.makePerpendicular}} en daarna op de andere lijn. De geselecteerde lijn draait om een van zijn uiteinden tot hij evenwijdig aan of haaks op de andere loopt, onder elke hoek, en houdt zijn lengte; de andere lijn blijft waar hij is. Op een rechte zijde van een gesloten omtrek draait de hele vorm om dat uiteinde zodat zijn vorm behouden blijft. Komen de twee lijnen in een hoek samen, dan draait hij om die hoek. Het is een eenmalige stap: er blijft niets gekoppeld, dus beide lijnen kunnen daarna vrij worden verplaatst.
@@ -378,10 +380,10 @@ De boom naast een huis, een figuur voor een drukke achtergrond – waar geen kle
 | [[Ctrl]]+[[A]] | alle punten en lijnen selecteren |
 | [[Ctrl]]+[[I]] | {{ui:sketch.addImage}} |
 | [[Shift]] | tijdens tekenen: lijn vastklikken in stappen van 15°; tijdens slepen: beweging op één as houden |
-| [[Alt]] | bij het zetten of slepen van een punt: alleen op het raster, zonder vast te klikken op hoeken en middens |
+| [[Alt]] | bij het zetten of slepen van een punt: alleen op het raster, zonder vast te klikken op hoeken en middens; met {{ui:sketch.select}}: klikken op een punt wisselt tussen hoek en vloeiend punt, slepen aan een greep koppelt de grepen los |
 | cijfer, [[<]], [[Tab]], [[Enter]] | tijdens tekenen: lengte en hoek van de volgende lijn intypen en vastleggen |
 | [[1]] tot [[5]] | zolang je niet tekent: kies {{ui:sketch.line}}, {{ui:sketch.arc}}, {{ui:sketch.bezier}}, {{ui:sketch.smooth}} of {{ui:sketch.freehand}}; met {{ui:sketch.select}} en een selectie maken [[1]]–[[3]] recht/hoek, kromme of vloeiend |
-| [[6]], [[7]], [[8]] | zolang je niet tekent: schakel {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} en {{ui:sketch.bezierSplit}} aan of uit |
+| [[6]], [[7]], [[8]] | zolang je niet tekent: schakel {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} en {{ui:sketch.bezierSplit}} aan of uit; [[8]] koppelt de grepen van de geselecteerde vloeiende punten los |
 | [[R]] | gesloten schets 45° draaien |
 | [[Ctrl]]+[[L]] | geselecteerde omtrek of de sjabloonafbeelding vergrendelen of ontgrendelen |
 | [[N]] | notitie zetten: de volgende klik plaatst haar op de schets |

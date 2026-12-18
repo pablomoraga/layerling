@@ -438,6 +438,12 @@ Prawdopodobnie leży daleko obok płyty. Otwórz listę obiektów ({{ui:editor.t
 
 Więcej: [Lista obiektów](chapter:select-and-arrange#the-object-list)
 
+### Jak wpisać jednostkę lub procent w polu wymiaru?
+
+Każde pole długości rozpoznaje jednostkę po liczbie (`mm`, `cm`, `m`, `in` lub `"`, `ft` lub `'`, `stud`) i przelicza ją na jednostkę pola — także ułamki calowe (`1 5/8 in`), kilka jednostek (`1 ft 2 in`) i sumy (`1 in + 3 mm`). Procent odnosi się do bieżącej wartości: `50%` dzieli ją na pół, `110%` dodaje jedną dziesiątą, działa też `(40+10)%`. Suma ze znakiem procenta, jak `10+10%`, jest pomijana, bo mogłaby oznaczać 10,1 albo 11 — wpisz zamiast tego `110%` lub `10*1.1`.
+
+Więcej: [Kształty](chapter:shapes#ustawienia-ksztaltu)
+
 ## Druk i eksport
 
 ### STL, 3MF, OBJ czy STEP: co wybrać?
@@ -448,7 +454,7 @@ Więcej: [Eksport](chapter:files-and-saving#eksport)
 
 ### Dlaczego mój STL jest dziesięć razy za duży lub za mały?
 
-Plik STL nie zawiera jednostki, tylko same liczby. layerling zapisuje je w milimetrach. Program, który odczytuje je jako centymetry, pokazuje model dziesięć razy za duży. Wybierz tam milimetry przy imporcie albo wyeksportuj 3MF, który podaje swoją jednostkę. Jeśli 3MF też jest za duży, sprawdź jednostkę w layerlingu: przy {{ui:scale.centimeters}} w {{ui:workspace.title}} liczba 10 oznacza 100 mm.
+Plik STL nie zawiera jednostki, tylko same liczby. layerling zapisuje je w milimetrach. Program, który odczytuje je jako centymetry, pokazuje model dziesięć razy za duży. Wybierz tam milimetry przy imporcie albo wyeksportuj 3MF, który podaje swoją jednostkę. Jeśli 3MF też jest za duży, sprawdź jednostkę w layerlingu: przy {{ui:scale.centimeters}} w {{ui:workspace.title}} liczba 10 oznacza 100 mm. Jeśli program odczytuje liczby jako cale, model wygląda na 25,4 razy za duży: część o wysokości 3,5 cala (88,9 mm) wchodzi jako około 90 cali. Wybierz tam również milimetry.
 
 Więcej: [Eksport](chapter:files-and-saving#eksport)
 

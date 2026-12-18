@@ -438,6 +438,12 @@ Provavelmente está muito longe da placa. Abra a lista de objetos ({{ui:editor.t
 
 Mais informações: [A lista de objetos](chapter:select-and-arrange#the-object-list)
 
+### Como introduzir uma unidade ou percentagem num campo de medida?
+
+Qualquer campo de comprimento aceita uma unidade após o número (`mm`, `cm`, `m`, `in` ou `"`, `ft` ou `'`, `stud`) e converte-a para a unidade do campo — incluindo frações de polegada (`1 5/8 in`), várias unidades (`1 ft 2 in`) e somas (`1 in + 3 mm`). Uma percentagem aplica-se ao valor atual: `50%` reduz para metade, `110%` acrescenta um décimo e `(40+10)%` também funciona. Uma soma com sinal de percentagem como `10+10%` é ignorada porque poderia significar 10,1 ou 11 — escreva `110%` ou `10*1.1`.
+
+Mais informações: [Formas](chapter:shapes#as-definicoes-da-forma)
+
 ## Impressão e exportação
 
 ### STL, 3MF, OBJ ou STEP: qual escolho?
@@ -448,7 +454,7 @@ Mais informações: [Exportar](chapter:files-and-saving#exporting)
 
 ### Porque é que o meu STL fica dez vezes maior ou menor?
 
-Um ficheiro STL não tem unidade, apenas números. O layerling escreve-os em milímetros. Um programa que os leia como centímetros mostra o modelo dez vezes maior. Escolha milímetros ao importar nesse programa, ou exporte 3MF, que indica a unidade. Se o 3MF também ficar grande, verifique a unidade no layerling: com {{ui:scale.centimeters}} em {{ui:workspace.title}}, 10 significa 100 mm.
+Um ficheiro STL não tem unidade, apenas números. O layerling escreve-os em milímetros. Um programa que os leia como centímetros mostra o modelo dez vezes maior. Escolha milímetros ao importar nesse programa, ou exporte 3MF, que indica a unidade. Se o 3MF também ficar grande, verifique a unidade no layerling: com {{ui:scale.centimeters}} em {{ui:workspace.title}}, 10 significa 100 mm. Se um programa lê os números como polegadas, o modelo aparece 25,4 vezes maior: uma peça com 3,5 polegadas (88,9 mm) de altura chega com cerca de 90 polegadas. Escolha também milímetros aí.
 
 Mais informações: [Exportar](chapter:files-and-saving#exporting)
 

@@ -22,6 +22,7 @@ const svgLoader = new SVGLoader();
 type SvgPathStyle = {
   fill?: string;
   fillOpacity?: number;
+  fillRule?: string;
   opacity?: number;
   stroke?: string;
   strokeOpacity?: number;
@@ -885,7 +886,13 @@ function extrusionProfileFromPath(path: THREE.ShapePath) {
   profile.color.copy(path.color);
   profile.subPaths.push(...closedSubPaths);
   const userData = (path as THREE.ShapePath & { userData?: { style?: SvgPathStyle; node?: Element } }).userData;
-  (profile as THREE.ShapePath & { userData?: { style?: SvgPathStyle; node?: Element } }).userData = userData;
+  // A closed-stroke path has fill="none", so fill-rule was never visually relevant in the drawing; ShapePath.toShapes
+  // defaults to "nonzero" and would drop a same-winding inner hole unless we default stroke profiles to "evenodd"
+  // (matching pre-r185 SVGLoader.createShapes and separate closed-stroke elements).
+  (profile as THREE.ShapePath & { userData?: { style?: SvgPathStyle; node?: Element } }).userData = {
+    ...userData,
+    style: { ...userData?.style, fillRule: userData?.style?.fillRule ?? "evenodd" },
+  };
   return profile;
 }
 
@@ -1731,6 +1738,44 @@ function extrudeShapesWithKernel(
   }
 }
 
+function holeRingKey(hole: THREE.Path): string {
+  const pts = hole.getPoints(SVG_CURVE_SEGMENTS);
+  let n = pts.length;
+  if (n > 1 && pts[0].x === pts[n - 1].x && pts[0].y === pts[n - 1].y) n -= 1;
+  if (n === 0) return "";
+  let minIdx = 0;
+  for (let i = 1; i < n; i += 1) {
+    if (pts[i].x < pts[minIdx].x || (pts[i].x === pts[minIdx].x && pts[i].y < pts[minIdx].y)) minIdx = i;
+  }
+  const forward: string[] = [];
+  const backward: string[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const pf = pts[(minIdx + i) % n];
+    forward.push(`${pf.x},${pf.y}`);
+    const pb = pts[(minIdx - i + n) % n];
+    backward.push(`${pb.x},${pb.y}`);
+  }
+  const fKey = forward.join(";");
+  const bKey = backward.join(";");
+  return fKey < bKey ? fKey : bKey;
+}
+
+/**
+ * Checks whether a shape carries exact coincident holes before passing it to Three.js ExtrudeGeometry (Earcut).
+ * A shape with duplicate identical holes always fails solid validation and gets skipped, but repeated identical
+ * paths in an SVG stack many coincident holes onto the same parent where Earcut hangs (>20 s on 4x repeats).
+ */
+function hasDuplicateHoles(shape: THREE.Shape): boolean {
+  if (shape.holes.length <= 1) return false;
+  const seen = new Set<string>();
+  for (const hole of shape.holes) {
+    const key = holeRingKey(hole);
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
 export function buildSvgExtrusionFromPaths(paths: readonly THREE.ShapePath[]) {
   const profilePaths = svgProfilePaths(paths);
   if (!profilePaths.length) {
@@ -1740,11 +1785,15 @@ export function buildSvgExtrusionFromPaths(paths: readonly THREE.ShapePath[]) {
     throw new Error("SVG has no readable visible filled or closed-stroke paths");
   }
 
-  // A damaged path that cannot be read is left out and counted with the others below.
+  // A damaged path that cannot be read is left out and counted with the others below. three.js before r185 threw on
+  // one whose numbers run out of range (a radius of 1e400); ShapePath.toShapes gives it back with points at infinity.
   let unreadablePaths = 0;
+  const finite = (outline: THREE.Path) => outline.getPoints().every((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
   const sourceShapes = profilePaths.flatMap((path) => {
     try {
-      return SVGLoader.createShapes(path);
+      const pathShapes = path.toShapes();
+      if (!pathShapes.every((shape) => finite(shape) && shape.holes.every(finite))) throw new Error("The path has points out of range");
+      return pathShapes;
     } catch {
       unreadablePaths += 1;
       return [];
@@ -1773,6 +1822,10 @@ export function buildSvgExtrusionFromPaths(paths: readonly THREE.ShapePath[]) {
   }
 
   for (const shape of kernelAnalysis ? [] : shapes) {
+    if (hasDuplicateHoles(shape)) {
+      skippedShapes += 1;
+      continue;
+    }
     const rawGeometry = new THREE.ExtrudeGeometry(shape, {
       depth: SVG_EXTRUSION_DEPTH,
       bevelEnabled: false,

@@ -438,6 +438,12 @@ Wahrscheinlich liegt es weit neben der Platte. Öffne die Objektliste ({{ui:edit
 
 Mehr dazu: [Die Objektliste](chapter:auswaehlen-und-anordnen#die-objektliste)
 
+### Wie tippe ich eine Einheit oder Prozent in ein Maßfeld ein?
+
+Jedes Längenfeld versteht eine Einheit hinter der Zahl (`mm`, `cm`, `m`, `in` oder `"`, `ft` oder `'`, `stud`) und rechnet sie in die Einheit des Feldes um – auch mit Zollbrüchen (`1 5/8 in`), mehreren Einheiten (`1 ft 2 in`) und in Summen (`1 in + 3 mm`). Eine Prozentzahl gilt vom aktuellen Wert: `50%` halbiert ihn, `110%` schlägt ein Zehntel drauf, auch `(40+10)%` geht. Eine Summe mit Prozentzeichen wie `10+10%` bleibt ungelesen, weil sie 10,1 oder 11 meinen könnte – tippe stattdessen `110%` oder `10*1.1`.
+
+Mehr dazu: [Formen](chapter:formen#die-einstellungen-der-form)
+
 ## Drucken und Export
 
 ### STL, 3MF, OBJ oder STEP: Was nehme ich?
@@ -448,7 +454,7 @@ Mehr dazu: [Exportieren](chapter:dateien-und-speichern#exportieren)
 
 ### Warum ist meine STL zehnmal zu groß oder zu klein?
 
-Eine STL-Datei kennt keine Einheit, nur nackte Zahlen. layerling schreibt sie in Millimetern. Ein Programm, das sie als Zentimeter liest, zeigt das Modell zehnmal zu groß. Wähle dort beim Import Millimeter, oder exportiere 3MF, denn darin steht die Einheit. Ist auch das 3MF zu groß, sieh nach der Einheit in layerling: Mit {{ui:scale.centimeters}} unter {{ui:workspace.title}} bedeutet 10 also 100 mm.
+Eine STL-Datei kennt keine Einheit, nur nackte Zahlen. layerling schreibt sie in Millimetern. Ein Programm, das sie als Zentimeter liest, zeigt das Modell zehnmal zu groß. Wähle dort beim Import Millimeter, oder exportiere 3MF, denn darin steht die Einheit. Ist auch das 3MF zu groß, sieh nach der Einheit in layerling: Mit {{ui:scale.centimeters}} unter {{ui:workspace.title}} bedeutet 10 also 100 mm. Liest ein Programm die Zahlen als Zoll, erscheint das Modell 25,4-mal zu groß: Ein Teil von 3,5 Zoll (88,9 mm) Höhe kommt mit etwa 90 Zoll an. Wählen Sie auch dort Millimeter.
 
 Mehr dazu: [Exportieren](chapter:dateien-und-speichern#exportieren)
 

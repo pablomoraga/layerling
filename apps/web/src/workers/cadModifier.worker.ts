@@ -22,7 +22,7 @@ import { DEFAULT_SHELL_SHELF_HEIGHT, clampShellShelfHeight, shellShelfEntry, she
 import { shellOpenSides } from "@/lib/shellLimits";
 import { offsetTorusRadii, torusSolid } from "@/lib/cadTorus";
 import { boxFrameSolid } from "@/lib/cadBoxFrame";
-import { CANNOT_OFFSET_MESSAGE, offsetPartsJoined, offsetSolid, offsetSolidSideways, orientedFaceNormal, shellLoftByCavity, shellSolid, shellSolidOutward, shellThreadByCore, threadShellCoreOf, type ThreadShellCore } from "@/lib/cadShell";
+import { CANNOT_HOLLOW_MESSAGE, CANNOT_OFFSET_MESSAGE, offsetPartsJoined, offsetSolid, offsetSolidSideways, orientedFaceNormal, pulleyShellPlanOf, shellLoftByCavity, shellSolid, shellSolidOutward, shellThreadByCore, threadShellCoreOf, type PulleyShellPlan, type ThreadShellCore } from "@/lib/cadShell";
 import { chamfilletSolid } from "@/lib/cadChamfillet";
 import { chamferDistAngleFromSharedFaces } from "@/lib/cadChamferReference";
 import { outwardEdgeSolid } from "@/lib/cadOutwardEdge";
@@ -37,7 +37,7 @@ import { importedStepBody } from "@/lib/cadImportedStep";
 import { threadPartSolid } from "@/lib/threadSolid";
 import { springPartSolid } from "@/lib/springSolid";
 import { gridfinityPartSolid } from "@/lib/gridfinitySolid";
-import { checkedHoleCut, fuzzyFuse, tidiedKeepingCutMeshClosed, withoutOpenedMesh, type CutMerges } from "@/lib/cadFuzzyCut";
+import { boxesReachInto, checkedHoleCut, fuzzyFuse, holeMissedBelow, holeTookNothing, tidiedKeepingCutMeshClosed, withoutOpenedMesh, type CutMerges } from "@/lib/cadFuzzyCut";
 import { helicalGearPartSolid } from "@/lib/gearSolid";
 import { hirthPartSolid } from "@/lib/hirthSolid";
 import { ENCLOSURE_PART_NAMES, enclosurePartSolid } from "@/lib/enclosureSolid";
@@ -68,6 +68,8 @@ let faceHandles: ShapeHandle[] = [];
 let faceOwners: number[] = [];
 // A lone threaded rod or screw is hollowed through its plain core (#1687); set by prepare.
 let threadShellCore: ThreadShellCore | null = null;
+// A lone GT2 timing pulley: hollowed through its inner core when solid, refused immediately when bored.
+let pulleyShellPlan: PulleyShellPlan | null = null;
 /** The one plain torus the session holds, placed without stretching: its offset is a torus too (#2187). */
 let offsetTorus: { primitive: Extract<CadModifierPrimitivePart, { kind: "torus" }>; scale: number } | null = null;
 // The last body prepared, so a crash of the kernel in the middle of a search can bring it back (Discussion #1970).
@@ -113,6 +115,7 @@ function releaseSession(cad: OcctKernel) {
     // The arena may already be empty after an operation failure.
   }
   threadShellCore = null;
+  pulleyShellPlan = null;
   offsetTorus = null;
   baseShape = null;
   baseSolids = [];
@@ -535,6 +538,7 @@ function reconstructMeshSolid(cad: OcctKernel, part: CadModifierMeshPart) {
         if (kept.timeUp) timeUpMeshSolids.push(key);
         if (kept.report && part.hole && part.positions) exactHoleMeshBuilt = true;
         if (kept.report ? facetedReport(kept.report) : facetedMeshSolid(cad, part, restored)) facetedMeshSolids += 1;
+        if (!kept.report || kept.report.facets > 0 || kept.report.faces > 48) meshRebuiltSolids += 1;
         return restored;
       }
     } catch (error) {
@@ -550,6 +554,7 @@ function reconstructMeshSolid(cad: OcctKernel, part: CadModifierMeshPart) {
   if (rebuilt.report) exactReports.push(rebuilt.report);
   if (rebuilt.report && part.hole && part.positions) exactHoleMeshBuilt = true;
   if (rebuilt.report ? facetedReport(rebuilt.report) : facetedMeshSolid(cad, part, solid)) facetedMeshSolids += 1;
+  if (!rebuilt.report || rebuilt.report.facets > 0 || rebuilt.report.faces > 48) meshRebuiltSolids += 1;
   if (key !== null) {
     try {
       meshSolids.set(key, { brep: storedBrep(cad, solid), report: rebuilt.report, ...(timeUp ? { timeUp } : {}) });
@@ -626,6 +631,8 @@ const FACETED_HOLES_MAX_FACES = 3000;
  * (Antigravity round 32).
  */
 let facetedMeshSolids = 0;
+/** Number of solids in this prepare rebuilt from display meshes (without an exact parametric/STEP/BREP source). */
+let meshRebuiltSolids = 0;
 
 /**
  * Whether a mesh part rebuilt without an exact report kept (nearly) a face per triangle. Coplanar triangles are joined
@@ -687,7 +694,7 @@ function exactMeshSolid(cad: OcctKernel, part: CadModifierMeshPart): { solid: Sh
   try {
     // Make exact says so when a mesh is mostly free-form, rather than build its triangles over again as faces.
     // Its own limit goes along: exactSolidFromMesh's default is lower, and gave up on a fine sphere this let through.
-    const exact = exactSolidFromMesh(cad, part.positions, part.indices, { budgetMs: exactRequested ? EXACT_REQUEST_BUDGET_MS : EXACT_MESH_BUDGET_MS, refuseFreeform: exactRequested, maxTriangles: limit, onTimeUp: () => { exactMeshTimeUp = true; } });
+    const exact = exactSolidFromMesh(cad, part.positions, part.indices, { budgetMs: exactRequested ? EXACT_REQUEST_BUDGET_MS : EXACT_MESH_BUDGET_MS, refuseFreeform: exactRequested, requireCurved: !exactRequested, maxTriangles: limit, onTimeUp: () => { exactMeshTimeUp = true; } });
     if (!exact) return null;
     const round = exact.report.cylinder + exact.report.cone + exact.report.sphere + exact.report.torus;
     // Without anything round, the edge tool keeps its own way below; Make exact takes the flat result too.
@@ -724,7 +731,9 @@ function flatRebuiltMeshSolid(cad: OcctKernel, part: CadModifierMeshPart) {
         try {
           // The face counts are handles too: counted and let go, the session keeps only the solid it goes on with.
           const plainFaces = plain !== null ? faceCount(cad, plain) : 0;
-          if (plain === null || plainFaces > flat.faceCount) {
+          // On a curved free-form mesh (e.g. a torus knot / scribble) planar merging barely reduces face count;
+          // running a second full sew/heal/unify pass over thousands of triangles doubles prepare time for nothing.
+          if (plain === null || (plainFaces > flat.faceCount && !(plainFaces > 200 && flat.faceCount >= plainFaces * 0.95))) {
             for (const tolerance of [1e-6, 1e-5, 1e-4]) {
               let candidate: ShapeHandle | null = cad.sewAndSolidify(flat.faces, tolerance);
               try {
@@ -870,8 +879,10 @@ function combinedScopeSolids(cad: OcctKernel, parts: CadModifierMeshPart[], dept
 /**
  * guardedFuse: a union whose faces cannot be merged without breaking it is kept as it is (#1425). Only on a second
  * try, when the group did not come through the plain way: a group that did keeps the body, and the edges, it had.
+ * fuzzyOnCopy: this level is built again and its holes cut with the fuzzy cut on a copy, for a level a hole went through
+ * without cutting it (Issue #2847).
  */
-function combinedScope(cad: OcctKernel, parts: CadModifierMeshPart[], depth: number, guardedFuse = false): ShapeHandle | null {
+function combinedScope(cad: OcctKernel, parts: CadModifierMeshPart[], depth: number, guardedFuse = false, fuzzyOnCopy = false): ShapeHandle | null {
   const here = parts.filter((part) => (part.scope?.length ?? 0) === depth);
   const inner = new Map<number, CadModifierMeshPart[]>();
   for (const part of parts) {
@@ -901,14 +912,40 @@ function combinedScope(cad: OcctKernel, parts: CadModifierMeshPart[], depth: num
     }
     return joined;
   };
-  let result: ShapeHandle | null = solids.length ? fused(solids) : null;
   const merges: CutMerges = {};
+  // How much less the rebuilt level has to hold to be taken: the least a hole that went through untouched would cut.
+  let missed: number | null = null;
+  const cut = (body: ShapeHandle, hole: ShapeHandle) => {
+    const reaches = !fuzzyOnCopy && missed === null && boxesReachInto(cad, body, hole);
+    const before = reaches ? Math.abs(cad.getVolume(body)) : 0;
+    const after = checkedHoleCut(cad, body, hole, cadShapeIsValid, merges, fuzzyOnCopy);
+    if (reaches) {
+      const holeVolume = Math.abs(cad.getVolume(hole));
+      if (holeTookNothing(before, Math.abs(cad.getVolume(after)), holeVolume)) missed = holeMissedBelow(before, holeVolume);
+    }
+    return after;
+  };
+  let result: ShapeHandle | null = solids.length ? fused(solids) : null;
   if (result !== null) {
-    for (const hole of bundleHoles) result = checkedHoleCut(cad, result, hole, cadShapeIsValid, merges);
+    for (const hole of bundleHoles) result = cut(result, hole);
   }
   if (bundleSolids.length) result = fused(result === null ? bundleSolids : [result, ...bundleSolids]);
-  for (const hole of holes) result = checkedHoleCut(cad, result as ShapeHandle, hole, cadShapeIsValid, merges);
-  return result;
+  for (const hole of holes) result = cut(result as ShapeHandle, hole);
+  if (missed === null || result === null) return result;
+  // A hole whose box reaches into the body took nothing away. It may lie beside the body, and then nothing is lost; or the
+  // fuzzy cut widened the body's tolerances and missed it, and every way after it missed it too (Issue #2847: two boxes of a
+  // grouped gate lay 0.0000003 mm apart where a capsule hole went through them, and the fillet after it filled the hole in
+  // without a word). The level is built once more from its parts, the fuzzy cut on a copy, and taken when it holds less.
+  // The parts are built a second time; what they report is counted once, as it was after the first time.
+  const reports = exactReports.length;
+  const faceted = facetedMeshSolids;
+  const meshRebuilt = meshRebuiltSolids;
+  const kept = combinedScope(cad, parts, depth, guardedFuse, true);
+  exactReports.length = reports;
+  facetedMeshSolids = faceted;
+  meshRebuiltSolids = meshRebuilt;
+  if (kept === null || Math.abs(cad.getVolume(result)) - Math.abs(cad.getVolume(kept)) <= missed) return result;
+  return kept;
 }
 
 /** The faces of a body merged (simplify, unifySameDomain), the body as it was if the merge opened its mesh (#2646). */
@@ -946,6 +983,7 @@ function reconstructParts(cad: OcctKernel, parts: CadModifierMeshPart[], guarded
   // Each try counts its own parts: a retry after releaseSession rebuilds them all again (Antigravity round 33).
   exactReports = [];
   facetedMeshSolids = 0;
+  meshRebuiltSolids = 0;
   exactHoleMeshBuilt = false;
   // A hole on its own, or a group of holes only, is the body to treat itself (#1055): it stays a
   // hole in the scene, and here it is built like a solid.
@@ -1012,6 +1050,7 @@ function reconstructPartsWithFallback(cad: OcctKernel, parts: CadModifierMeshPar
   }
   const keptReports = exactReports;
   const keptFaceted = facetedMeshSolids;
+  const keptMeshRebuilt = meshRebuiltSolids;
   // The second try may clear the whole session (a group that needs its second way), so neither body is kept alive across
   // it: the first as its BREP, the one taken as its BREP again, and the session is cleared before the result is put back.
   // The first pass's handles go before the second try, so the kernel never holds both passes at once (Antigravity round 38).
@@ -1029,6 +1068,7 @@ function reconstructPartsWithFallback(cad: OcctKernel, parts: CadModifierMeshPar
   if (taken === null) {
     exactReports = keptReports;
     facetedMeshSolids = keptFaceted;
+    meshRebuiltSolids = keptMeshRebuilt;
   }
   releaseSession(cad);
   return cad.fromBREP(taken ?? firstBrep);
@@ -1234,6 +1274,7 @@ function verwirfKernel(cad: OcctKernel | null) {
   faceHandles = [];
   faceOwners = [];
   threadShellCore = null;
+  pulleyShellPlan = null;
   offsetTorus = null;
   // The body's meshes go with the kernel: only a size search that restarts it keeps them, and puts them back.
   lastPrepare = null;
@@ -1528,6 +1569,7 @@ function prepareSession(activeCad: OcctKernel, request: Extract<CadModifierWorke
   exactReports = [];
   timeUpMeshSolids = [];
   facetedMeshSolids = 0;
+  meshRebuiltSolids = 0;
   try {
     baseShape = reconstructPartsWithFallback(activeCad, request.parts);
   } finally {
@@ -1535,6 +1577,7 @@ function prepareSession(activeCad: OcctKernel, request: Extract<CadModifierWorke
   }
   const exactReport = sumExactReports(exactReports);
   threadShellCore = threadShellCoreOf(request.parts);
+  pulleyShellPlan = pulleyShellPlanOf(request.parts);
   offsetTorus = plainTorusOf(request.parts);
   const collected = collectEdges(activeCad, baseShape, request.sharpAngle, Boolean(request.suppressTreatmentDetailEdges), true);
   edgeHandles = collected.handles;
@@ -1654,13 +1697,19 @@ async function bearbeiteAnfrage(request: CadModifierWorkerRequest, halter: { cad
         // A threaded rod or screw is hollowed through its core, a loft through its own cavity; the floor of its own
         // hollows them the same way (Antigravity round 34: the plain shell over a thread ran past the time limit).
         const core = threadShellCore;
+        const pulleyPlan = pulleyShellPlan;
         const loftCavity = request.shellLoftCavity;
+        if (baseSolids.length === 1 && pulleyPlan?.kind === "refuse") {
+          throw new Error(CANNOT_HOLLOW_MESSAGE);
+        }
         const ownHollow: ((thickness: number) => ShapeHandle | null) | undefined = baseSolids.length !== 1
           ? undefined
           : core
             ? (thickness) => shellThreadByCore(activeCad, solid, core, thickness, request.shellOpenings ?? "none", request.shellEdges)
-            : loftCavity ? (thickness) => shellLoftByCavity(activeCad, solid, loftCavity, thickness, request.shellOpenings ?? "none") : undefined;
-        component = ownHollow?.(request.amount) ?? shellSolid(activeCad, solid, request.amount, request.shellOpenings ?? "none", request.shellEdges);
+            : pulleyPlan?.kind === "core"
+              ? (thickness) => shellThreadByCore(activeCad, solid, pulleyPlan.core, thickness, request.shellOpenings ?? "none", request.shellEdges)
+              : loftCavity ? (thickness) => shellLoftByCavity(activeCad, solid, loftCavity, thickness, request.shellOpenings ?? "none") : undefined;
+        component = ownHollow?.(request.amount) ?? shellSolid(activeCad, solid, request.amount, request.shellOpenings ?? "none", request.shellEdges, meshRebuiltSolids > 0 ? { meshRebuilt: true } : undefined);
         // A floor of its own (#2466) goes in before everything that stands on the floor. A stacking foot or a Gridfinity
         // floor sets the floor itself.
         const floor = request.shellStack || normalizeShellGrid(request.shellGrid) ? null : normalizeShellFloor(request.shellFloor, request.amount, request.shellOpenings ?? "none");

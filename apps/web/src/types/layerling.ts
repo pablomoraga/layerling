@@ -42,6 +42,7 @@ export type ShapeKind =
   | "doubleCountersink"
   | "finishingWasher"
   | "teardrop"
+  | "keyhole"
   | "port"
   | "loft"
   | "vase"
@@ -163,6 +164,10 @@ export type ShapeCustomization = {
   curvedConeTop?: number;
   /** Curved cone: how far the side bends, -1 inward (a trumpet) to 1 outward (a dome). */
   curvedConeBend?: number;
+  /** Keyhole (Discussion #2788): the width of the slot for the screw's shank, mm. */
+  keyholeShank?: number;
+  /** Keyhole: the thickness of the lip the screw's head hooks behind, mm. */
+  keyholeLip?: number;
   /** Head (Discussion #2744): how far the brow line lies below the top, as a share of the height. */
   headCrown?: number;
   /** Head: the width at the cheeks as a share of the width at the brow. */
@@ -1310,7 +1315,7 @@ export type GridfinityOutlinePoint = { x: number; z: number };
 
 /** Was aus dem Gewinde wird: Stange, Schraube, Mutter oder das Loch dafuer. */
 export type ThreadRole = "rod" | "screw" | "nut" | "bore";
-export type ThreadHead = "cylinder" | "countersunk" | "hex" | "square" | "flange" | "wing" | "knob" | "round";
+export type ThreadHead = "cylinder" | "countersunk" | "hex" | "square" | "flange" | "wing" | "knob" | "round" | "hammer";
 /** What drives a screw: a recess in its free head face (#1052). */
 export type ThreadDrive = "hex" | "torx" | "phillips" | "slot" | "robertson" | "none";
 export type ThreadHand = "right" | "left";
@@ -1497,6 +1502,7 @@ export type ParametricSource = {
   narrowSide?: "back" | "front" | "left" | "right";
   narrowCurve?: number;
   narrowStart?: number;
+  narrowBoth?: boolean;
 };
 
 export type CadPrimitiveFrame = {
@@ -1574,6 +1580,10 @@ export type WorkplaneShape = {
   curvedConeTop?: number;
   /** Curved cone: how far the side bends, -1 inward (a trumpet) to 1 outward (a dome). */
   curvedConeBend?: number;
+  /** Keyhole (Discussion #2788): the width of the slot for the screw's shank, mm. */
+  keyholeShank?: number;
+  /** Keyhole: the thickness of the lip the screw's head hooks behind, mm. */
+  keyholeLip?: number;
   /** Head (Discussion #2744): how far the brow line lies below the top, as a share of the height. */
   headCrown?: number;
   /** Head: the width at the cheeks as a share of the width at the brow. */
@@ -1674,6 +1684,11 @@ export type WorkplaneShape = {
   narrowCurve?: number;
   /** Narrow along: 0 to 0.95, the share of the length from the wide end where the narrowing starts. */
   narrowStart?: number;
+  /**
+   * Narrow along: both ends narrow, the middle keeping the full width (Discussion #2764); `narrowSide`
+   * then only picks the axis and `narrowStart` is a share of the half from the middle to an end.
+   */
+  narrowBoth?: boolean;
   teeth?: number;
   toothSize?: number;
   toothWidth?: number;

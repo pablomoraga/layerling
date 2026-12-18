@@ -438,6 +438,12 @@ Verjetno leži daleč ob plošči. Odpri seznam objektov ({{ui:editor.tool.showO
 
 Več: [Seznam objektov](chapter:izbiranje-in-razporejanje#the-object-list)
 
+### Kako v polje za mero vnesem enoto ali odstotek?
+
+Vsako polje za dolžino sprejme enoto za številom (`mm`, `cm`, `m`, `in` ali `"`, `ft` ali `'`, `stud`) in jo pretvori v enoto polja – vključno s palčnimi ulomki (`1 5/8 in`), več enotami (`1 ft 2 in`) in vsotami (`1 in + 3 mm`). Odstotek velja od trenutne vrednosti: `50%` jo prepolovi, `110%` doda desetino, deluje tudi `(40+10)%`. Vsota z znakom za odstotek, kot je `10+10%`, ostane neupoštevana, ker lahko pomeni 10,1 ali 11 – namesto tega vnesite `110%` ali `10*1.1`.
+
+Več: [Oblike](chapter:oblike#nastavitve-oblike)
+
 ## Tiskanje in izvoz
 
 ### STL, 3MF, OBJ ali STEP: kaj izbrati?
@@ -448,7 +454,7 @@ Več: [Izvoz](chapter:datoteke-in-shranjevanje#izvoz)
 
 ### Zakaj je moj STL desetkrat prevelik ali premajhen?
 
-Datoteka STL nima enote, samo številke. layerling jih zapiše v milimetrih. Program, ki jih bere kot centimetre, pokaže model desetkrat prevelik. Ob uvozu vanj izberite milimetre ali izvozite 3MF, ki navede enoto. Če je prevelik tudi 3MF, preverite enoto v layerlingu: pri {{ui:scale.centimeters}} v {{ui:workspace.title}} pomeni 10 torej 100 mm.
+Datoteka STL nima enote, samo številke. layerling jih zapiše v milimetrih. Program, ki jih bere kot centimetre, pokaže model desetkrat prevelik. Ob uvozu vanj izberite milimetre ali izvozite 3MF, ki navede enoto. Če je prevelik tudi 3MF, preverite enoto v layerlingu: pri {{ui:scale.centimeters}} v {{ui:workspace.title}} pomeni 10 torej 100 mm. Če program prebere števila kot palce, je model 25,4-krat prevelik: del, visok 3,5 palca (88,9 mm), pride kot približno 90 palcev. Tudi tam izberite milimetre.
 
 Več: [Izvoz](chapter:datoteke-in-shranjevanje#izvoz)
 

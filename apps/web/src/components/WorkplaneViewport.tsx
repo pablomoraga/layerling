@@ -1,4 +1,5 @@
 "use client";
+import { onTextFontPreview } from "@/lib/fontPreviewEvents";
 import { shapeFlare } from "@/lib/shapeFlare";
 import { useViewBarHidden, VIEW_BAR_COMMAND_EVENT } from "@/lib/viewBarHidden";
 import { useViewBarTwoColumns } from "@/lib/viewBarLayout";
@@ -114,7 +115,7 @@ import { TouchMultiSelectButton } from "@/components/workplane/TouchMultiSelectB
 import { showsTouchMultiSelect } from "@/lib/touchMultiSelect";
 import { cornerRadiusDragPatch, endRadiusDragPatch } from "@/lib/roundedBoxGeometry";
 import { narrowCrossWidth, narrowEndWidth, normalizeSlopeSide, SLOPE_MIN_END, slopeAlongWidth, slopeEndHeight } from "@/lib/slopeAlong";
-import { TransformOverlay, pointerOwnsDrag, useHeldPointers, continuousSnappedWheelRotation, rotationNeedleAngle, getElevationMeasureKey, measureKeyForHandle, ROTATION_WHEEL_SHIFT_SNAP_DEGREES, ROTATION_WHEEL_SNAP_DEGREES, snappedRotationDelta, snappedWheelRotation, type DimensionMark, type EditingCorner, type EditingDimension, type EditingRotation, type PinnedRotationWheelView, type RotationAxis, type RotationPlaneView, type RotationReadout, type TransformHandleKind, type TransformOverlayState } from "@/components/workplane/TransformOverlay";
+import { TransformOverlay, captureLostMidDrag, pointerOwnsDrag, useHeldPointers, continuousSnappedWheelRotation, rotationNeedleAngle, getElevationMeasureKey, measureKeyForHandle, ROTATION_WHEEL_SHIFT_SNAP_DEGREES, ROTATION_WHEEL_SNAP_DEGREES, snappedRotationDelta, snappedWheelRotation, type DimensionMark, type EditingCorner, type EditingDimension, type EditingRotation, type PinnedRotationWheelView, type RotationAxis, type RotationPlaneView, type RotationReadout, type TransformHandleKind, type TransformOverlayState } from "@/components/workplane/TransformOverlay";
 import { type AlignAxes, type FrameCuboid } from "@/lib/alignFrame";
 import type { AlignAxis, AlignHandleStatus, AlignSpread, AlignTarget, GridSize, MeasurementAccuracy, ShapeAsset, WorkplaneNote, WorkplaneNoteAnchor, WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
 import { referencePoints } from "@/lib/workplaneNotes";
@@ -167,6 +168,7 @@ import { tapeAttachmentFromWorld, tapeWorldPaths, TAPE_PERPENDICULAR_SNAP_PIXELS
 export type { LayFlatPick } from "@/components/workplane/viewportPicking";
 import { MIN_ELEVATION, MAX_ELEVATION, ResizeSigns, ResizeAnchorMemory, TransformDragState, TransformDragItem, ResizeSnapSide, cornerKeepsBothSides, heightDragHasNewHeight, heightPatchesKeepingCenter, patchKeepingFaceAcrossHeight, snapResizeSides, snapValue, selectionWorldYBounds, resizeSignsForHandle, resizeAnchorPointForFrame, resizeCenterFromAnchor, resizeSignsForDimension, patchKeepingWorldCenter, patchKeepingWorldCenterWhenResized, diameterKeepsAxis, turnedLengthKeepingBottom, patchWithResizeAnchor, patchWithUniformHeightScale, builtDraft, resizeShapeFromFrameHandle, resizeShapeAlongFrameNormal, resizeSelectionFromHandle, scaleSelectionItems, resizeKeepingProportionsFromHeight } from "./workplane/viewportResize";
 import { pulleySizedPatch } from "@/lib/pulleyGeometry";
+import { hingeScaledPatch } from "@/lib/hingeGeometry";
 import { setPickRayFromCamera } from "@/lib/cameraRay";
 
 // Shown only when opened, so their code loads then and not with the 3D view (Antigravity round 22).
@@ -301,6 +303,8 @@ type WorkplaneViewportProps = {
   onCancelInteraction?: () => void;
   onEditSketch?: () => void;
   onOpenGroup?: (id: string) => void;
+  /** A double click on empty space centred the view at this spot on the plate level (#2849). */
+  onViewCentredAt?: (x: number, z: number) => void;
   /** Opens a closed group and selects one of its parts: a click on a size pinned on a part inside it (Discussion #2464). */
   onOpenGroupPart?: (groupId: string, partId: string) => void;
   /** Pins or lets go sizes of several bodies, or of a part inside a closed group, as one step (Discussion #2464). */
@@ -650,6 +654,15 @@ function restHeightsOf(workplane: PlacementWorkplane | undefined) {
 }
 
 function patchWithKeptProportions(
+  shape: WorkplaneShape,
+  patch: Partial<WorkplaneShape>,
+  axis: ShapeInspectorUpdateOptions["resizeAxis"],
+  anchor?: Parameters<typeof patchWithResizeAnchor>[3],
+): Partial<WorkplaneShape> {
+  return hingeScaledPatch(shape, scaledWithKeptProportions(shape, patch, axis, anchor));
+}
+
+function scaledWithKeptProportions(
   shape: WorkplaneShape,
   patch: Partial<WorkplaneShape>,
   axis: ShapeInspectorUpdateOptions["resizeAxis"],
@@ -2251,6 +2264,7 @@ export function WorkplaneViewport({
   onCancelInteraction,
   onEditSketch,
   onOpenGroup,
+  onViewCentredAt,
   onOpenGroupPart,
   onUpdatePins,
   boxActions,
@@ -2376,6 +2390,12 @@ export function WorkplaneViewport({
 }: WorkplaneViewportProps) {
   // The cylinder the wrap card shows while it is open (Discussion #2580).
   const [cylinderWrapPreview, setCylinderWrapPreview] = useState<CylinderWrapPreview | null>(null);
+  // The font the list under Font points at, shown on the selected text without changing the design (Discussion #2835).
+  const [fontPreview, setFontPreview] = useState<{ id: string; font: string } | null>(null);
+  useEffect(() => onTextFontPreview((font) => {
+    const id = selectedIdsRef.current.length === 1 ? selectedIdsRef.current[0] : null;
+    setFontPreview((current) => (font && id ? (current?.id === id && current.font === font ? current : { id, font }) : null));
+  }), []);
   const [snapOpen, setSnapOpen] = useState(false);
   // The snap menu a short middle click opens at the pointer (Discussion #1439).
   const [snapMenuAt, setSnapMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -3858,9 +3878,10 @@ export function WorkplaneViewport({
 
   useEffect(() => {
     shapesRef.current = shapes;
+    const shownShapes = fontPreview ? shapes.map((shape) => (shape.id === fontPreview.id && shape.kind === "text" ? { ...shape, font: fontPreview.font } : shape)) : shapes;
     rebuildShapes(
       threeRef.current,
-      shapes,
+      shownShapes,
       shapeOutlineIds(),
       modifierActiveRef.current,
       placementWorkplaneRef.current,
@@ -3898,7 +3919,7 @@ export function WorkplaneViewport({
       syncPinnedSizeOverlay(threeRef.current, shapes, placementWorkplaneRef.current, workspaceRef.current.accuracy, pinnedSizeOverlayRef, setPinnedSizeOverlay);
       threeRef.current.needsRender = true;
     }
-  }, [shapes, drawRound]);
+  }, [shapes, drawRound, fontPreview]);
 
   useEffect(() => {
     alignReferenceShapesRef.current = alignReferenceShapes;
@@ -3972,6 +3993,7 @@ export function WorkplaneViewport({
       if (!dragRef.current) setSegmentPaused(false);
     }
     selectedIdsRef.current = selectedIds;
+    setFontPreview(null);
     rebuildShapes(
       threeRef.current,
       shapesRef.current,
@@ -4928,7 +4950,7 @@ export function WorkplaneViewport({
     || tapeDeleteModeRef.current || tapeMoveModeRef.current || sectionMeasureModeRef.current || moldPreviewRef.current?.openingPick
     || workplaneModeRef.current || faceSketchPickRef.current || cruiseAssetRef.current || carryIdsRef.current?.length,
   );
-  const emptyPressRef = useViewportDoubleClick({ threeRef, hostRef, shapesRef, selectedIdsRef, workspaceRef, pivotPickModeRef, toolBlocksDoubleClick, drawnWorkplane, onEditSketch, onOpenGroup });
+  const emptyPressRef = useViewportDoubleClick({ threeRef, hostRef, shapesRef, selectedIdsRef, workspaceRef, pivotPickModeRef, toolBlocksDoubleClick, drawnWorkplane, onEditSketch, onOpenGroup, onViewCentredAt });
 
   useEffect(() => {
     // Each design opens in the projection the app preference asks for. The
@@ -6317,10 +6339,14 @@ export function WorkplaneViewport({
     const cancel = () => cleanup(true);
     const onLostCapture = (lostEvent: PointerEvent) => {
       if (lostEvent.pointerId !== event.pointerId) return;
+      // Chrome may report this mid-drag while the button is down; the listeners on the view end the drag then (#2825).
+      if (captureLostMidDrag(lostEvent)) return;
       cleanup(true);
     };
     const move = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== event.pointerId) return;
+      // A mouse or pen moving with no button held cannot be dragging: its release never came (a lost capture is not the end any more, #2838).
+      if ((moveEvent.pointerType === "mouse" || moveEvent.pointerType === "pen") && moveEvent.buttons === 0) { cleanup(true); return; }
       const point = pivotReferenceAt(moveEvent.clientX, moveEvent.clientY, moveEvent.shiftKey)
         ?? resolvePivotDragPoint(state, moveEvent.clientX, moveEvent.clientY, latest ?? start, moveEvent.shiftKey);
       if (!point) return;
@@ -6884,6 +6910,14 @@ export function WorkplaneViewport({
   const finishTransform = useCallback((event: ReactPointerEvent<Element>) => {
     const transform = transformRef.current;
     if (!transform) {
+      return;
+    }
+    // A capture lost while the button is still down does not end the drag (#2825): the view takes the pointer over, so
+    // its moves go on and its release is not lost on the inspector or a toolbar.
+    if (captureLostMidDrag(event)) {
+      if (pointerOwnsDrag(transform, event.pointerId, (id) => pointersHeldRef.current.has(id))) {
+        try { hostRef.current?.setPointerCapture(event.pointerId); } catch { /* the pointer is gone already */ }
+      }
       return;
     }
     // Only the pointer that took the handle lets it go: a second finger lifted mid-drag is not its end (Antigravity, round 28).
@@ -7669,6 +7703,8 @@ export function WorkplaneViewport({
   }, []);
   // The right-click menu offers a reference point in the middle of the flat face it lands on (#881), and
   // "Centre the view here" on the spot under the pointer, a body's surface or the workplane (Discussion #2198).
+  const onViewCentredAtRef = useRef(onViewCentredAt);
+  onViewCentredAtRef.current = onViewCentredAt;
   const menuPointsAt = useCallback((clientX: number, clientY: number, shapeId: string | null) => {
     const state = threeRef.current;
     if (!state) return {};
@@ -7679,7 +7715,12 @@ export function WorkplaneViewport({
     return {
       ...(facePoint ? { facePoint } : {}),
       ...(pasteAt ? { pasteAt } : {}),
-      ...(centre ? { centreView: () => { if (threeRef.current === state) panCameraTo(state, centre); } } : {}),
+      ...(centre ? { centreView: () => {
+        if (threeRef.current !== state) return;
+        panCameraTo(state, centre);
+        // The plate bar follows, as after a double click (Antigravity, #2849).
+        onViewCentredAtRef.current?.(centre.x, centre.z);
+      } } : {}),
     };
   }, []);
   const highlightKey = highlightIds?.join("\0") ?? "";
@@ -9664,7 +9705,7 @@ export function WorkplaneViewport({
       // Only the mouse's own drag: a pen or finger dragging is not ended by the mouse moving about (Antigravity, round 29).
       const mouseOwns = (active: { pointerId: number } | null) => active !== null && active.pointerId === event.pointerId;
       if (
-        event.pointerType === "mouse" &&
+        (event.pointerType === "mouse" || event.pointerType === "pen") &&
         event.buttons === 0 &&
         // The split plane and the mold's direction too: their lost release left the camera off (Antigravity, round 31).
         (mouseOwns(dragRef.current) || mouseOwns(transformRef.current) || mouseOwns(marqueeRef.current) || mouseOwns(paintLassoRef.current) || mouseOwns(paintBrushRef.current) || mouseOwns(splitDragRef.current) || mouseOwns(moldDragRef.current))
@@ -10169,6 +10210,8 @@ export function WorkplaneViewport({
 
   const finishDrag = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      // A capture lost while the button is still down does not end the drag (#2825).
+      if (captureLostMidDrag(event)) return;
       const cancelled = event.type === "pointercancel" || event.type === "lostpointercapture";
       const brush = paintBrushRef.current;
       if (brush && brush.pointerId === event.pointerId) {
@@ -10291,6 +10334,12 @@ export function WorkplaneViewport({
         }
         if (cancelled) {
           cancelActiveDragRef.current();
+          return;
+        }
+        // A handle that was drawn anew mid-drag lost its capture, so the release lands here while the overlay is still
+        // there: the drag ends as the handle's own release would, an Alt copy included (#2825).
+        if (transformOverlayRef.current) {
+          finishTransformRef.current(event);
           return;
         }
         // The overlay is gone (Delete, ungroup) and no copy is made: the stand-in pictures go (#2403).

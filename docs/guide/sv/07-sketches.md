@@ -74,7 +74,7 @@ Börja eller sluta ett drag vid en öppen ände för att fortsätta den linjen, 
 > Draget håller sig inte till fästrutnätet, så att det följer din hand fritt. En punkt som du drar i efteråt fäster däremot mot rutnätet, om inte {{ui:inspector.snapGrid}} är avstängt.
 :::
 
-> Så länge ingen linje ritas väljer [[1]] till [[5]] ett ritverktyg och [[6]] till [[8]] slår på och av {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} och {{ui:sketch.bezierSplit}}; medan en linje ritas anger siffror dess längd (se nedan). När {{ui:sketch.select}} är aktivt och linjer eller punkter är markerade ändrar [[1]] till [[3]] dem i stället: [[1]] gör linjer raka och punkter till hörn, [[2]] gör linjer till kurvor och [[3]] gör punkter mjuka. När inget är markerat väljer de verktyg precis som förut.
+> Så länge ingen linje ritas väljer [[1]] till [[5]] ett ritverktyg och [[6]] till [[8]] slår på och av {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} och {{ui:sketch.bezierSplit}}; medan en linje ritas anger siffror dess längd (se nedan). När {{ui:sketch.select}} är aktivt och linjer eller punkter är markerade ändrar [[1]] till [[3]] dem i stället: [[1]] gör linjer raka och punkter till hörn, [[2]] gör linjer till kurvor och [[3]] gör punkter mjuka. [[8]] delar handtagen på de markerade mjuka punkterna. När inget är markerat väljer de verktyg precis som förut.
 
 > Medan en linje, kurva eller båge ritas flyttar piltangenterna nästa punkt ett rutnätssteg ([[Shift]] för ett större steg, [[Alt]] för ett fint steg), med förhandsvisning, längd och vinkel som vanligt; [[Enter]] placerar punkten där, och när du rör musen igen tar pekaren över.
 
@@ -227,6 +227,8 @@ Markera en rak linje och klicka på {{ui:sketch.curveLine}} i listen som dyker u
 
 En punkt visar sin sort med sin form: en **cirkel** är en mjuk punkt, en **kvadrat** är en punkt vars handtag rör sig var för sig (delade handtag), en **romb** är ett hörn utan handtag.
 
+Med {{ui:sketch.select}} gör [[Alt]] och ett klick på en punkt ett hörn till en mjuk punkt och en mjuk eller delad punkt till ett hörn igen. Håll [[Alt]] nedtryckt när du tar tag i ett handtag, så delas de två handtagen och bara den sidan rör sig. [[8]] delar handtagen på de markerade mjuka punkterna.
+
 Värden kan skrivas in också. En markerad punkt visar {{ui:sketch.selectionX}} och {{ui:sketch.selectionY}} i listen: var den ligger, i mm från skissens origo, med Y räknat uppåt. Klicka på ett handtag så visar listen i stället {{ui:sketch.handleX}} och {{ui:sketch.handleY}}: var handtaget ligger i förhållande till sin egen punkt. På en mjuk punkt vrider det motsatta handtaget med. Ge motsvarande handtag på andra sidan samma Y och X med omvänt tecken så blir kurvan exakt speglad; {{ui:sketch.mirror}} speglar en hel halva på en gång.
 
 För att rikta in två raka linjer mot varandra markerar du den som ska vridas, klickar på {{ui:sketch.makeParallel}} eller {{ui:sketch.makePerpendicular}} i fältet och sedan på den andra linjen. Den markerade linjen vrids kring en av sina ändar tills den går parallellt med eller vinkelrätt mot den andra, i vilken vinkel som helst, och behåller sin längd; den andra linjen stannar där den är. På en rak sida av en sluten kontur vrids hela formen kring den änden så att formen bevaras. Möts linjerna i ett hörn vrids den kring det hörnet. Det är ett engångssteg: inget förblir länkat, så båda linjerna kan flyttas fritt efteråt.
@@ -378,10 +380,10 @@ Trädet bredvid ett hus, en figur framför en rörig bakgrund – där ingen fä
 | [[Ctrl]]+[[A]] | markera alla punkter och linjer |
 | [[Ctrl]]+[[I]] | {{ui:sketch.addImage}} |
 | [[Shift]] | medan du ritar: fäst linjen i steg om 15°; medan du drar: håll flytten längs en axel |
-| [[Alt]] | när du sätter eller drar en punkt: bara på rutnätet, utan att fästa mot hörn och mittpunkter |
+| [[Alt]] | när du sätter eller drar en punkt: bara på rutnätet, utan att fästa mot hörn och mittpunkter; med {{ui:sketch.select}}: klick på en punkt växlar mellan hörn och mjuk punkt, dra i ett handtag delar handtagen |
 | siffra, [[<]], [[Tab]], [[Enter]] | medan du ritar: skriv in och ange längd och vinkel för nästa linje |
 | [[1]] till [[5]] | medan du inte ritar: välj {{ui:sketch.line}}, {{ui:sketch.arc}}, {{ui:sketch.bezier}}, {{ui:sketch.smooth}} eller {{ui:sketch.freehand}}; med {{ui:sketch.select}} och en markering gör [[1]]–[[3]] rak/hörn, kurva eller mjuk |
-| [[6]], [[7]], [[8]] | medan du inte ritar: slå på och av {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} och {{ui:sketch.bezierSplit}} |
+| [[6]], [[7]], [[8]] | medan du inte ritar: slå på och av {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} och {{ui:sketch.bezierSplit}}; [[8]] delar handtagen på de markerade mjuka punkterna |
 | [[R]] | vrid den slutna skissen 45° |
 | [[Ctrl]]+[[L]] | lås eller lås upp den markerade konturen eller mallbilden |
 | [[N]] | placera en anteckning: nästa klick sätter den i skissen |

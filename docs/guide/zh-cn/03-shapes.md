@@ -23,7 +23,7 @@ layerling 里的每个零件都从一个形状开始。用这些形状，你可�
 
 - **{{ui:library.section.basic}}：** {{ui:shape.box}}、{{ui:shape.roundedBox}}、{{ui:shape.cylinder}}、{{ui:shape.slot}}、{{ui:shape.ellipse}}、{{ui:shape.polygon}}（三到二十四条边）、{{ui:shape.wedge}}、{{ui:shape.cove}}、{{ui:shape.roof}}、{{ui:shape.sphere}}、{{ui:shape.cone}}、{{ui:shape.curvedCone}}（侧面向内弯成像伪球面那样的喇叭形，或向外鼓成圆顶；由 {{ui:prop.curvedConeTop}} 和 {{ui:prop.curvedConeBend}} 设置，并且像所有精确实体一样可以抽壳和倒圆角）、{{ui:shape.pyramid}}（三到二十四条边，因此也有三棱锥）、{{ui:shape.trapezohedron}}（3 至 24 边，拥有两倍数量的平面鸢形面；默认 5 边为十面骰子，设为 3 边且高度约为宽度的 1.0607 倍时即为角尖立起的立方体）、{{ui:shape.roundRoof}}、{{ui:shape.halfSphere}}、{{ui:shape.paraboloid}}（收窄成圆头的穹顶，高度随离轴距离的平方下降）、{{ui:shape.head}}（没有脸、面罩和眼洞的光滑头部或头盔毛坯，可用来做角色扮演头盔或人台；{{ui:prop.headCrown}}、{{ui:prop.headJaw}}、{{ui:prop.headNeck}} 和 {{ui:prop.headTop}} 能把它从蛋形经钟形调成笔直的管，长度随你定，也能像任何精确实体一样被掏空、偏移和用来切割）、{{ui:shape.torus}} 和 {{ui:shape.sector}}。
 - **{{ui:library.section.vessels}}：** 从一个轮廓过渡到另一个轮廓的 {{ui:shape.loft}}，比如从方形到圆形，{{ui:shape.tube}}，由最多十二段直管及之间的弯头组成的 {{ui:shape.bentTube}}，以及 {{ui:shape.vase}}、{{ui:vase.purposePot}} 和 {{ui:prop.vaseLamp}}。
-- **{{ui:library.section.holes}}：** 用于螺钉头的 {{ui:shape.counterbore}} 和 {{ui:shape.countersink}}、用于水平孔的 {{ui:shape.teardrop}}，以及用于 USB、HDMI、DisplayPort 和 RJ45 插座的 {{ui:shape.port}}。{{ui:threadInsert.title}} 和 {{ui:magnetPocket.title}} 直接在你选中的实体上打出孔；它们不能拖入设计。
+- **{{ui:library.section.holes}}：** 用于螺钉头的 {{ui:shape.counterbore}} 和 {{ui:shape.countersink}}、用于水平孔的 {{ui:shape.teardrop}}，以及用于 USB、HDMI、DisplayPort 和 RJ45 插座的 {{ui:shape.port}}。{{ui:threadInsert.title}} 和 {{ui:magnetPocket.title}} 直接在你选中的实体上打出孔；它们不能拖入设计。用{{ui:shape.keyhole}}可以把零件挂在墙上的钉子或螺丝上。
 - **{{ui:library.section.connections}}：** {{ui:shape.thread}}（螺杆、螺钉、螺母和螺纹孔）、沉头螺钉下的 {{ui:shape.washer}} (ISO 7089), {{ui:shape.finishingWasher}}、一体打印的 {{ui:shape.hinge}}、{{ui:shape.foldingHandle}}（可折平的提手，一体打印）、{{ui:shape.dovetail}} 和 {{ui:shape.pipeClamp}}。更多见[螺纹与机械件](chapter:threads-and-mechanics)。
 - **{{ui:library.section.enclosure}}：** 用于热熔螺母和自攻螺钉的 {{ui:shape.screwBoss}}、带卡座的 {{ui:shape.snapFit}}、{{ui:shape.latch}}，以及 {{ui:shape.rib}} 或角撑板。更多见[螺纹与机械件](chapter:threads-and-mechanics)。
 - **{{ui:library.section.mechanics}}：** {{ui:shape.spring}}、{{ui:shape.gear}}, {{ui:shape.wormGearSet}}、{{ui:shape.hirth}} 和 {{ui:shape.pulley}}和{{ui:shape.ropePulley}}。
@@ -155,7 +155,7 @@ layerling 里的每个零件都从一个形状开始。用这些形状，你可�
 
 ## 复制与重复
 
-{{ui:editor.tool.copy}}、{{ui:editor.tool.paste}} 和 {{ui:editor.tool.duplicate}} 位于功能区（{{ui:editor.group.clipboard}}）。[[Ctrl]]+[[D]] 复制选中项。layerling 会记住你上次如何移动或旋转副本，并在下次复制时再次应用。这样几下按键就能做出一排孔或一排台阶。同时选中多个零件也可以：复制整层，把副本抬高，之后每按一次 [[Ctrl]]+[[D]] 都会以相同间距叠上下一层。规则排列还可以使用阵列，见[选择与排列](chapter:select-and-arrange)。 如果你还调整了副本的大小，之后的每个副本都会再按同样的比例缩放，和 Tinkercad 一样。你自己命名的形状复制后会沿用原名，如“支架（副本）”，接着是“支架（副本 2）”等，以便对象列表保持清晰；只使用 layerling 默认名称（如“长方体”）的形状则保持原名。
+{{ui:editor.tool.copy}}、{{ui:editor.tool.paste}} 和 {{ui:editor.tool.duplicate}} 位于功能区（{{ui:editor.group.clipboard}}）。[[Ctrl]]+[[D]] 复制选中项。layerling 会记住你上次如何移动或旋转副本，并在下次复制时再次应用。这样几下按键就能做出一排孔或一排台阶。同时选中多个零件也可以：复制整层，把副本抬高，之后每按一次 [[Ctrl]]+[[D]] 都会以相同间距叠上下一层。规则排列还可以使用阵列，见[选择与排列](chapter:select-and-arrange)。 如果你还调整了副本的大小，之后的每个副本都会再按同样的比例缩放，和 Tinkercad 一样。你自己命名的形状复制后会沿用原名，如“支架（副本）”，接着是“支架（副本 2）”等，以便对象列表保持清晰；只使用 layerling 默认名称（如“长方体”）的形状则保持原名。 如果同时移动并旋转副本，之后的每个副本都会相对于自身的旋转走同样的路径，因此副本排成一个圆，而不是一条直线。
 
 > **提示：** 如果某个形状不肯接受你想要的尺寸，通常是新形状的限制所致。在设置的 {{ui:workspace.shapeDefaults}} 下，你可以决定每种形状如何开始，以及最大能有多大。
 
@@ -244,6 +244,8 @@ layerling 里的每个零件都从一个形状开始。用这些形状，你可�
 {{ui:surfaceTexture.bricks}} 在实体上铺一面砖墙，接缝像砂浆一样凹下。{{ui:inspector.surfaceBrickBond}} 选择砖的砌法：大多数墙用的 {{ui:surfaceTexture.bondRunning}}、{{ui:surfaceTexture.bondStack}}，或在长砖之间夹短砖（{{ui:surfaceTexture.bondEnglish}}、{{ui:surfaceTexture.bondEnglishCross}}、{{ui:surfaceTexture.bondFlemish}}）。{{ui:inspector.surfaceSpacingBricks}} 和 {{ui:inspector.surfaceBrickHeight}} 从接缝量到接缝，并略作取整，使整块砖正好排下：绕杯子一圈、盒子侧面从棱到棱、从底到顶；{{ui:inspector.surfaceBrickJoint}} 设定接缝宽度。在 {{ui:inspector.more}} 下，{{ui:inspector.surfaceBrickVary}} 让每块砖凹得深浅略有不同，像旧墙一样。
 
 {{ui:surfaceTexture.squares}} 和 {{ui:surfaceTexture.triangles}} 在实体上铺出大小相同的网格瓷砖，凸起或压入，侧壁陡直、切得干净；三角形排成行，尖角轮流朝上和朝下。{{ui:inspector.surfaceSpacingSquares}} 或 {{ui:inspector.surfaceSpacingTriangles}} 以及 {{ui:inspector.surfaceTileGap}} 严格保持你设定的值 – 3.2 mm 的正方形、间距 3.2 mm，各是 0.4 mm 喷嘴的八条线，打印得很干净。网格在每个面上居中；绕圆形实体时间距会略微取整，好让整数个正好绕一圈。打开 {{ui:inspector.surfaceTileFromBottom}} 后，第一排紧贴底边开始，一直延伸到第一层，由裙边（Brim）固定。若只想在两个侧面的下半部分铺瓷砖，请选中这两个面，并在上半部分放一个辅助实体，在 {{ui:inspector.surfaceMask}} 下选 {{ui:surfaceTexture.maskExclude}}（见下文）。在 {{ui:inspector.more}} 下，{{ui:inspector.surfaceProfile}} 选 {{ui:surfaceTexture.pointed}} 会做成金字塔，选 {{ui:surfaceTexture.round}} 或 {{ui:surfaceTexture.dome}} 则做成软垫。
+
+要做棋盘（装饰或游戏棋盘），在 {{ui:surfaceTexture.squares}} 上设置 {{ui:inspector.surfaceTileChecker}}：像棋盘的深色格一样，每隔一格就浅（或低）这么多。100 % 时只有隔一格凸出；配合 {{ui:inspector.surfacePatternPart}}，这些格子会成为独立部件，棋盘就能双色打印。绕圆形实体一圈为偶数个，棋盘在背面也能接上。
 
 {{ui:surfaceTexture.timber}}和{{ui:surfaceTexture.stones}}是为模型制作准备的，例如铁路模型或场景模型里的房子。{{ui:surfaceTexture.timber}}让木梁凸出墙面，梁间的灰泥较低：立柱间距为{{ui:inspector.surfaceSpacingTimber}}，每层（{{ui:inspector.surfaceTimberHeight}}）都有底梁和顶梁，中间横穿{{ui:inspector.surfaceTimberRails}}。{{ui:inspector.surfaceTimberBracing}}决定格里放多少木料：{{ui:surfaceTexture.timberBraces}}从两端向中间倾斜，{{ui:surfaceTexture.timberCross}}位于最低横档下面，{{ui:surfaceTexture.timberKnee}}在上方两角，{{ui:surfaceTexture.timberMixed}}则在两端放斜撑、中间放交叉撑和角撑，就像许多老房子那样。{{ui:inspector.surfaceTimberBeam}}和{{ui:inspector.surfaceDepthTimber}}决定梁的宽度和凸出高度，{{ui:inspector.surfaceTimberGrain}}给梁加上木纹：0 % 没有，低于 50 % 纹线更多更细，高于 50 % 是两道又宽又深的纹槽——从刨光的木料到粗糙的厚板。和砖纹一样，格宽和层高会略微取整，好让整格放得下，从底边开始向上。{{ui:surfaceTexture.stones}}砌出一面老墙：大小不一的石块排成粗略的层，灰缝较低，每块石头都略微隆起，各不相同。{{ui:inspector.surfaceStoneRound}}从棱角锋利的碎石（0 %）到圆润的卵石（100 %）；{{ui:inspector.surfaceStoneVary}}、{{ui:inspector.surfaceBrickJoint}}和{{ui:inspector.surfaceSeed}}决定石块差异多大、缝有多宽以及怎样排列。两者都只是形状、只有一种颜色，所以{{ui:inspector.surfacePatternPart}}可以把木梁或石块做成单独的部件，用第二种颜色打印。在略微弯曲的墙上使用 {{ui:surfaceTexture.allRound}} 时，砖块、木框架、石墙、方块和三角形在倾斜不超过 45° 的面上也会沿接缝干净地切出；这些面上的图案是从正前方投影的，所以砖块会略长一些。
 
@@ -438,3 +440,14 @@ layerling 里的每个零件都从一个形状开始。用这些形状，你可�
 - {{ui:pipeClamp.diameter2}} 大于 0 时，会在第一个环旁边加一个直径自定的第二个环，用来并排夹住两根管：一体式时每个环在自己的一端有各自的缝隙和螺钉，两半式时一条缝隙穿过两个环，两端各有一颗螺钉。{{ui:pipeClamp.screwRows}} 在较宽的管夹上并排放置多颗螺钉，宽度随之增大。
 
 {{ui:pipeClamp.parts}}下方的提示会列出应购买的螺丝（ISO 4762）和螺母规格。{{ui:pipeClamp.widthAlongPipe}} 停在能容下螺钉头或螺母槽的最小宽度处（该值标在输入框下方），从而保持实体封闭。
+
+## 钥匙孔挂孔
+
+{{ui:shape.keyhole}} 就是相框上的钥匙孔挂槽，做成了一个独立的孔，这样任何零件都能挂在墙上的钉子或螺丝上。它在 {{ui:library.section.holes}} 下。它的开口朝下：把它放在平躺于打印平台上的零件背面，底面贴着平台。螺丝头穿过圆孔，然后零件向下滑，直到螺丝头挂在挂边后面。
+
+- {{ui:prop.keyholeHead}} 是放螺丝头的圆孔；挂边后面的空腔一样宽。{{ui:prop.keyholeLength}} 是整个钥匙孔，从圆孔一端到槽的另一端。
+- {{ui:prop.keyholeShank}} 是放螺丝杆的窄槽，{{ui:prop.keyholeLip}} 是螺丝头挂住的边，{{ui:prop.keyholeDepth}} 是凹槽的深度。上方至少留 1.5 mm 的材料。
+
+从上往下看，槽指向远离你的方向：把形状转到让槽指向零件挂起来时的上方。空腔的平顶是一段很短的桥接，不需要支撑就能打印。
+
+![作为孔洞的钥匙孔挂槽，属性中显示螺头孔、槽长、螺杆槽和凸缘。](shot:keyhole)

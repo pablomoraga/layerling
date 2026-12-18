@@ -561,6 +561,56 @@ function buildMeshMadeExact(brep: Brep, shape: WorkplaneShape, budget: ExactExpo
   }
 }
 
+/**
+ * The smallest body that goes into a STEP file next to others, in cubic millimetres. A speck of a few thousandths
+ * of a cubic millimetre, left over where a cut met a post, is a valid solid of no volume: Fusion 360 crashed on
+ * one (#2792), and nothing could print it.
+ */
+const STEP_BODY_MIN_VOLUME = 0.001;
+
+/**
+ * Takes the specks out of one part: those inside a part that holds several solids (it is repacked without them), or
+ * the whole part where nothing but specks is in it, which it says by returning true. A shell or a surface is no speck,
+ * nor is a volume the kernel cannot tell. The volumes are read from the solids one by one: reading a compound's makes
+ * kernel shapes that stay until the file is written.
+ */
+function dropSpecksFromPart(brep: Brep, part: { shape: Parameters<Brep["measureVolume"]>[0] }): boolean {
+  let solids: ReturnType<Brep["getSolids"]> = [];
+  let keep: Array<{ wrapped: unknown }> = [part.shape];
+  try {
+    solids = brep.getSolids(part.shape);
+    if (solids.length === 0) return false;
+    const isSpeck = (solid: (typeof solids)[number]) => {
+      const volume = brep.measureVolume(solid);
+      return volume.ok && Number.isFinite(volume.value) && Math.abs(volume.value) < STEP_BODY_MIN_VOLUME;
+    };
+    const kept = solids.filter((solid) => !isSpeck(solid));
+    if (kept.length === solids.length) return false;
+    // A part with loose shells or faces beside its solids stays whole: the repacked one would have only the solids.
+    const countFaces = (shape: Parameters<Brep["getFaces"]>[0]) => {
+      const faces = brep.getFaces(shape);
+      for (const face of faces) face.delete();
+      return faces.length;
+    };
+    const looseFaces = countFaces(part.shape) > solids.reduce((sum, solid) => sum + countFaces(solid), 0);
+    if (looseFaces) return false;
+    if (kept.length === 0) return true;
+    const repacked = kept.length === 1 ? kept[0] : brep.compound(kept);
+    part.shape = repacked as typeof part.shape;
+    keep = [repacked];
+    return false;
+  } catch (error) {
+    throwIfKernelBroken(error);
+    return false;
+  } finally {
+    // What getSolids made goes now, not when the page's garbage collector finds it, but not what the part still is.
+    const kept = new Set(keep.map((solid) => solid.wrapped));
+    for (const solid of solids) {
+      if (!kept.has(solid.wrapped)) solid.delete();
+    }
+  }
+}
+
 /** A thread, rod, screw, nut or tapped hole as its exact body, built and placed as the CAD worker does. */
 function buildThreadBody(brep: Brep, shape: WorkplaneShape): BuildOutcome {
   const part = cadModifierThreadForShape(shape);
@@ -1302,6 +1352,13 @@ export async function exportShapesToStep(shapes: WorkplaneShape[]): Promise<Step
   const skipped: SkippedShape[] = [];
   try {
     const parts = (await buildScope(brep, shapes, skipped, { until: performance.now() + EXACT_EXPORT_BUDGET_MS })).map((part) => ({ shape: toCadZUp(brep, part.solid), name: sanitizeStepPartName(part.name), color: part.color }));
+
+    // Specks of no volume stay out of the file (#2792): inside a part that holds several solids, and whole parts.
+    const specks = parts.map((part) => dropSpecksFromPart(brep, part));
+    if (parts.length > 1 && specks.some(Boolean) && !specks.every(Boolean)) {
+      // Only specks go; if every body is one, all stay.
+      parts.splice(0, parts.length, ...parts.filter((_part, index) => !specks[index]));
+    }
 
     if (parts.length === 0) {
       // Der Aufrufer uebersetzt diesen Fall; der Text hier ist nur fuer Protokolle.

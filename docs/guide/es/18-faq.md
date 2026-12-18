@@ -438,6 +438,12 @@ Probablemente está muy lejos de la placa. Abre la lista de objetos ({{ui:editor
 
 Más información: [La lista de objetos](chapter:select-and-arrange#the-object-list)
 
+### ¿Cómo escribo una unidad o un porcentaje en un campo de medida?
+
+Cualquier campo de longitud acepta una unidad detrás del número (`mm`, `cm`, `m`, `in` o `"`, `ft` o `'`, `stud`) y la convierte a la unidad del campo, incluidas fracciones de pulgada (`1 5/8 in`), varias unidades (`1 ft 2 in`) y sumas (`1 in + 3 mm`). Un porcentaje se aplica al valor actual: `50%` lo reduce a la mitad, `110%` añade una décima parte y `(40+10)%` también funciona. Una suma con signo de porcentaje como `10+10%` se deja sin leer porque podría significar 10,1 u 11: escribe `110%` o `10*1.1`.
+
+Más información: [Formas](chapter:shapes#los-ajustes-de-la-forma)
+
 ## Impresión y exportación
 
 ### STL, 3MF, OBJ o STEP: ¿cuál elijo?
@@ -448,7 +454,7 @@ Más información: [Exportar](chapter:files-and-saving#exportar)
 
 ### ¿Por qué mi STL es diez veces más grande o más pequeño?
 
-Un archivo STL no lleva unidad, solo números. layerling los escribe en milímetros. Un programa que los lea como centímetros muestra el modelo diez veces más grande. Elige milímetros al importarlo allí, o exporta 3MF, que indica su unidad. Si el 3MF también sale grande, revisa la unidad en layerling: con {{ui:scale.centimeters}} en {{ui:workspace.title}}, 10 significa 100 mm.
+Un archivo STL no lleva unidad, solo números. layerling los escribe en milímetros. Un programa que los lea como centímetros muestra el modelo diez veces más grande. Elige milímetros al importarlo allí, o exporta 3MF, que indica su unidad. Si el 3MF también sale grande, revisa la unidad en layerling: con {{ui:scale.centimeters}} en {{ui:workspace.title}}, 10 significa 100 mm. Si un programa lee los números como pulgadas, el modelo aparece 25,4 veces más grande: una pieza de 3,5 pulgadas (88,9 mm) de alto llega como unas 90 pulgadas. Elige también milímetros allí.
 
 Más información: [Exportar](chapter:files-and-saving#exportar)
 

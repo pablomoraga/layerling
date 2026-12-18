@@ -438,6 +438,12 @@ Mungkin ia berada jauh di luar plat. Buka senarai objek ({{ui:editor.tool.showOu
 
 Lagi: [Senarai objek](chapter:select-and-arrange#the-object-list)
 
+### Bagaimanakah cara menaip unit atau peratusan dalam medan saiz?
+
+Mana-mana medan panjang menerima unit selepas nombor (`mm`, `cm`, `m`, `in` atau `"`, `ft` atau `'`, `stud`) dan menukarnya kepada unit medan — termasuk pecahan inci (`1 5/8 in`), beberapa unit (`1 ft 2 in`) dan hasil tambah (`1 in + 3 mm`). Peratusan dikenakan pada nilai semasa: `50%` membahagi dua, `110%` menambah sepersepuluh, dan `(40+10)%` juga berfungsi. Hasil tambah dengan tanda peratus seperti `10+10%` diabaikan kerana ia boleh bermaksud 10.1 atau 11 — taip `110%` atau `10*1.1` sebaliknya.
+
+Lagi: [Bentuk](chapter:shapes#tetapan-bentuk)
+
 ## Pencetakan dan eksport
 
 ### STL, 3MF, OBJ atau STEP: yang mana satu?
@@ -448,7 +454,7 @@ Lagi: [Mengeksport](chapter:files-and-saving#exporting)
 
 ### Mengapa STL saya sepuluh kali terlalu besar atau terlalu kecil?
 
-Fail STL tidak membawa unit, hanya nombor. layerling menulisnya dalam milimeter. Program yang membacanya sebagai sentimeter memaparkan model sepuluh kali lebih besar. Pilih milimeter semasa mengimport di situ, atau eksport 3MF, yang menyatakan unitnya. Jika 3MF juga terlalu besar, semak unit dalam layerling: dengan {{ui:scale.centimeters}} di bawah {{ui:workspace.title}}, 10 bermaksud 100 mm.
+Fail STL tidak membawa unit, hanya nombor. layerling menulisnya dalam milimeter. Program yang membacanya sebagai sentimeter memaparkan model sepuluh kali lebih besar. Pilih milimeter semasa mengimport di situ, atau eksport 3MF, yang menyatakan unitnya. Jika 3MF juga terlalu besar, semak unit dalam layerling: dengan {{ui:scale.centimeters}} di bawah {{ui:workspace.title}}, 10 bermaksud 100 mm. Jika program membaca nombor itu sebagai inci, model kelihatan 25.4 kali terlalu besar: bahagian setinggi 3.5 inci (88.9 mm) masuk sebagai kira-kira 90 inci. Pilih milimeter di sana juga.
 
 Lagi: [Mengeksport](chapter:files-and-saving#exporting)
 

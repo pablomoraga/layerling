@@ -23,6 +23,7 @@ import { normalizeScrewHoleAngle } from "@/lib/screwHoleGeometry";
 import { DEFAULT_GEAR_RIM, DEFAULT_GEAR_TEETH, DEFAULT_WORM_DIAMETER_FACTOR, gearModuleOf, gearSizeForModule, gearToothProfile, involuteGearModule, normalizeGearCenterHoleSize, normalizeGearTeeth, normalizeGearType, rackToothHeight } from "@/lib/gearGeometry";
 import { normalizeHirthTeeth, normalizeHirthToothHeight } from "@/lib/hirthGeometry";
 import { normalizeThreadProfile, THREAD_SIZES, threadSettings, threadSizeById, threadSizeFor, threadSizeSettings, threadStandardSize } from "@/lib/threadGeometry";
+import { normalizeKeyholeLip, normalizeKeyholeShank } from "@/lib/keyholeShape";
 
 /**
  * Die formeigenen Werte, die eine Zusammenfassung sonst verschweigt: Ohne sie
@@ -45,10 +46,10 @@ import { normalizeThreadProfile, THREAD_SIZES, threadSettings, threadSizeById, t
  */
 export const MCP_SHAPE_SETTING_KEYS = [
   "steps", "sides", "bevel", "segments",
-  "topRadius", "baseRadius", "curvedConeTop", "curvedConeBend", "headCrown", "headJaw", "headNeck", "headTop", "topWidth", "topDepth",
+  "topRadius", "baseRadius", "curvedConeTop", "curvedConeBend", "keyholeShank", "keyholeLip", "headCrown", "headJaw", "headNeck", "headTop", "topWidth", "topDepth",
   "screwBossFastener", "screwBossSize", "screwBossHole", "screwBossHoleDepth", "screwBossDiameter", "screwBossGussets", "screwBossGussetHeight", "screwBossGussetThickness", "snapFitPart", "latchPart", "latchWidth", "latchGrip", "latchSpacing", "snapFitThickness", "snapFitUndercut", "snapFitClearance", "snapFitLeadAngle", "snapFitRetainAngle", "snapFitFoot", "ribStyle", "ribTop", "ribFoot", "ribThickness", "ribFootThickness", "ribFootShape",
   "taperTopWidth", "taperTopDepth", "taperBottomWidth", "taperBottomDepth",
-  "extrudeTwist", "extrudeTopOffsetX", "extrudeTopOffsetZ", "slopeEnd", "slopeSide", "slopeCurve", "slopeFrom", "sideDrop", "sideCurve", "narrowEnd", "narrowSide", "narrowCurve", "narrowStart",
+  "extrudeTwist", "extrudeTopOffsetX", "extrudeTopOffsetZ", "slopeEnd", "slopeSide", "slopeCurve", "slopeFrom", "sideDrop", "sideCurve", "narrowEnd", "narrowSide", "narrowCurve", "narrowStart", "narrowBoth",
   "teeth", "toothSize", "toothWidth", "centerHoleSize", "boreForm", "boreFlat", "boreTeeth", "boreClearance", "hirthSteepFlank", "hirthReverse", "patties", "pulleyGroove", "pulleyDiameter", "pulleyGrooveAngle", "pulleyGrooveDepth", "pulleyGrooveWidth", "pulleyRopeDiameter", "pulleyThrustRing", "pulleyThrustRingHeight", "pulleyThrustRingDiameter", "pulleyBearing", "pulleyBearingCount", "pulleyBeltWidth", "pulleyFlange", "pulleyFlangeRise", "pulleyHubHeight", "pulleyHubDiameter", "gearType", "helixAngle", "bevelHelixAngle", "ringRackHelixAngle", "ringRackHerringbone", "helixQuality", "gearProfile", "gearPressureAngle", "gearBacklash", "gearRim", "wormStarts", "wormDiameterFactor", "wormHand", "wormThroated", "ratchetToothDepth", "ratchetDirection",
   "threadRole", "threadHead", "threadHand", "threadProfile", "threadTaper", "threadDiameter", "threadPitch",
   "threadClearance", "threadBoltClearance", "threadAxialClearance", "threadStarts", "threadDepth", "threadFlankAngle", "threadQuality", "threadHeadHeight", "threadChamfer", "threadChamferBottom",
@@ -799,4 +800,25 @@ export function mcpGearHirthPatch(target: WorkplaneShape, patch: Partial<Workpla
     return { toothSize: normalizeHirthToothHeight(oldTooth * scale, nextW, nextD, nextH, nextTeeth) };
   }
   return {};
+}
+
+/**
+ * Keyhole shank slot and lip against the keyhole's resulting box (Discussion #2788), as the properties panel
+ * (ShapeInspector) and create_shape (makeShapeFromAsset) clamp them: without this, update_object could store a
+ * shank wider than the head hole or a lip thicker than the pocket and read it back via read_scene.
+ */
+export function mcpKeyholeSettingsPatch(target: WorkplaneShape, patch: Partial<WorkplaneShape>): Partial<WorkplaneShape> {
+  if (target.kind !== "keyhole") return {};
+  const next = { ...target, ...patch };
+  const head = Math.min(shapeWidth(next), shapeDepth(next));
+  const shank = normalizeKeyholeShank(next.keyholeShank, head);
+  const lip = normalizeKeyholeLip(next.keyholeLip, next.height);
+  const fitted: Partial<WorkplaneShape> = {};
+  if (patch.keyholeShank !== undefined ? shank !== patch.keyholeShank : target.keyholeShank !== undefined && shank !== target.keyholeShank) {
+    fitted.keyholeShank = shank;
+  }
+  if (patch.keyholeLip !== undefined ? lip !== patch.keyholeLip : target.keyholeLip !== undefined && lip !== target.keyholeLip) {
+    fitted.keyholeLip = lip;
+  }
+  return fitted;
 }

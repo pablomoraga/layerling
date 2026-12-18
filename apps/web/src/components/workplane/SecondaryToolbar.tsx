@@ -270,7 +270,10 @@ export function missingForTool(tool: { id: string; enabled: boolean; needs?: Too
   if (historyViewActive && tool.id !== "history") return t("editor.needs.historyView");
   if (!tool.needs) return null;
   if (facts.locked && onlyLockMissing(tool.needs, facts)) return t("editor.needs.locked");
-  if (facts.bodyLocked && onlyLockMissing(tool.needs, facts)) return t("status.shapeLockRefused");
+  // One group of separate parts is no "hole": Paint says it takes single bodies and where the parts are (Discussion #1198).
+  if (tool.id === "paint" && facts.count === 1 && facts.hasGroup) return t("status.paintNeedsSolid");
+  // Paint takes shape-locked bodies, so unlocking the shape would not enable it.
+  if (facts.bodyLocked && tool.id !== "paint" && onlyLockMissing(tool.needs, facts)) return t("status.shapeLockRefused");
   return needText(tool.needs);
 }
 
@@ -1374,6 +1377,9 @@ export function SecondaryToolbar({
           const touch = event.changedTouches[0];
           const start = touchShapeStartRef.current;
           touchShapeStartRef.current = null;
+          if (longPressFiredRef.current) {
+            return;
+          }
           if (!touch || !start || start.id !== shape.id || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 8) {
             return;
           }

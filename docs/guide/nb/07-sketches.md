@@ -74,7 +74,7 @@ Begynn eller avslutt et strøk ved en åpen ende for å fortsette den linjen, sl
 > Strøket følger ikke festerutenettet, slik at det følger hånden din. Et punkt du drar i etterpå, fester seg derimot til rutenettet, med mindre {{ui:inspector.snapGrid}} er slått av.
 :::
 
-> Så lenge ingen linje blir tegnet, velger [[1]] til [[5]] et tegneverktøy og [[6]] til [[8]] slår {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} og {{ui:sketch.bezierSplit}} av og på; mens en linje blir tegnet, skriver talltastene inn lengden på den (se nedenfor). Med verktøyet {{ui:sketch.select}} og linjer eller punkter valgt endrer [[1]] til [[3]] dem i stedet: [[1]] gjør linjer rette og punkter til hjørner, [[2]] gjør linjer til kurver, og [[3]] gjør punkter jevne. Når ingenting er valgt, velger de verktøy som før.
+> Så lenge ingen linje blir tegnet, velger [[1]] til [[5]] et tegneverktøy og [[6]] til [[8]] slår {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} og {{ui:sketch.bezierSplit}} av og på; mens en linje blir tegnet, skriver talltastene inn lengden på den (se nedenfor). Med verktøyet {{ui:sketch.select}} og linjer eller punkter valgt endrer [[1]] til [[3]] dem i stedet: [[1]] gjør linjer rette og punkter til hjørner, [[2]] gjør linjer til kurver, og [[3]] gjør punkter jevne. [[8]] deler håndtakene på de valgte jevne punktene. Når ingenting er valgt, velger de verktøy som før.
 
 > Mens en linje, kurve eller bue er under tegning, flytter piltastene neste punkt ett rutenettsteg ([[Shift]] for større steg, [[Alt]] for fint steg), med forhåndsvisning, lengde og vinkel som vanlig; [[Enter]] plasserer punktet der, og når du beveger musen igjen, tar pekeren over.
 
@@ -227,6 +227,8 @@ Velg en rett linje og klikk på {{ui:sketch.curveLine}} på linjen som dukker op
 
 Et punkt viser sin type med formen: en **sirkel** er et glatt punkt, en **firkant** er et punkt der håndtakene beveger seg hver for seg (delte håndtak), en **rombe** er et hjørne uten håndtak.
 
+Med {{ui:sketch.select}} gjør [[Alt]] og et klikk på et punkt et hjørne til et jevnt punkt og et jevnt eller delt punkt til et hjørne igjen. Hold [[Alt]] inne når du tar tak i et håndtak, så deles de to håndtakene og bare den siden flytter seg. [[8]] deler håndtakene på de valgte jevne punktene.
+
 Verdier kan også skrives inn. Et valgt punkt viser {{ui:sketch.selectionX}} og {{ui:sketch.selectionY}} på linjen: hvor det ligger, i mm fra skissens origo, der Y teller oppover. Klikk på et håndtak, så viser linjen {{ui:sketch.handleX}} og {{ui:sketch.handleY}} i stedet: hvor håndtaket ligger ut fra sitt eget punkt. På et jevnt punkt roterer det motsatte håndtaket med. Gi det tilsvarende håndtaket på den andre siden samme Y og X med motsatt fortegn, så blir kurven nøyaktig speilvendt; {{ui:sketch.mirror}} speiler en hel halvdel på én gang.
 
 For å rette inn to rette linjer velger du den som skal roteres og klikker på {{ui:sketch.makeParallel}} eller {{ui:sketch.makePerpendicular}} på linjen, og klikker deretter på den andre linjen. Den valgte linjen dreier seg rundt en av endene sine til den ligger parallelt med eller i rett vinkel på den andre, uansett vinkel, og beholder lengden sin; den andre linjen blir liggende der den er. På en rett side av et lukket omriss dreier hele formen seg rundt den enden slik at formen bevares. Der de to linjene møtes i et hjørne, dreier den seg rundt det hjørnet. Det er et engangstrinn: ingenting forblir koblet sammen, så begge linjene kan flyttes etterpå.
@@ -378,10 +380,10 @@ Treet ved siden av et hus, en figur foran en urolig bakgrunn – der ingen farge
 | [[Ctrl]]+[[A]] | velg alle punkter og linjer |
 | [[Ctrl]]+[[I]] | {{ui:sketch.addImage}} |
 | [[Shift]] | mens du tegner: fest linjen i trinn på 15°; mens du drar: hold bevegelsen langs én akse |
-| [[Alt]] | når du setter eller drar et punkt: bare på rutenettet, ingen festing til hjørner og midtpunkter |
+| [[Alt]] | når du setter eller drar et punkt: bare på rutenettet, ingen festing til hjørner og midtpunkter; med {{ui:sketch.select}}: klikk på et punkt bytter mellom hjørne og jevnt punkt, dra i et håndtak deler håndtakene |
 | tall, [[<]], [[Tab]], [[Enter]] | mens du tegner: skriv inn og angi lengden og vinkelen på neste linje |
 | [[1]] til [[5]] | når du ikke tegner: velg {{ui:sketch.line}}, {{ui:sketch.arc}}, {{ui:sketch.bezier}}, {{ui:sketch.smooth}} eller {{ui:sketch.freehand}}; med {{ui:sketch.select}} og et utvalg gjør [[1]]–[[3]] rett/hjørne, kurve eller jevn |
-| [[6]], [[7]], [[8]] | når du ikke tegner: slå {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} og {{ui:sketch.bezierSplit}} av og på |
+| [[6]], [[7]], [[8]] | når du ikke tegner: slå {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} og {{ui:sketch.bezierSplit}} av og på; [[8]] deler håndtakene på de valgte jevne punktene |
 | [[R]] | roter den lukkede skissen 45° |
 | [[Ctrl]]+[[L]] | lås eller lås opp det valgte omrisset, eller malbildet |
 | [[N]] | plasser et notat: neste klikk setter det på skissen |

@@ -438,6 +438,12 @@ It is probably lying far beside the plate. Open the object list ({{ui:editor.too
 
 More: [The object list](chapter:select-and-arrange#the-object-list)
 
+### How do I type a unit or a percentage in a size field?
+
+Any length field accepts a unit after the number (`mm`, `cm`, `m`, `in` or `"`, `ft` or `'`, `stud`) and converts it to the field's unit — including inch fractions (`1 5/8 in`), several units (`1 ft 2 in`) and sums (`1 in + 3 mm`). A percentage applies to the current value: `50%` halves it, `110%` adds a tenth, `(40+10)%` works too. A sum with a percent sign like `10+10%` is left unread because it could mean 10.1 or 11 — type `110%` or `10*1.1` instead.
+
+More: [Shapes](chapter:shapes#the-shape-s-settings)
+
 ## Printing and export
 
 ### STL, 3MF, OBJ or STEP: which one?
@@ -448,7 +454,7 @@ More: [Exporting](chapter:files-and-saving#exporting)
 
 ### Why is my STL ten times too big or too small?
 
-An STL file carries no unit, only plain numbers. layerling writes them in millimetres. A program that reads them as centimetres shows the model ten times too big. Choose millimetres when you import the file there, or export 3MF, which says its unit. If the 3MF is too big as well, check the unit in layerling: with {{ui:scale.centimeters}} under {{ui:workspace.title}}, 10 means 100 mm.
+An STL file carries no unit, only plain numbers. layerling writes them in millimetres. A program that reads them as centimetres shows the model ten times too big. Choose millimetres when you import the file there, or export 3MF, which says its unit. If the 3MF is too big as well, check the unit in layerling: with {{ui:scale.centimeters}} under {{ui:workspace.title}}, 10 means 100 mm. A program that reads the numbers as inches shows the model 25.4 times too big: a part 3.5 inches (88.9 mm) high comes in at about 90 inches. Choose millimetres there too.
 
 More: [Exporting](chapter:files-and-saving#exporting)
 

@@ -438,6 +438,12 @@ Valószínűleg messze a lemez mellett fekszik. Nyisd meg az objektumlistát ({{
 
 Bővebben: [Az objektumlista](chapter:select-and-arrange#the-object-list)
 
+### Hogyan írjak be mértékegységet vagy százalékot egy méretmezőbe?
+
+Minden hosszúságmező elfogad mértékegységet a szám után (`mm`, `cm`, `m`, `in` vagy `"`, `ft` vagy `'`, `stud`), és átváltja a mező egységére – hüvelyktörtekkel (`1 5/8 in`), több egységgel (`1 ft 2 in`) és összegekkel (`1 in + 3 mm`) együtt. A százalék az aktuális értékre vonatkozik: a `50%` megfelezi, a `110%` egytizeddel növeli, és a `(40+10)%` is működik. A százalékjelet tartalmazó összeg (például `10+10%`) változatlan marad, mert jelenthet 10,1-et vagy 11-et – írj helyette `110%`-ot vagy `10*1.1`-et.
+
+Bővebben: [Formák](chapter:shapes#az-alakzat-beallitasai)
+
 ## Nyomtatás és exportálás
 
 ### STL, 3MF, OBJ vagy STEP: melyiket válasszam?
@@ -448,7 +454,7 @@ Bővebben: [Exportálás](chapter:files-and-saving#exportalas)
 
 ### Miért tízszer nagyobb vagy kisebb az STL-em?
 
-Az STL fájlban nincs mértékegység, csak számok. A layerling milliméterben írja őket. Az a program, amely centiméternek olvassa, tízszer nagyobbnak mutatja a modellt. Importáláskor ott válaszd a millimétert, vagy exportálj 3MF-et, amely megadja az egységét. Ha a 3MF is túl nagy, ellenőrizd a mértékegységet a layerlingben: {{ui:scale.centimeters}} beállítással a {{ui:workspace.title}} alatt a 10 valójában 100 mm.
+Az STL fájlban nincs mértékegység, csak számok. A layerling milliméterben írja őket. Az a program, amely centiméternek olvassa, tízszer nagyobbnak mutatja a modellt. Importáláskor ott válaszd a millimétert, vagy exportálj 3MF-et, amely megadja az egységét. Ha a 3MF is túl nagy, ellenőrizd a mértékegységet a layerlingben: {{ui:scale.centimeters}} beállítással a {{ui:workspace.title}} alatt a 10 valójában 100 mm. Ha egy program a számokat hüvelykként olvassa, a modell 25,4-szer túl nagy lesz: egy 3,5 hüvelyk (88,9 mm) magas alkatrész kb. 90 hüvelykesként érkezik. Ott is millimétert válassz.
 
 Bővebben: [Exportálás](chapter:files-and-saving#exportalas)
 

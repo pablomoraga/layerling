@@ -74,7 +74,7 @@ O çizgiyi sürdürmek için açık bir uçtan başlayın veya açık bir uçta 
 > Serbest çizim, elinizi takip edebilmek için yakalama ızgarasına uymaz. Sonradan sürüklediğiniz bir nokta ise {{ui:inspector.snapGrid}} kapatılmadığı sürece ızgaraya yakalanır.
 :::
 
-> Hiçbir çizgi çizilmiyorken [[1]] ile [[5]] arası bir çizim aracını seçer ve [[6]] ile [[8]] arası {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} ve {{ui:sketch.bezierSplit}} seçeneklerini açıp kapatır; bir çizgi çizilirken ise rakamlar çizginin uzunluğunu yazar (aşağıya bakın). {{ui:sketch.select}} etkinleştirilip çizgiler veya noktalar seçiliyken [[1]] ile [[3]] arası bunun yerine seçimi değiştirir: [[1]] çizgileri düzleştirir ve noktaları köşe yapar, [[2]] çizgileri eğriye çevirir ve [[3]] noktaları yumuşatır. Hiçbir şey seçili değilken eskisi gibi aracı seçerler.
+> Hiçbir çizgi çizilmiyorken [[1]] ile [[5]] arası bir çizim aracını seçer ve [[6]] ile [[8]] arası {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} ve {{ui:sketch.bezierSplit}} seçeneklerini açıp kapatır; bir çizgi çizilirken ise rakamlar çizginin uzunluğunu yazar (aşağıya bakın). {{ui:sketch.select}} etkinleştirilip çizgiler veya noktalar seçiliyken [[1]] ile [[3]] arası bunun yerine seçimi değiştirir: [[1]] çizgileri düzleştirir ve noktaları köşe yapar, [[2]] çizgileri eğriye çevirir ve [[3]] noktaları yumuşatır. [[8]], seçili yumuşak noktaların tutamaklarını ayırır. Hiçbir şey seçili değilken eskisi gibi aracı seçerler.
 
 > Bir çizgi, eğri veya yay çizilirken ok tuşları sonraki noktayı bir ızgara adımı kaydırır ([[Shift]] daha büyük adım, [[Alt]] ince adım) ve önizleme çizgisi ile uzunluk ve açıyı her zamanki gibi gösterir; [[Enter]] noktayı oraya yerleştirir, fareyi yeniden hareket ettirdiğinizde kontrol işaretçiye döner.
 
@@ -227,6 +227,8 @@ Düz bir çizgi seçin ve beliren çubukta {{ui:sketch.curveLine}} düğmesine t
 
 Bir nokta türünü şekliyle gösterir: **daire** yumuşak bir noktadır, **kare** tutamaçları ayrı ayrı hareket eden bir noktadır (bölünmüş tutamaçlar), **eşkenar dörtgen** tutamaçsız bir köşedir.
 
+{{ui:sketch.select}} ile [[Alt]] tuşuna basıp bir noktaya tıklamak köşeyi yumuşak noktaya, yumuşak veya ayrılmış noktayı yeniden köşeye dönüştürür. Bir tutamağı yakalarken [[Alt]] tuşunu basılı tutarsanız iki tutamak ayrılır ve yalnızca o taraf hareket eder. [[8]], seçili yumuşak noktaların tutamaklarını ayırır.
+
 Değerler de yazılabilir. Seçili bir nokta çubukta {{ui:sketch.selectionX}} ve {{ui:sketch.selectionY}} değerlerini gösterir: Y yukarı doğru sayılmak üzere noktanın çizimin başlangıç noktasından mm cinsinden nerede durduğunu belirtir. Bir tutamaca tıkladığınızda çubuk bunun yerine {{ui:sketch.handleX}} ve {{ui:sketch.handleY}} değerlerini gösterir: tutamacın kendi noktasından ne kadar uzakta durduğunu belirtir. Yumuşak bir noktada karşıdaki tutamaç da birlikte döner. Diğer taraftaki eşleşen tutamaca aynı Y değerini ve ters işaretli X değerini verirseniz eğri tam simetrik çıkar; {{ui:sketch.mirror}} ise bir yarının tamamını tek seferde aynalar.
 
 İki düz çizgiyi hizalamak için dönmesi gerekeni seçip çubukta {{ui:sketch.makeParallel}} veya {{ui:sketch.makePerpendicular}} düğmesine tıklayın, ardından diğer çizgiye tıklayın. Seçili çizgi, açı ne olursa olsun diğerine paralel veya dik konuma gelene kadar uçlarından biri etrafında döner ve uzunluğunu korur; diğer çizgi yerinde kalır. Kapalı bir dış hattın düz bir kenarında, şeklin tamamı biçimini koruyarak o uç etrafında döner. İki çizgi bir köşede buluşuyorsa o köşe etrafında döner. Bu tek seferlik bir adımdır: hiçbir şey birbirine bağlı kalmaz, bu nedenle her iki çizgi de sonradan taşınabilir.
@@ -378,10 +380,10 @@ Bir evin yanındaki ağaç, karmaşık bir arka plan önündeki bir figür gibi 
 | [[Ctrl]]+[[A]] | tüm noktaları ve çizgileri seç |
 | [[Ctrl]]+[[I]] | {{ui:sketch.addImage}} |
 | [[Shift]] | çizim sırasında: çizgiyi 15° adımlarla kilitle; sürükleme sırasında: hareketi tek eksende tut |
-| [[Alt]] | nokta yerleştirirken veya sürüklerken: yalnızca ızgara üzerinde hareket et, köşe ve orta noktalara yapışma |
+| [[Alt]] | nokta yerleştirirken veya sürüklerken: yalnızca ızgara üzerinde hareket et, köşe ve orta noktalara yapışma; {{ui:sketch.select}} ile: bir noktaya tıklamak köşe ile yumuşak nokta arasında geçiş yapar, bir tutamağı sürüklemek tutamakları ayırır |
 | rakam, [[<]], [[Tab]], [[Enter]] | çizim sırasında: bir sonraki çizginin uzunluğunu ve açısını yazıp ayarla |
 | [[1]] – [[5]] | çizim yapılmıyorken: {{ui:sketch.line}}, {{ui:sketch.arc}}, {{ui:sketch.bezier}}, {{ui:sketch.smooth}} veya {{ui:sketch.freehand}} aracını seç; {{ui:sketch.select}} ve bir seçimle [[1]]–[[3]] düz/köşe, eğri veya yumuşak yapar |
-| [[6]], [[7]], [[8]] | çizim yapılmıyorken: {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} ve {{ui:sketch.bezierSplit}} seçeneklerini aç/kapat |
+| [[6]], [[7]], [[8]] | çizim yapılmıyorken: {{ui:sketch.construction}}, {{ui:sketch.fromMiddle}} ve {{ui:sketch.bezierSplit}} seçeneklerini aç/kapat; [[8]], seçili yumuşak noktaların tutamaklarını ayırır |
 | [[R]] | kapalı eskizi 45° döndür |
 | [[Ctrl]]+[[L]] | seçili dış hattı veya şablon resmi kilitle ya da kilidini aç |
 | [[N]] | not ekle: bir sonraki tıklama notu eskize yerleştirir |
