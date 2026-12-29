@@ -33,6 +33,8 @@ import {
   PERFORATIONS,
   cansatCanBody,
   findCansatCan,
+  BAYONET_MAX_CAN_MM,
+  bayonetCapDiameter,
   lidOptionsFor,
   type CanOptions,
   type ClosureOptions,
@@ -270,6 +272,11 @@ export function CansatPanel({
           {numberField(tx("lid.pitch"), value.threadPitch, (threadPitch) => change({ threadPitch }), "mm", 0.5, 8, 0.5)}
           {numberField(tx("lid.turns"), value.threadTurns, (threadTurns) => change({ threadTurns }), "", 0.5, 6, 0.5)}
         </div>
+      ) : null}
+      {value.closure === "bayonet" && bayonetCapDiameter(can?.width ?? settings.can.outerMm) > CANSAT_RULES.diameterMm ? (
+        <p className="cansat-hint" data-testid="cansat-bayonet-warning">
+          {tx("lid.bayonetTooWide", { width: bayonetCapDiameter(can?.width ?? settings.can.outerMm).toFixed(1), max: String(BAYONET_MAX_CAN_MM) })}
+        </p>
       ) : null}
       {value.closure === "screws" ? (
         <div className="cansat-grid">

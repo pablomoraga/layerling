@@ -265,9 +265,21 @@ export type ClosureOptions = {
 export const CLOSURE_DEFAULTS: ClosureOptions = { closure: "thread", threadPitch: 3, threadTurns: 2, screwSize: "M3", screwFastener: "insert" };
 
 /**
+ * The bayonet is the one closure that goes over the outside of the can: its cap is the can's diameter plus two lugs
+ * (a fortieth of the diameter each, 1.2 mm at least), the gap (0.2 mm per side) and its wall (1.6 mm).
+ * Measured: 70.8 mm on a 64 mm can, 62.4 mm on a 56 mm one.
+ */
+export function bayonetCapDiameter(canOuterMm: number, gapMm = 0.2) {
+  return canOuterMm + 2 * (Math.min(2.5, Math.max(1.2, canOuterMm / 40)) + gapMm + 1.6);
+}
+
+/** The widest can (to 0.5 mm) whose bayonet cap still fits in the 66 mm of the rules. */
+export const BAYONET_MAX_CAN_MM = 59;
+
+/**
  * The lid tool's options for a CanSat closure; whatever is not said comes from the tool's own defaults. Every closure
- * goes inside the can's mouth (a plug, a thread screwed in), never over it: a cap over the rim would make the CanSat
- * wider than the 66 mm of the rules.
+ * but the bayonet goes inside the can's mouth (a plug, a thread screwed in): a cap over the rim makes the CanSat wider,
+ * so the panel warns about a bayonet on a can over BAYONET_MAX_CAN_MM.
  */
 export function lidOptionsFor(o: ClosureOptions): Partial<LidOptions> {
   const base: Partial<LidOptions> = { centreOnPlate: false };
