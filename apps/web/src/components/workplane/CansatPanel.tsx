@@ -41,7 +41,9 @@ import {
   cansatBatteryHolder,
   cansatGuides,
   cansatHousing,
-  cansatParachuteRing,
+  cansatCordHoles,
+  closureTestTube,
+  findCansatLid,
   cansatTray,
   findCansatAxis,
   housingInnerDiameter,
@@ -151,6 +153,7 @@ export function CansatPanel({
   onAddShapes,
   onReplaceShape,
   onMakeLid,
+  onDrill,
 }: {
   shapes: readonly WorkplaneShape[];
   /** Where the can goes when there is none yet (the active build plate's spot for new shapes). */
@@ -161,7 +164,10 @@ export function CansatPanel({
   /** Puts `shape` in place of the shape with its id, as one undo step. */
   onReplaceShape: (shape: WorkplaneShape, message: string) => void;
   /** Runs layerling's lid tool on the can, at its top or (turned over) its bottom. */
-  onMakeLid: (end: "top" | "bottom", options: Partial<LidOptions>) => Promise<{ ok: boolean; message?: string } | unknown>;
+  /** The lid tool on the can, or on the body `bodyId` (its top). */
+  onMakeLid: (end: "top" | "bottom", options: Partial<LidOptions>, bodyId?: string) => Promise<{ ok: boolean; message?: string } | unknown>;
+  /** Cuts `holes` into the body and leaves one body, in one undo step. */
+  onDrill: (bodyId: string, holes: WorkplaneShape[], message: string) => Promise<boolean>;
 }) {
   const language = useLanguage();
   const tx = (key: CansatMessageKey, values?: Record<string, string | number>) => cansatText(language, key, values);
@@ -265,6 +271,41 @@ export function CansatPanel({
       setLidState({ busy: false, ok: false, message: tx("lid.failed", { reason: error instanceof Error ? error.message : String(error) }) });
     }
   };
+  const makeTest = async (closure: ClosureOptions) => {
+    const name = tx("test.name");
+    const middle = can ?? axis;
+    // In front of the can; every further test one row further, so none lands in another.
+    const row = 1 + shapes.filter((shape) => shape.name === name).length;
+    const tube = closureTestTube({ x: middle.x, z: middle.z + 80 * row, elevation: middle.elevation ?? 0 }, settings.can, closure, name);
+    setLidState({ busy: true, ok: true, message: tx("lid.working") });
+    try {
+      onAddShapes([tube], tx("lid.working"));
+      const result = await onMakeLid("top", lidOptionsFor(closure), tube.id) as { ok?: boolean; message?: string } | undefined;
+      const failed = result?.ok === false;
+      setLidState({ busy: false, ok: !failed, message: failed ? tx("lid.failed", { reason: result?.message ?? "" }) : tx("test.done") });
+    } catch (error) {
+      setLidState({ busy: false, ok: false, message: tx("lid.failed", { reason: error instanceof Error ? error.message : String(error) }) });
+    }
+  };
+  const makeCordHoles = async () => {
+    const lid = findCansatLid(shapes);
+    if (!lid) {
+      setLidState({ busy: false, ok: false, message: tx("cord.needsLid") });
+      return;
+    }
+    setLidState({ busy: true, ok: true, message: tx("lid.working") });
+    try {
+      const made = await onDrill(lid.id, cansatCordHoles(lid, tx("cord.name")), tx("cord.done"));
+      setLidState({ busy: false, ok: made, message: made ? tx("cord.done") : tx("lid.failed", { reason: "" }) });
+    } catch (error) {
+      setLidState({ busy: false, ok: false, message: tx("lid.failed", { reason: error instanceof Error ? error.message : String(error) }) });
+    }
+  };
+  const testButton = (closure: ClosureOptions, testId: string) => (
+    <button type="button" className="cansat-action" disabled={lidState?.busy} onClick={() => void makeTest(closure)} data-testid={testId}>
+      {tx("test.make")}
+    </button>
+  );
   const closureFields = (value: ClosureOptions, change: (patch: Partial<ClosureOptions>) => void) => (
     <>
       {value.closure === "thread" ? (
@@ -319,9 +360,6 @@ export function CansatPanel({
   const addBatteryHolder = () => {
     const { shapes: holder } = cansatBatteryHolder(axis, settings.battery, settings.batteryCount, { holder: tx("parts.batteryName"), hole: tx("parts.batteryHole") });
     onAddShapes(holder, `${tx("parts.added", { name: tx("parts.batteryName") })} ${tx("parts.groupHint")}`);
-  };
-  const addRing = () => {
-    onAddShapes([cansatParachuteRing(axis, settings.housing, tx("parts.ringName"))], tx("parts.added", { name: tx("parts.ringName") }));
   };
 
   const numberField = (label: string, value: number, onChange: (value: number) => void, unit: string, min = 0, max?: number, step = 1) => (
@@ -420,6 +458,7 @@ export function CansatPanel({
                 <button type="button" className="cansat-action" disabled={lidState?.busy} onClick={() => void makeLid("bottom")}>
                   {tx("lid.make", { end: tx("lid.bottom").toLowerCase() })}
                 </button>
+                {testButton(settings.bottomLid, "cansat-bottom-test")}
               </>
             ) : null}
 
@@ -433,6 +472,10 @@ export function CansatPanel({
             {closureFields(settings.topLid, updateTop)}
             <button type="button" className="cansat-action" disabled={lidState?.busy} onClick={() => void makeLid("top")} data-testid="cansat-top-lid">
               {tx("lid.make", { end: tx("lid.top").toLowerCase() })}
+            </button>
+            {testButton(settings.topLid, "cansat-top-test")}
+            <button type="button" className="cansat-action" disabled={lidState?.busy} onClick={() => void makeCordHoles()} data-testid="cansat-cord-holes">
+              {tx("cord.make")}
             </button>
             {lidState ? status(lidState.ok, lidState.message, lidState.busy) : null}
           </details>
@@ -523,8 +566,6 @@ export function CansatPanel({
             {holderTooWide ? status(false, tx("parts.batteryTooWide", { value: fmt(holderPreview.widthMm, 1) }), true) : null}
             <p className="cansat-hint">{tx("parts.batteryNoLipo")}</p>
             <button type="button" className="cansat-action" onClick={addBatteryHolder}>{tx("parts.battery")}</button>
-
-            <button type="button" className="cansat-action" onClick={addRing}>{tx("parts.ring")}</button>
           </details>
 
           <details className="cansat-section">

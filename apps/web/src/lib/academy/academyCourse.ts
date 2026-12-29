@@ -98,7 +98,7 @@ export const academyChecks = {
   cansatVolume: (c: AcademyContext) => any(c, (s) => Boolean(s.cansatGuide)),
   cansatCan: (c: AcademyContext) => any(c, (s) => s.cansatRole === "can"),
   cansatLid: (c: AcademyContext) => any(c, (s) => Boolean(s.lidFor)),
-  cansatRing: (c: AcademyContext) => any(c, (s) => s.kind === "torus"),
+  cansatRing: (c: AcademyContext) => any(c, (s) => s.cansatRole === "cord"),
 };
 
 const k = academyChecks;
@@ -226,7 +226,7 @@ const ES: CourseText = {
       id: "cansat",
       emoji: "🚀",
       title: "Tu primer CanSat",
-      goal: "La estructura de un CanSat del desafío ESERO/ESA: lata, tapas y anilla de paracaídas, dentro de las reglas.",
+      goal: "La estructura de un CanSat del desafío ESERO/ESA: lata, tapas y paso de las cuerdas del paracaídas, dentro de las reglas.",
       learns: "pestaña CanSat, volumen, latas, tapas, piezas, reglas, historial",
       minutes: 6,
       steps: [
@@ -234,7 +234,7 @@ const ES: CourseText = {
         { id: "volume", title: "Añade el volumen permitido", text: "En «Volumen de la lata», pulsa «Añadir volumen de la lata»: verás el espacio que puede ocupar tu CanSat.", check: k.cansatVolume },
         { id: "can", title: "Crea la lata", text: "En «Lata y tapas», elige un modelo (lisa, perforada, refresco o jaula) y créala.", check: k.cansatCan },
         { id: "lid", title: "Ponle tapa", text: "Elige el cierre de la tapa superior (rosca, bayoneta, clic, tornillos…) y créala.", check: k.cansatLid },
-        { id: "ring", title: "Anilla del paracaídas", text: "En «Piezas CanSat», añade la anilla para atar el paracaídas.", check: k.cansatRing },
+        { id: "ring", title: "Paracaídas", text: "Debajo de la tapa superior, pulsa «Pasos de cuerda del paracaídas». Las cuerdas se anudan por dentro sobre una arandela.", check: k.cansatRing },
         { id: "rules", title: "Revisa las reglas", text: "Mira la comprobación de reglas del panel: diámetro, altura y masa deben estar en verde." },
         { id: "history", title: "Vuelve atrás sin miedo", text: "Abre el historial (bajo el cubo de vista), pulsa un paso anterior y vuelve al actual: nada se pierde." },
       ],
@@ -339,7 +339,7 @@ const EN: CourseText = {
       id: "cansat",
       emoji: "🚀",
       title: "Your first CanSat",
-      goal: "The structure of a CanSat for the ESERO/ESA challenge: can, lids and parachute ring, within the rules.",
+      goal: "The structure of a CanSat for the ESERO/ESA challenge: can, lids and parachute cord holes, within the rules.",
       learns: "CanSat tab, volume, cans, lids, parts, rules, history",
       minutes: 6,
       steps: [
@@ -347,7 +347,7 @@ const EN: CourseText = {
         { id: "volume", title: "Add the allowed volume", text: "In «Can volume», press «Add can volume»: you see the space your CanSat may take.", check: k.cansatVolume },
         { id: "can", title: "Make the can", text: "In «Can and lids», pick a model (plain, perforated, soda can or cage) and make it.", check: k.cansatCan },
         { id: "lid", title: "Give it a lid", text: "Pick the top lid's closure (thread, bayonet, click, screws…) and make it.", check: k.cansatLid },
-        { id: "ring", title: "Parachute ring", text: "In «CanSat parts», add the ring to tie the parachute to.", check: k.cansatRing },
+        { id: "ring", title: "Parachute", text: "Under the top lid, press «Parachute cord holes». The cords are knotted inside over a washer.", check: k.cansatRing },
         { id: "rules", title: "Check the rules", text: "Look at the panel's rule check: diameter, height and mass should be green." },
         { id: "history", title: "Go back without fear", text: "Open the history (under the view cube), click an earlier step and come back to now: nothing is lost." },
       ],

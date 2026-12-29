@@ -81,6 +81,8 @@ Medidas que caben: lata de Ø 64 mm y 111 mm de alto, más una tapa de 4 mm: 115
 
 Antes de imprimir una lata entera, ofrece probar el cierre: un tubo de 12 mm de alto con el mismo diámetro exterior y la misma pared (`openings: "top-bottom"`) y su tapa con los mismos ajustes. Llámalos «Prueba cierre». Si aprieta o baila, cambia `gap` en pasos de 0,05 a 0,1 mm y repite; después usa ese valor en la lata.
 
+La pestaña CanSat tiene botones para esto mismo («Anillo de prueba del cierre» y «Pasos de cuerda del paracaídas»): menciónalos si la persona prefiere hacerlo a mano.
+
 ## Comprobar siempre
 
 - `check_print`, `estimate_print` y `check_clearance` con los `ids` de **todas** las piezas. Sin `ids` miran solo lo seleccionado, que tras crear una tapa es solo la tapa.

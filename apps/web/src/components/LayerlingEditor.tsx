@@ -30553,7 +30553,22 @@ export function LayerlingEditor({
           onClose={() => setCansatPanelOpen(false)}
           onAddShapes={(added, message) => commitShapes([...shapes, ...added], added.map((shape) => shape.id), message)}
           onReplaceShape={(next, message) => commitShapes(shapesRef.current.map((shape) => (shape.id === next.id ? next : shape)), next.id, message)}
-          onMakeLid={async (end, options) => {
+          onDrill={async (bodyId, holes, message) => {
+            const body = shapesRef.current.find((shape) => shape.id === bodyId);
+            if (!body || bodyLocked(body)) return false;
+            const sourceProjectId = projectInfoRef.current.projectId;
+            const { group } = await buildGroupedShapeOffThread([body, ...holes], workspaceSettingsRef.current.booleanTriangleLimit, geometryAbortRef.current?.signal);
+            // Changed or another design meanwhile: nothing is drilled.
+            if (!group || projectInfoRef.current.projectId !== sourceProjectId || shapesRef.current.find((shape) => shape.id === bodyId) !== body) return false;
+            const drilled = canonicalizeShape({ ...group, name: body.name, groupOperation: "group" });
+            return commitShapes(shapesRef.current.map((shape) => (shape.id === bodyId ? drilled : shape)), drilled.id, message) !== false;
+          }}
+          onMakeLid={async (end, options, bodyId) => {
+            if (bodyId) {
+              await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+              const body = shapesRef.current.find((shape) => shape.id === bodyId);
+              return body ? makeLid(options, [body]) : { ok: false, message: "" };
+            }
             // [mis-mejoras] The lid tool on the CanSat's can. The tool closes a body's upper end, so for the bottom the
             // can is opened underneath, turned over, given its lid and turned back.
             const holds = (shape: WorkplaneShape, id: string): boolean => shape.id === id || Boolean(shape.groupedShapes?.some((child) => holds(child, id)));

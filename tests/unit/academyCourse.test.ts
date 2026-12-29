@@ -66,7 +66,7 @@ describe("academy checks", () => {
     expect(k.cansatOpen(ctx([], { cansatOpen: true }))).toBe(true);
     expect(k.cansatVolume(ctx([shape("cylinder", { cansatGuide: true })]))).toBe(true);
     expect(k.cansatCan(ctx([shape("vase", { cansatRole: "can" })]))).toBe(true);
-    expect(k.cansatRing(ctx([shape("torus")]))).toBe(true);
+    expect(k.cansatRing(ctx([shape("mesh", { groupedShapes: [shape("cylinder", { hole: true, cansatRole: "cord" })] })]))).toBe(true);
   });
 });
 

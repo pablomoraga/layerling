@@ -150,11 +150,24 @@ export function cansatBatteryHolder(
   return { shapes, widthMm: width };
 }
 
-/** A ring to tie the parachute cords to, lying on top of the can. */
-export function cansatParachuteRing(at: CansatAxis, housing: HousingOptions, name: string): WorkplaneShape {
-  // On the lid (housing height + wall), within the +45 mm zone.
-  const top = at.elevation + Math.min(housing.heightMm, CANSAT_RULES.heightMm) + housing.wallMm;
-  return part("torus", { ...at, elevation: top }, { width: 22, depth: 22, height: 5 }, { name });
+/**
+ * Four holes through a lid for the parachute's cords, 20 mm from its middle on a 64 mm lid. Knotted inside over a
+ * washer, they pull on the whole plate, and the lid still prints flat (a ring on top would not).
+ */
+export function cansatCordHoles(lid: Pick<WorkplaneShape, "x" | "z" | "elevation" | "width" | "height">, name: string): WorkplaneShape[] {
+  const radius = lid.width * 0.3125;
+  return [0, 1, 2, 3].map((index) => {
+    const angle = (index * Math.PI) / 2;
+    const at = { x: lid.x + radius * Math.cos(angle), z: lid.z + radius * Math.sin(angle), elevation: (lid.elevation ?? 0) - 1 };
+    return part("cylinder", at, { width: 4, depth: 4, height: lid.height + 2 }, { name: `${name} ${index + 1}`, hole: true, cansatRole: "cord" });
+  });
+}
+
+/** The can's top lid (its last one: the bottom lid is made first), as long as it has no cord holes yet. */
+export function findCansatLid(shapes: readonly WorkplaneShape[]) {
+  const holdsCan = (shape: WorkplaneShape): boolean => shape.cansatRole === "can" || Boolean(shape.groupedShapes?.some(holdsCan));
+  const can = shapes.find(holdsCan);
+  return can ? shapes.filter((shape) => shape.lidFor?.body === can.id).at(-1) ?? null : null;
 }
 
 /* ------------------------------------------------------------------ can models (vase) */
@@ -295,4 +308,11 @@ export function lidOptionsFor(o: ClosureOptions): Partial<LidOptions> {
     case "screws":
       return { ...base, type: "plug", cornerScrews: true, cornerScrewSize: o.screwSize, cornerScrewFastener: o.screwFastener };
   }
+}
+
+/** A short piece of the can to print first with its lid, to feel the closure before printing the whole can. */
+export function closureTestTube(at: CansatAxis, can: Pick<CanOptions, "outerMm" | "wallMm">, closure: ClosureOptions, name: string): WorkplaneShape {
+  const outer = Math.min(can.outerMm, CANSAT_RULES.diameterMm);
+  const thread = closure.closure === "thread" ? closure.threadPitch * closure.threadTurns + 4 : 0;
+  return part("tube", at, { width: outer, depth: outer, height: Math.max(12, thread), bevel: Math.max(0.8, can.wallMm) }, { name });
 }
