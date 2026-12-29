@@ -4,6 +4,7 @@
  * Medidas en mm; `elevation` es la cara de abajo de la pieza.
  */
 import type { WorkplaneShape } from "@/types/layerling";
+import { forEachFramingWorldPoint } from "@/lib/editorMeshCore";
 import { makeShapeFromAsset, toolbarShapeAssets } from "@/lib/shapeCatalog";
 import { CANSAT_BATTERIES, CANSAT_RULES, type CansatBatteryId } from "@/lib/cansat/cansatRules";
 import { normalizeVaseSettings } from "@/lib/vaseSettings";
@@ -52,7 +53,7 @@ const ROUND_KINDS = new Set(["cylinder", "tube", "torus", "ring", "sphere", "hal
 
 /**
  * Distance from the can axis to the farthest point of the shape, in mm. Exact for upright round
- * shapes (centre distance + radius); for anything else the corners of its box, which errs on the safe side.
+ * shapes (centre distance + radius); for anything else its farthest corner (a can with a thread is a mesh, not a tube).
  */
 export function radialExtent(shape: WorkplaneShape, box: { minX: number; maxX: number; minZ: number; maxZ: number }, axisX: number, axisZ: number) {
   const upright = Math.abs(shape.rotationX ?? 0) < 1e-6 && Math.abs(shape.rotationZ ?? 0) < 1e-6;
@@ -61,9 +62,9 @@ export function radialExtent(shape: WorkplaneShape, box: { minX: number; maxX: n
     const cz = (box.minZ + box.maxZ) / 2;
     return Math.hypot(cx - axisX, cz - axisZ) + shape.width / 2;
   }
-  const dx = Math.max(Math.abs(box.minX - axisX), Math.abs(box.maxX - axisX));
-  const dz = Math.max(Math.abs(box.minZ - axisZ), Math.abs(box.maxZ - axisZ));
-  return Math.hypot(dx, dz);
+  let farthest = 0;
+  forEachFramingWorldPoint(shape, (x, _y, z) => { farthest = Math.max(farthest, Math.hypot(x - axisX, z - axisZ)); });
+  return farthest;
 }
 
 /** Is this shape one of the CanSat guides (can volume or top zone)? */
@@ -161,6 +162,12 @@ export function cansatCordHoles(lid: Pick<WorkplaneShape, "x" | "z" | "elevation
     const at = { x: lid.x + radius * Math.cos(angle), z: lid.z + radius * Math.sin(angle), elevation: (lid.elevation ?? 0) - 1 };
     return part("cylinder", at, { width: 4, depth: 4, height: lid.height + 2 }, { name: `${name} ${index + 1}`, hole: true, cansatRole: "cord" });
   });
+}
+
+/** A lid laid beside its can, also once it was drilled (a group then); a lid grouped with the can is part of the can. */
+export function isLooseLid(shape: WorkplaneShape): boolean {
+  const holds = (test: (entry: WorkplaneShape) => boolean) => (entry: WorkplaneShape): boolean => test(entry) || Boolean(entry.groupedShapes?.some(holds(test)));
+  return holds((entry) => Boolean(entry.lidFor) || entry.cansatRole === "cord")(shape) && !holds((entry) => entry.cansatRole === "can")(shape);
 }
 
 /** The can's top lid (its last one: the bottom lid is made first), as long as it has no cord holes yet. */

@@ -1,5 +1,6 @@
 /**
- * [mis-mejoras] Versiones con nombre y ramas de un diseño, guardadas en el navegador por proyecto.
+ * [mis-mejoras] Versiones con nombre y ramas de un diseño, guardadas en el navegador por proyecto (las versiones,
+ * también dentro del diseño: versionsFile.ts).
  * Una versión es una copia de los cuerpos en un momento; una rama es lo que quedaba por rehacer cuando se hizo
  * otra cosa después de deshacer (layerling lo tiraría).
  */
@@ -16,36 +17,71 @@ export type DesignVersion = {
   /** For a branch: how many steps it had. */
   steps?: number;
   shapes: WorkplaneShape[];
+  /** Also kept inside the design's file (see versionsFile.ts). */
+  filed?: boolean;
 };
 
-const KEY = "layerling.versions.";
+/** Where they were kept before: small (5 MB for the whole program), so a single CanSat with a thread filled it. */
+const OLD_KEY = "layerling.versions.";
+const DATABASE = "layerling-mis-mejoras";
+const STORE = "versions";
 const MAX_BRANCHES = 12;
 
-export function loadVersions(projectId: string | null | undefined): DesignVersion[] {
+function inStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const opening = window.indexedDB.open(DATABASE, 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore(STORE);
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const database = opening.result;
+      const transaction = database.transaction(STORE, mode);
+      const request = work(transaction.objectStore(STORE));
+      transaction.oncomplete = () => { database.close(); resolve(request.result); };
+      transaction.onerror = transaction.onabort = () => { database.close(); reject(transaction.error); };
+    };
+  });
+}
+
+function sound(value: unknown): DesignVersion[] {
+  return Array.isArray(value) ? (value as DesignVersion[]).filter((entry) => entry && Array.isArray(entry.shapes)) : [];
+}
+
+export async function loadVersions(projectId: string | null | undefined): Promise<DesignVersion[]> {
   if (!projectId || typeof window === "undefined") return [];
+  let old: DesignVersion[] = [];
   try {
-    const raw = window.localStorage.getItem(KEY + projectId);
-    const parsed = raw ? (JSON.parse(raw) as DesignVersion[]) : [];
-    return Array.isArray(parsed) ? parsed.filter((entry) => entry && Array.isArray(entry.shapes)) : [];
+    old = sound(JSON.parse(window.localStorage.getItem(OLD_KEY + projectId) ?? "[]"));
   } catch {
-    return [];
+    // Unreadable: there is nothing to carry over.
+  }
+  try {
+    const stored = sound(await inStore("readonly", (store) => store.get(projectId)));
+    if (!old.length) return stored;
+    const ids = new Set(stored.map((entry) => entry.id));
+    const all = [...old.filter((entry) => !ids.has(entry.id)), ...stored];
+    // Taken out of the old place only once they are safe in the new one.
+    if (await saveVersions(projectId, all)) window.localStorage.removeItem(OLD_KEY + projectId);
+    return all;
+  } catch {
+    return old;
   }
 }
 
 /** Saves the list; false when the browser has no room left for it. */
-export function saveVersions(projectId: string | null | undefined, versions: DesignVersion[]): boolean {
+export async function saveVersions(projectId: string | null | undefined, versions: DesignVersion[]): Promise<boolean> {
   if (!projectId || typeof window === "undefined") return false;
-  // Old branches go first when there are too many: they were kept for you, not asked for.
-  const branches = versions.filter((entry) => entry.kind === "branch");
-  const kept = branches.length > MAX_BRANCHES
-    ? versions.filter((entry) => entry.kind !== "branch" || branches.indexOf(entry) >= branches.length - MAX_BRANCHES)
-    : versions;
   try {
-    window.localStorage.setItem(KEY + projectId, JSON.stringify(kept));
+    await inStore("readwrite", (store) => store.put(versions, projectId));
     return true;
   } catch {
     return false;
   }
+}
+
+/** Old branches go first when there are too many: they were kept for you, not asked for. */
+export function withoutOldBranches(versions: DesignVersion[]): DesignVersion[] {
+  const spare = versions.filter((entry) => entry.kind === "branch").slice(0, -MAX_BRANCHES);
+  return spare.length ? versions.filter((entry) => !spare.includes(entry)) : versions;
 }
 
 export function newVersionId() {

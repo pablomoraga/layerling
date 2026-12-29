@@ -306,6 +306,7 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
   cansatOpen = false,
   onHistoryTree,
   academyButton,
+  extraTabs,
   onCansatToggle,
   projectName,
   onProjectNameChange,
@@ -541,6 +542,8 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
   onHistoryTree?: () => void;
   /** [mis-mejoras] The Academy's button, beside focus mode. */
   academyButton?: ReactNode;
+  /** [mis-mejoras] Plantillas y Profesor, después de CanSat. */
+  extraTabs?: ReactNode;
   onCansatToggle?: () => void;
   projectName: string;
   onProjectNameChange?: (name: string) => void;
@@ -2116,6 +2119,7 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
             {t("editor.modeSketch")}
           </button>
           {cansatTab}
+          {extraTabs}
         </div>
         <div className="toolbar-project-name">
           <ProjectNameField projectName={projectName} onProjectNameChange={onProjectNameChange} />
@@ -2755,7 +2759,7 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
       </div>
       {focusMode && onFocusModeChange ? (
         <FocusModeBar
-          extraTab={cansatTab}
+          extraTab={<>{cansatTab}{extraTabs}</>}
           extraAction={academyButton}
           toolbarMode={toolbarMode === "sketch" ? "sketch" : "geometry"}
           sketchDisabled={historyViewActive}

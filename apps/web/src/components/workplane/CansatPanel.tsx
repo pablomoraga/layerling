@@ -7,11 +7,13 @@
  */
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { FlightReview } from "@/components/workplane/FlightReview";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { boundsForCuboids, meshAabb } from "@/lib/editorMeshCore";
 import { visibleExportShapes } from "@/lib/editorBooleans";
 import { exportSolidVolumeOffThread } from "@/lib/geometryWorker";
 import { PRINT_MATERIALS, PRINT_MATERIAL_DENSITY, printEstimateWithInfill, type PrintMaterial } from "@/lib/printEstimate";
+import { numberLocale } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { cansatText, type CansatMessageKey } from "@/lib/cansat/cansatMessages";
 import {
@@ -44,6 +46,7 @@ import {
   cansatCordHoles,
   closureTestTube,
   findCansatLid,
+  isLooseLid,
   cansatTray,
   findCansatAxis,
   housingInnerDiameter,
@@ -112,13 +115,13 @@ function loadSettings(): Settings {
 }
 
 const fmt = (value: number, digits = 0) =>
-  Number.isFinite(value) ? value.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits }) : "–";
+  Number.isFinite(value) ? value.toLocaleString(numberLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }) : "–";
 
 /**
  * A text field for a number: takes a comma or a point as the decimal mark, whatever the browser's
  * language (layerling keeps number inputs out of measure fields, #210). Arrow keys step it.
  */
-function DecimalInput({ value, min, max, step, onChange }: { value: number; min: number; max?: number; step: number; onChange: (value: number) => void }) {
+export function DecimalInput({ value, min, max, step, onChange }: { value: number; min: number; max?: number; step: number; onChange: (value: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? (Number.isFinite(value) ? String(Math.round(value * 1000) / 1000).replace(".", ",") : "");
   const clamp = (next: number) => Math.min(max ?? Infinity, Math.max(min, next));
@@ -154,7 +157,9 @@ export function CansatPanel({
   onReplaceShape,
   onMakeLid,
   onDrill,
+  projectId,
 }: {
+  projectId: string | null | undefined;
   shapes: readonly WorkplaneShape[];
   /** Where the can goes when there is none yet (the active build plate's spot for new shapes). */
   defaultAxis: { x: number; z: number };
@@ -167,7 +172,7 @@ export function CansatPanel({
   /** The lid tool on the can, or on the body `bodyId` (its top). */
   onMakeLid: (end: "top" | "bottom", options: Partial<LidOptions>, bodyId?: string) => Promise<{ ok: boolean; message?: string } | unknown>;
   /** Cuts `holes` into the body and leaves one body, in one undo step. */
-  onDrill: (bodyId: string, holes: WorkplaneShape[], message: string) => Promise<boolean>;
+  onDrill: (bodyId: string, holes: WorkplaneShape[], message: string) => Promise<string | false>;
 }) {
   const language = useLanguage();
   const tx = (key: CansatMessageKey, values?: Record<string, string | number>) => cansatText(language, key, values);
@@ -191,7 +196,7 @@ export function CansatPanel({
   const envelope = useMemo(() => {
     // A lid lies beside the can, ready to print: it is part of the CanSat's mass, not of its size as it stands.
     const loose = new Set(shapes.flatMap((shape) => shape.lidFor?.parts ?? []));
-    const assembled = bodies.filter((shape) => !shape.lidFor && !loose.has(shape.id) && !shapes.some((s) => s.id === shape.id && s.lidFor));
+    const assembled = bodies.filter((shape) => !isLooseLid(shape) && !loose.has(shape.id));
     if (!assembled.length) return null;
     const boxes = assembled.map(meshAabb);
     const box = boundsForCuboids(boxes);
@@ -296,7 +301,7 @@ export function CansatPanel({
     setLidState({ busy: true, ok: true, message: tx("lid.working") });
     try {
       const made = await onDrill(lid.id, cansatCordHoles(lid, tx("cord.name")), tx("cord.done"));
-      setLidState({ busy: false, ok: made, message: made ? tx("cord.done") : tx("lid.failed", { reason: "" }) });
+      setLidState({ busy: false, ok: Boolean(made), message: made ? tx("cord.done") : tx("lid.failed", { reason: "" }) });
     } catch (error) {
       setLidState({ busy: false, ok: false, message: tx("lid.failed", { reason: error instanceof Error ? error.message : String(error) }) });
     }
@@ -601,6 +606,14 @@ export function CansatPanel({
             <p className="cansat-hint">{tx("chute.shock", { value: fmt(openingShockN(chuteMass), 0) })}</p>
             <p className="cansat-hint">{tx("chute.note")}</p>
           </details>
+
+          <FlightReview
+            projectId={projectId}
+            envelope={envelope}
+            mass={volume.state === "done" ? mass.status : null}
+            hasLid={shapes.some(isLooseLid)}
+            hasCords={shapes.some(function drilled(shape): boolean { return shape.cansatRole === "cord" || Boolean(shape.groupedShapes?.some(drilled)); })}
+          />
 
           <p className="cansat-source">{tx("source")}</p>
         </div>

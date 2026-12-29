@@ -26,7 +26,7 @@ import { VIEW_BAR_BUTTONS } from "@/lib/viewBarHidden";
 const root = process.cwd();
 /** 3D ribbon tools that say all with their name. */
 const RIBBON_WITHOUT_CARD = new Set([
-  "attachments", "cat-view", "center", "copy", "delete", "duplicate", "export", "import", "outliner", "paste", "redo", "shapes-panel",
+  "attachments", "cat-view", "center", "copy", "delete", "duplicate", "export", "historyTree", "import", "outliner", "paste", "redo", "shapes-panel",
   "sketch-copy", "sketch-delete", "sketch-duplicate", "sketch-paste", "sketch-undo", "toggle-hidden", "undo", "ungroup",
 ]);
 /** Sketch tools that say all with their name. */

@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { comboLabel } from "@/lib/keyNames";
+import { scrollIntoViewSmooth } from "@/lib/scrollIntoView";
 import { useLanguage } from "@/lib/useLanguage";
 import { quickGuideText, type GuideIcon, type GuideItem } from "@/lib/quickGuide/quickGuideContent";
 import "./quickGuide.css";
@@ -74,7 +75,7 @@ export function QuickGuide({ onOpenShortcuts }: { onOpenShortcuts?: () => void }
   }, [query, text]);
 
   const jumpTo = (id: string) => {
-    bodyRef.current?.querySelector(`[data-guide-section="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollIntoViewSmooth(bodyRef.current?.querySelector(`[data-guide-section="${id}"]`), { block: "start" });
   };
 
   return (

@@ -13,7 +13,8 @@ import type { EditorHistoryEntry } from "@/lib/editorHistory";
 import type { Language } from "@/lib/i18n";
 import type { WorkplaneShape } from "@/types/layerling";
 import { historyTreeText, type HistoryTreeKey } from "@/lib/historyTree/historyTreeMessages";
-import { droppedBranch, loadVersions, newVersionId, saveVersions, type DesignVersion } from "@/lib/historyTree/historyVersions";
+import { droppedBranch, loadVersions, newVersionId, saveVersions, withoutOldBranches, type DesignVersion } from "@/lib/historyTree/historyVersions";
+import { mergeFiledVersions, packVersions, unpackVersions } from "@/lib/historyTree/versionsFile";
 import "./historyTimeline.css";
 
 type Tab = "steps" | "tree";
@@ -35,9 +36,15 @@ export function HistoryTimelinePanel({
   projectId,
   language,
   treeRequest,
+  fileText,
+  onFile,
   onView,
   onRestore,
 }: {
+  /** The versions kept inside the design, as its file holds them; null when it has none. */
+  fileText: string | null;
+  /** Puts them into the design `projectId` (null takes them out); false when another design is open by now. */
+  onFile: (text: string | null, projectId: string | null | undefined) => Promise<boolean>;
   entries: readonly EditorHistoryEntry[];
   /** The live state's index. */
   index: number;
@@ -62,7 +69,10 @@ export function HistoryTimelinePanel({
     }
   });
   const [tab, setTab] = useState<Tab>("steps");
-  const [versions, setVersions] = useState<DesignVersion[]>(() => loadVersions(projectId));
+  const [versions, setVersions] = useState<DesignVersion[]>([]);
+  /** The list as it stands now, for what finishes later; and the design it was read for (undefined: not read yet). */
+  const list = useRef<DesignVersion[]>([]);
+  const [readFor, setReadFor] = useState<string | null | undefined>(undefined);
   const [message, setMessage] = useState<string | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number; cube: { left: number; top: number; height: number } | null } | null>(null);
 
@@ -74,7 +84,23 @@ export function HistoryTimelinePanel({
     }
   }, [open]);
 
-  useEffect(() => setVersions(loadVersions(projectId)), [projectId]);
+  const show = (next: DesignVersion[]) => {
+    list.current = next;
+    setVersions(next);
+  };
+  useEffect(() => {
+    let current = true;
+    show([]);
+    setReadFor(undefined);
+    void loadVersions(projectId).then((stored) => {
+      if (!current) return;
+      // A branch may have been left behind while the list was being read.
+      const ids = new Set(stored.map((entry) => entry.id));
+      show([...stored, ...list.current.filter((entry) => !ids.has(entry.id))]);
+      setReadFor(projectId ?? null);
+    });
+    return () => { current = false; };
+  }, [projectId]);
 
   useEffect(() => {
     if (treeRequest === 0) return;
@@ -83,9 +109,47 @@ export function HistoryTimelinePanel({
   }, [treeRequest]);
 
   const store = (next: DesignVersion[]) => {
-    setVersions(next);
-    if (!saveVersions(projectId, next)) setMessage(tx("storageFull"));
+    const kept = withoutOldBranches(next);
+    show(kept);
+    void saveVersions(projectId, kept).then((saved) => {
+      if (!saved && openProject.current === projectId) setMessage(tx("storageFull"));
+    });
   };
+
+  // The design's own versions come first; what only this browser has (its branches) is added to them.
+  const openProject = useRef(projectId);
+  openProject.current = projectId;
+  const read = readFor !== undefined;
+  useEffect(() => {
+    if (!fileText || !read) return;
+    let current = true;
+    void unpackVersions(fileText).then((filed) => {
+      if (!current || !filed) return;
+      const merged = mergeFiledVersions(filed, list.current);
+      show(merged);
+      void saveVersions(projectId, merged);
+    });
+    return () => { current = false; };
+  }, [fileText, projectId, read]);
+
+  const writes = useRef(0);
+  /** Stores the list and puts its named versions into the design. */
+  const storeInDesign = async (next: DesignVersion[], done?: string) => {
+    store(next);
+    const write = ++writes.current;
+    const named = next.filter((entry) => entry.kind === "version");
+    try {
+      const packed = named.length ? await packVersions(named) : null;
+      if (write !== writes.current || openProject.current !== projectId) return;
+      if (await onFile(packed, projectId) && done) setMessage(done);
+    } catch {
+      if (openProject.current === projectId) setMessage(tx("fileFailed"));
+    }
+  };
+  /** The version being named: a new one (id null) or one that is there. */
+  const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
+  useEffect(() => setNaming(null), [projectId]);
+  const locked = viewIndex !== null || !read;
 
   // Branches: a step made after Undo throws the redo steps away; keep the state they led to.
   const previous = useRef<{ entries: readonly EditorHistoryEntry[]; index: number; projectId: string | null | undefined }>({ entries, index, projectId });
@@ -96,7 +160,7 @@ export function HistoryTimelinePanel({
     const branch = droppedBranch(before.entries, before.index, entries);
     if (!branch) return;
     const next = [
-      ...loadVersions(projectId),
+      ...list.current,
       { id: newVersionId(), name: tx("branchName", { step: branch.step }), kind: "branch" as const, at: Date.now(), step: branch.step, steps: branch.steps, shapes: branch.shapes },
     ];
     store(next);
@@ -143,24 +207,50 @@ export function HistoryTimelinePanel({
 
   const saveVersion = () => {
     const count = versions.filter((entry) => entry.kind === "version").length + 1;
-    const name = window.prompt(tx("versionName"), tx("versionDefault", { count }));
-    if (name === null) return;
-    store([...versions, { id: newVersionId(), name: name.trim() || tx("versionDefault", { count }), kind: "version", at: Date.now(), step: index, shapes: structuredClone([...shapes]) }]);
     setTab("tree");
-    setMessage(tx("versionSaved"));
+    setNaming({ id: null, name: tx("versionDefault", { count }) });
   };
+  const confirmName = () => {
+    if (!naming) return;
+    const name = naming.name.trim();
+    if (!name) return;
+    setNaming(null);
+    if (naming.id === null) {
+      void storeInDesign([...versions, { id: newVersionId(), name, kind: "version", at: Date.now(), step: index, shapes: structuredClone([...shapes]) }], tx("versionSaved"));
+      return;
+    }
+    void storeInDesign(versions.map((entry) => (entry.id === naming.id ? { ...entry, name, filed: false } : entry)));
+  };
+  const nameForm = (
+    <form className="history-name-form" onSubmit={(event) => { event.preventDefault(); confirmName(); }}>
+      <input
+        aria-label={tx("versionName")}
+        value={naming?.name ?? ""}
+        maxLength={80}
+        autoFocus
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => { const name = event.currentTarget.value; setNaming((current) => (current ? { ...current, name } : current)); }}
+        onKeyDown={(event) => {
+          // The editor's shortcuts must not take what is typed here.
+          event.stopPropagation();
+          if (event.key === "Escape") setNaming(null);
+        }}
+        data-testid="history-version-name"
+      />
+      <button type="submit" disabled={!naming?.name.trim() || locked}>{tx("save")}</button>
+      <button type="button" onClick={() => setNaming(null)}>{tx("cancel")}</button>
+    </form>
+  );
   const restore = (version: DesignVersion) => {
     onRestore(structuredClone(version.shapes), tx("restored", { name: version.name }));
     setMessage(tx("restored", { name: version.name }));
   };
   const rename = (version: DesignVersion) => {
-    const name = window.prompt(tx("versionName"), version.name);
-    if (!name?.trim()) return;
-    store(versions.map((entry) => (entry.id === version.id ? { ...entry, name: name.trim() } : entry)));
+    setNaming({ id: version.id, name: version.name });
   };
   const remove = (version: DesignVersion) => {
     if (!window.confirm(tx("removeConfirm", { name: version.name }))) return;
-    store(versions.filter((entry) => entry.id !== version.id));
+    void storeInDesign(versions.filter((entry) => entry.id !== version.id));
   };
 
   if (!position) return null;
@@ -261,9 +351,12 @@ export function HistoryTimelinePanel({
         </ol>
       ) : (
         <div className="history-tree">
-          <button type="button" className="history-timeline-save" onClick={saveVersion} data-testid="history-save-version">
-            + {tx("saveVersion")}
-          </button>
+          {naming?.id === null ? nameForm : (
+            <button type="button" className="history-timeline-save" onClick={saveVersion} disabled={locked} data-testid="history-save-version">
+              + {tx("saveVersion")}
+            </button>
+          )}
+          <p className="history-tree-hint">{tx("fileHint")}</p>
           <p className="history-tree-hint">{tx("branchHint")}</p>
           <ul className="history-tree-root">
             <li>
@@ -278,7 +371,7 @@ export function HistoryTimelinePanel({
                       <li key={version.id} className={`history-tree-item ${version.kind}`}>
                         <div className="history-tree-card" title={version.kind === "branch" ? tx("branchHint") : tx("restoreHint")}>
                           <span className="history-tree-badge">{version.kind === "branch" ? "⑂" : "★"}</span>
-                          <span className="history-tree-name">{version.name}</span>
+                          {naming?.id === version.id ? nameForm : <span className="history-tree-name">{version.name}</span>}
                           <span className="history-tree-meta">
                             {tx("atStep", { step: version.step })}
                             {version.steps ? ` · ${tx("steps", { count: version.steps })}` : ""} · {tx("bodies", { count: version.shapes.length })} · {clock(version.at)}
@@ -287,8 +380,8 @@ export function HistoryTimelinePanel({
                             <button type="button" onClick={() => restore(version)} title={tx("restoreHint")}>
                               {tx("restore")}
                             </button>
-                            <button type="button" onClick={() => rename(version)}>{tx("rename")}</button>
-                            <button type="button" className="danger" onClick={() => remove(version)}>{tx("remove")}</button>
+                            <button type="button" disabled={locked} onClick={() => rename(version)}>{tx("rename")}</button>
+                            <button type="button" className="danger" disabled={locked} onClick={() => remove(version)}>{tx("remove")}</button>
                           </span>
                         </div>
                       </li>

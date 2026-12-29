@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GRAPHITE_SOURCES } from "./generate-graphite-theme.mjs";
+import { isMainScript } from "./is-main-script.mjs";
 
 export const BLUE_TARGET = "apps/web/src/app/blue-theme.generated.css";
 
@@ -232,7 +233,7 @@ export function blueThemeCss(sourceCss) {
   ].join("\n");
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const sources = GRAPHITE_SOURCES.map((source) => readFileSync(path.join(root, source), "utf8")).join("\n");
   writeFileSync(path.join(root, BLUE_TARGET), blueThemeCss(sources));

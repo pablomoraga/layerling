@@ -15,7 +15,7 @@ import { bodyLocked, clearShapeLock, firstInnerShapeLocked, groupHeld, holdsShap
 import { SHAPE_FINISHES, isShapeFinish } from "@/lib/shapeFinish";
 import { useSelectionSets } from "@/components/workplane/useSelectionSets";
 import { readSelectionSets } from "@/lib/selectionSets";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStableCallbacks, useStableObjectListShapes, useStablePlateBarPlates, useStableStringArray, useStableToolbarObjects } from "@/lib/editorRenderStability";
 import { lazyPanel, loadProgramPart } from "@/lib/lazyPanel";
 // Mounted the whole time a sketch is drawn, listening for its window to be asked for; small, and the window itself
@@ -295,6 +295,9 @@ import { historyStepText } from "@/lib/historyStepText";
 import { historyKeyTarget } from "@/lib/historyStepping";
 import { historyViewMcpCommand } from "./workplane/historyViewMcp";
 import { attachmentsFingerprint } from "@/lib/projectAttachments";
+import { versionsFileText, withVersionsFile } from "@/lib/historyTree/versionsFile"; // [mis-mejoras]
+import { TeacherTab } from "@/components/teacher/TeacherTab"; // [mis-mejoras]
+import { templatesText } from "@/lib/templates/templatesMessages"; // [mis-mejoras]
 import { DESIGN_SIDES_EVENT, designPartsOf, designSidesOf, sameFiles, sameNotes, serverPartsLimitText, type HeldDesignState, type PackedDesignParts, type ServerDesignParts, type ServerOpening } from "@/lib/serverDesignParts";
 import { ATTACHMENT_MCP_READ_ACTIONS, attachmentMcpCommand, attachmentMcpList } from "@/lib/projectAttachmentsMcp";
 import { appendEditorHistorySnapshot, boundedEditorHistoryState, canonicalShapeList, continuesKeyRun, type KeyRun, editorHistoryBranch, editorHistoryEntry, editorHistoryForExport, historyPlateChange, historyPlateLayoutChange, historyStateAt, historyWithPlateChangesFolded, historyWithPlateLayoutWritten, historyWithPlatesWritten, historyWithUnfinishedState, hydrateEditorHistoryState, jumpEditorHistoryState, notesForHistoryIndex, projectSceneFingerprint, projectShapesFingerprint, sameButForPaint, withHistoryPlateChange, workplaneForHistoryIndex, workspaceAcrossHistory, workspaceAcrossHistoryFollow, type EditorHistoryEntry, type EditorHistoryState, type HistoryPlateChange } from "@/lib/editorHistory";
@@ -559,6 +562,7 @@ const IconTagPanel = lazyPanel(() => import("@/components/workplane/IconTagPanel
 // [mis-mejoras] CanSat panel.
 const AcademyPanel = lazyPanel(() => import("@/components/workplane/AcademyPanel").then((m) => m.AcademyPanel)); // [mis-mejoras]
 const HistoryTimelinePanel = lazyPanel(() => import("@/components/workplane/HistoryTimelinePanel").then((m) => m.HistoryTimelinePanel)); // [mis-mejoras]
+const TemplatesPanel = lazyPanel(() => import("@/components/workplane/TemplatesPanel").then((module) => module.TemplatesPanel)); // [mis-mejoras]
 const CansatPanel = lazyPanel(() => import("@/components/workplane/CansatPanel").then((module) => module.CansatPanel));
 const QrCodePanel = lazyPanel(() => import("@/components/workplane/QrCodePanel").then((module) => module.QrCodePanel));
 const ToolInsertPanel = lazyPanel(() => import("@/components/workplane/ToolInsertPanel").then((module) => module.ToolInsertPanel));
@@ -4138,6 +4142,8 @@ export function LayerlingEditor({
   const iconTagReadRunRef = useRef(0);
   const [qrCodePanelOpen, setQrCodePanelOpen] = useState(false);
   const [cansatPanelOpen, setCansatPanelOpen] = useState(false); // [mis-mejoras]
+  const [templatesOpen, setTemplatesOpen] = useState(false); // [mis-mejoras]
+  const versionsText = useMemo(() => versionsFileText(projectAttachments), [projectAttachments]); // [mis-mejoras]
   const [academyOpen, setAcademyOpen] = useState(false); // [mis-mejoras]
   const [historyTreeRequest, setHistoryTreeRequest] = useState(0); // [mis-mejoras]
   const [toolInsertPanelOpen, setToolInsertPanelOpen] = useState(false);
@@ -35075,7 +35081,29 @@ export function LayerlingEditor({
   const toolbarSelectionSetNames = useStableStringArray(selectionSets.sets.map((set) => set.name));
   const myShapesDefaultName = selectedShapes.length === 1 ? displayShapeName(selectedShapes[0]) : t("myShapes.defaultName");
   // [mis-mejoras] Stable, so the memoized toolbar and footer are not drawn again with every change.
-  const toggleCansatPanel = useCallback(() => setCansatPanelOpen((open) => !open), []);
+  const toggleCansatPanel = useCallback(() => {
+    setTemplatesOpen(false);
+    setCansatPanelOpen((open) => !open);
+  }, []);
+  const extraTabs = useMemo(() => (
+    <>
+      <button
+        className={`toolbar-cansat-tab${templatesOpen ? " active" : ""}`}
+        type="button"
+        aria-pressed={templatesOpen}
+        title={templatesText(editorLanguage).hint}
+        disabled={toolbarMode !== "geometry"}
+        onClick={() => {
+          setCansatPanelOpen(false);
+          setTemplatesOpen((open) => !open);
+        }}
+        data-testid="templates-tab"
+      >
+        {templatesText(editorLanguage).title}
+      </button>
+      <TeacherTab />
+    </>
+  ), [templatesOpen, editorLanguage, toolbarMode]);
   const requestHistoryTree = useCallback(() => setHistoryTreeRequest((count) => count + 1), []);
   const academyButton = useMemo(() => (
     <AcademyButton
@@ -35498,6 +35526,7 @@ export function LayerlingEditor({
         onCansatToggle={toggleCansatPanel}
         onHistoryTree={requestHistoryTree}
         academyButton={academyButton}
+        extraTabs={extraTabs}
         projectName={projectName}
         onProjectNameChange={toolbarHandlers.onProjectNameChange}
         onEditProjectDetails={toolbarHandlers.onEditProjectDetails}
@@ -36204,6 +36233,13 @@ export function LayerlingEditor({
           projectId={projectId}
           language={editorLanguage}
           treeRequest={historyTreeRequest}
+          fileText={versionsText}
+          onFile={async (text, from) => {
+            const next = await withVersionsFile(projectAttachmentsRef.current, text);
+            if (projectInfoRef.current.projectId !== from) return false;
+            updateProjectAttachments(next);
+            return true;
+          }}
           onView={(state: number) => {
             if (historyViewIndex === null) openHistoryView();
             setHistoryViewIndex(state);
@@ -37211,14 +37247,21 @@ export function LayerlingEditor({
           onCreate={iconTagReplace ? replaceIconFromWindow : createIconTag}
         />
       ) : null}
-      {cansatPanelOpen && toolbarMode === "geometry" && !historyViewState ? (
-        <CansatPanel
-          shapes={shapes}
-          defaultAxis={buildPlates.newShapeOrigin(placementWorkplane)}
-          onClose={() => setCansatPanelOpen(false)}
-          onAddShapes={(added, message) => commitShapes([...shapes, ...added], added.map((shape) => shape.id), message)}
-          onReplaceShape={(next, message) => commitShapes(shapesRef.current.map((shape) => (shape.id === next.id ? next : shape)), next.id, message)}
-          onDrill={async (bodyId, holes, message) => {
+      {(cansatPanelOpen || templatesOpen) && toolbarMode === "geometry" && !historyViewState ? createElement((templatesOpen ? TemplatesPanel : CansatPanel) as typeof CansatPanel, {
+          projectId,
+          shapes,
+          defaultAxis: buildPlates.newShapeOrigin(placementWorkplane),
+          onClose: () => {
+            setCansatPanelOpen(false);
+            setTemplatesOpen(false);
+          },
+          onAddShapes: (added: WorkplaneShape[], message: string) => {
+            commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message);
+          },
+          onReplaceShape: (next: WorkplaneShape, message: string) => {
+            commitShapes(shapesRef.current.map((shape) => (shape.id === next.id ? next : shape)), next.id, message);
+          },
+          onDrill: async (bodyId: string, holes: WorkplaneShape[], message: string): Promise<string | false> => {
             const body = shapesRef.current.find((shape) => shape.id === bodyId);
             if (!body || bodyLocked(body)) return false;
             const sourceProjectId = projectInfoRef.current.projectId;
@@ -37226,9 +37269,9 @@ export function LayerlingEditor({
             // Changed or another design meanwhile: nothing is drilled.
             if (!group || projectInfoRef.current.projectId !== sourceProjectId || shapesRef.current.find((shape) => shape.id === bodyId) !== body) return false;
             const drilled = canonicalizeShape({ ...group, name: body.name, groupOperation: "group" });
-            return commitShapes(shapesRef.current.map((shape) => (shape.id === bodyId ? drilled : shape)), drilled.id, message) !== false;
-          }}
-          onMakeLid={async (end, options, bodyId) => {
+            return commitShapes(shapesRef.current.map((shape) => (shape.id === bodyId ? drilled : shape)), drilled.id, message) !== false && drilled.id;
+          },
+          onMakeLid: async (end: "top" | "bottom", options: Partial<LidOptions>, bodyId?: string) => {
             if (bodyId) {
               await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
               const body = shapesRef.current.find((shape) => shape.id === bodyId);
@@ -37257,9 +37300,8 @@ export function LayerlingEditor({
             const turned = shapesRef.current.find((shape) => holds(shape, can.id));
             if (turned) commitShapes(shapesRef.current.map((shape) => (shape.id === turned.id ? { ...shape, rotationX: 0 } : shape)), turned.id, undefined, undefined, true);
             return result;
-          }}
-        />
-      ) : null}
+          },
+        }) : null}
       {qrCodePanelOpen && !historyViewState ? (
         <QrCodePanel onClose={() => setQrCodePanelOpen(false)} onCreate={createQrCode} />
       ) : null}
