@@ -13,12 +13,15 @@ import * as THREE from "three";
 import { extrudeDeformOf, MIN_SHAPE_DIMENSION, meshAabb, meshForShape, shapePlacementOf } from "@/lib/editorMeshCore";
 import { shapeHasAlongDeform } from "@/lib/slopeAlong";
 import { splitShapeFromWorldPositions } from "@/lib/modelSplit";
+import { shapePivotFromWorld, shapePivotWorld } from "@/lib/rotationPivot";
 import { SCALE_PERCENT_MAX, SCALE_PERCENT_MIN, scaleShapesByPercent, type ScaleByPercentMode } from "@/lib/scaleByPercent";
 import { displayShapeName } from "@/lib/shapeCatalog";
 import { carryPreservedShapeMetadata } from "@/lib/shapeMetadataCarry";
+import { hasFollowers, selectionHoldsFollowingPart } from "@/lib/followingParts";
 import { canonicalizeShape, cleanNearZero, hasFixedSize, isNonSolidShape, shapeHasExtrudeDeform, shapeHasTaper } from "@/lib/workplaneShapes";
 import type { Cuboid, Vec3 } from "@/lib/editorMeshCore";
 import type { ShapeKind, WorkplaneShape } from "@/types/layerling";
+import { madeToKeep } from "@/lib/manifoldHandle";
 
 /** Kinds of body that can be a keep-shape zone: the simple solids, as for a texture mask. */
 export const KEEP_SHAPE_ZONE_KINDS: readonly ShapeKind[] = ["box", "roundedBox", "cylinder", "ellipse", "sphere", "halfSphere", "cone", "pyramid"];
@@ -31,9 +34,9 @@ function isLooseGroup(shape: WorkplaneShape) {
   return Boolean(shape.groupedShapes?.length) && !(shape.kind === "mesh" && shape.importedMesh);
 }
 
-/** Whether this body can be marked as a keep-shape zone. */
+/** Whether this body can be marked as a keep-shape zone: not a reference image, a box only by its kind. */
 export function offersKeepShapeZone(shape: WorkplaneShape | null | undefined) {
-  return Boolean(shape && KEEP_SHAPE_ZONE_KINDS.includes(shape.kind) && !shape.groupedShapes?.length && !shape.importedMesh && !shape.surfaceTexture);
+  return Boolean(shape && KEEP_SHAPE_ZONE_KINDS.includes(shape.kind) && !isNonSolidShape(shape) && !shape.groupedShapes?.length && !shape.importedMesh && !shape.surfaceTexture);
 }
 
 /** Whether this body is a marked keep-shape zone. */
@@ -211,6 +214,30 @@ function zoneBand(size: number) {
   return Math.max(2, size / 3);
 }
 
+/** One point moved as `blendAroundZones` moves the mesh's corners: the zone's own move inside it, `scaled` far from it. */
+function blendPointAroundZones(
+  point: Vec3,
+  scaled: (point: Vec3) => Vec3,
+  zones: ReadonlyArray<{ hull: ZoneHull; band: number; at: (point: Vec3) => Vec3 }>,
+): Vec3 {
+  let nearest = zones[0];
+  let distance = Infinity;
+  for (const zone of zones) {
+    const outside = outsideOf(zone.hull, point) / zone.band;
+    if (outside < distance) {
+      distance = outside;
+      nearest = zone;
+    }
+  }
+  const far = scaled(point);
+  if (distance >= 1 || !nearest) return far;
+  const kept = nearest.at(point);
+  const t = Math.max(0, distance);
+  // Smooth at both ends of the band, so the surface has no kink where it starts and ends.
+  const weight = t * t * (3 - 2 * t);
+  return [kept[0] + (far[0] - kept[0]) * weight, kept[1] + (far[1] - kept[1]) * weight, kept[2] + (far[2] - kept[2]) * weight];
+}
+
 /**
  * The triangles of `positions` moved by `scaled` far from the zones, by a zone's own move inside it, and smoothly from
  * one to the other in the band round it. `cuts` are the planes (axis, value) to cut at first.
@@ -224,26 +251,7 @@ function blendAroundZones(
   const cut = cutTrianglesAtAll(positions, cuts);
   const out: number[] = [];
   for (let i = 0; i + 2 < cut.length; i += 3) {
-    const point: Vec3 = [cut[i], cut[i + 1], cut[i + 2]];
-    let nearest = zones[0];
-    let distance = Infinity;
-    for (const zone of zones) {
-      const outside = outsideOf(zone.hull, point) / zone.band;
-      if (outside < distance) {
-        distance = outside;
-        nearest = zone;
-      }
-    }
-    const far = scaled(point);
-    if (distance >= 1 || !nearest) {
-      out.push(...far);
-      continue;
-    }
-    const kept = nearest.at(point);
-    const t = Math.max(0, distance);
-    // Smooth at both ends of the band, so the surface has no kink where it starts and ends.
-    const weight = t * t * (3 - 2 * t);
-    out.push(kept[0] + (far[0] - kept[0]) * weight, kept[1] + (far[1] - kept[1]) * weight, kept[2] + (far[2] - kept[2]) * weight);
+    out.push(...blendPointAroundZones([cut[i], cut[i + 1], cut[i + 2]], scaled, zones));
   }
   return out;
 }
@@ -260,18 +268,30 @@ const AXES = ["X", "Y", "Z"] as const;
  * there when it stands upright. A zone in the selection is moved with them, never scaled, unless only zones are picked.
  * Bodies no zone reaches into are scaled as `scaleShapesByPercent` scales them.
  */
-export function scaleShapesByPercentKeepingZones(
+export function scaleShapesByPercentKeepingZones(...how: Parameters<typeof scaledKeepingZones>): KeepZonesScaleResult {
+  return madeToKeep(() => scaledKeepingZones(...how));
+}
+
+function scaledKeepingZones(
   shapes: readonly WorkplaneShape[],
   percent: number,
   mode: ScaleByPercentMode,
   maxSize: (shape: WorkplaneShape) => number,
   scene: readonly WorkplaneShape[],
+  /** Where bodies really end below, see scaleShapesByPercent. */
+  bottomOf?: (shapes: readonly WorkplaneShape[]) => number,
 ): KeepZonesScaleResult {
   if (!Number.isFinite(percent) || percent < SCALE_PERCENT_MIN || percent > SCALE_PERCENT_MAX) return { ok: false, reason: "percent" };
   const factor = percent / 100;
+  // A U channel's lid scaled without its channel keeps its size, and is never made a mesh of, which would take it from
+  // its channel for good (#2977). Scaled with the channel it is a body like the others.
+  const sceneById = new Map(scene.map((shape) => [shape.id, shape]));
+  const channelIds = shapes.filter(hasFollowers).map((shape) => shape.id);
+  const keepsSize = (shape: WorkplaneShape) => selectionHoldsFollowingPart(sceneById, [shape.id, ...channelIds], true);
+  const canCut = (shape: WorkplaneShape) => canKeepSizeScale(shape) && !keepsSize(shape);
   // 100 % changes nothing: no body is to become a mesh for it (the window does not offer it, the MCP tool may).
   if (shapes.every(isKeepShapeZone) || !scene.some(isKeepShapeZone) || Math.abs(factor - 1) < 1e-12) {
-    const plain = scaleShapesByPercent(shapes, percent, mode, maxSize);
+    const plain = scaleShapesByPercent(shapes, percent, mode, maxSize, undefined, keepsSize, bottomOf);
     return plain.ok ? { ...plain, zones: 0 } : plain;
   }
   const bodies = shapes.filter((shape) => !isKeepShapeZone(shape));
@@ -285,10 +305,10 @@ export function scaleShapesByPercentKeepingZones(
     if (!zones.length) continue;
     // A group a zone reaches into is refused (its parts would be lost in the one mesh); one no zone reaches is left out of
     // the cut and scaled plainly with the rest, so a zone elsewhere in the layout does not stop it.
-    const grouped = group.find((shape) => isLooseGroup(shape) && canKeepSizeScale(shape) && keepShapeZonesReaching([shape], scene).length > 0);
+    const grouped = group.find((shape) => isLooseGroup(shape) && canCut(shape) && keepShapeZonesReaching([shape], scene).length > 0);
     if (grouped) return { ok: false, reason: "zoneGroup", name: displayShapeName(grouped) };
-    const mapped = group.filter((shape) => !(isLooseGroup(shape) && canKeepSizeScale(shape)));
-    const cutBodies = mapped.filter(canKeepSizeScale);
+    const mapped = group.filter((shape) => !(isLooseGroup(shape) && canCut(shape)));
+    const cutBodies = mapped.filter(canCut);
     if (!cutBodies.length) continue;
     const bodyBoxes = cutBodies.map(meshAabb);
     const box = boxOfCuboids(bodyBoxes);
@@ -347,7 +367,7 @@ export function scaleShapesByPercentKeepingZones(
     });
     for (const shape of mapped) {
       handled.add(shape.id);
-      if (!canKeepSizeScale(shape)) {
+      if (!canCut(shape)) {
         // A part of one size, a reference image or a sketch moves as the plain scale moves its middle.
         const own = meshAabb(shape);
         const middle: Vec3 = [(own.minX + own.maxX) / 2, (own.minY + own.maxY) / 2, (own.minZ + own.maxZ) / 2];
@@ -373,7 +393,11 @@ export function scaleShapesByPercentKeepingZones(
       if (sizes.some((size) => size > maxSize(shape) + 1e-9)) return { ok: false, reason: "tooLarge", name: displayShapeName(shape) };
       const rebuilt = splitShapeFromWorldPositions(shape, moved, shape.id, shape.name);
       if (!rebuilt) return { ok: false, reason: "zoneMesh", name: displayShapeName(shape) };
-      patches.push({ id: shape.id, patch: {}, replace: canonicalizeShape(carryPreservedShapeMetadata(shape, rebuilt)) });
+      const withMeta = carryPreservedShapeMetadata(shape, rebuilt);
+      const worldPivot = shapePivotWorld(shape);
+      const mappedPivot = worldPivot ? blendPointAroundZones([worldPivot.x, worldPivot.y, worldPivot.z], scaled, placed) : null;
+      const withPivot = mappedPivot ? { ...withMeta, rotationPivot: shapePivotFromWorld(withMeta, { x: mappedPivot[0], y: mappedPivot[1], z: mappedPivot[2] }) } : withMeta;
+      patches.push({ id: shape.id, patch: {}, replace: canonicalizeShape(withPivot) });
     }
     // The zones move with the part they keep, so they still sit on it for the next scale; an upright one that runs
     // through the bodies from bottom to top grows with them, so it still does.
@@ -406,7 +430,7 @@ export function scaleShapesByPercentKeepingZones(
     const around = all
       ? new THREE.Box3(new THREE.Vector3(all.minX, all.minY, all.minZ), new THREE.Vector3(all.maxX, all.maxY, all.maxZ))
       : undefined;
-    const plain = scaleShapesByPercent(rest, percent, mode, maxSize, around);
+    const plain = scaleShapesByPercent(rest, percent, mode, maxSize, around, keepsSize, bottomOf);
     if (!plain.ok) return plain;
     patches.push(...plain.patches);
   }
@@ -511,6 +535,10 @@ const DEFORM_SLICES = 48;
  * own id and name.
  */
 export function deformKeepingZones(shape: WorkplaneShape, scene: readonly WorkplaneShape[]): KeepZonesDeformResult {
+  return madeToKeep(() => deformedKeepingZones(shape, scene));
+}
+
+function deformedKeepingZones(shape: WorkplaneShape, scene: readonly WorkplaneShape[]): KeepZonesDeformResult {
   if (isLooseGroup(shape)) return { ok: false, reason: "zoneGroup" };
   if (shapeHasAlongDeform(shape)) return { ok: false, reason: "slope" };
   const zones = keepShapeZonesForDeform(shape, scene);
@@ -564,9 +592,7 @@ export function deformKeepingZones(shape: WorkplaneShape, scene: readonly Workpl
       },
     };
   });
-  const out: number[] = [];
-  for (let i = 0; i + 2 < local.length; i += 3) {
-    const point: Vec3 = [local[i], local[i + 1], local[i + 2]];
+  const deformLocalPoint = (point: Vec3): Vec3 => {
     const world = place(point);
     let nearest = rigid[0];
     let distance = Infinity;
@@ -578,19 +604,24 @@ export function deformKeepingZones(shape: WorkplaneShape, scene: readonly Workpl
       }
     }
     const deformed = deform.at(point);
-    let result: Vec3 = deformed;
-    if (distance < 1) {
-      const kept = nearest.at(point);
-      const t = Math.max(0, distance);
-      // Smooth at both ends of the band, so the surface has no kink where it starts and ends.
-      const weight = t * t * (3 - 2 * t);
-      result = [0, 1, 2].map((axis) => kept[axis] + (deformed[axis] - kept[axis]) * weight) as Vec3;
-    }
-    out.push(...place(result));
+    if (distance >= 1 || !nearest) return deformed;
+    const kept = nearest.at(point);
+    const t = Math.max(0, distance);
+    // Smooth at both ends of the band, so the surface has no kink where it starts and ends.
+    const weight = t * t * (3 - 2 * t);
+    return [0, 1, 2].map((axis) => kept[axis] + (deformed[axis] - kept[axis]) * weight) as Vec3;
+  };
+  const out: number[] = [];
+  for (let i = 0; i + 2 < local.length; i += 3) {
+    out.push(...place(deformLocalPoint([local[i], local[i + 1], local[i + 2]])));
   }
   const rebuilt = splitShapeFromWorldPositions(plain, out, shape.id, shape.name);
   if (!rebuilt) return { ok: false, reason: "zoneMesh" };
-  return { ok: true, shape: canonicalizeShape(carryPreservedShapeMetadata(shape, rebuilt)), zones: hulls.length };
+  const withMeta = carryPreservedShapeMetadata(shape, rebuilt);
+  const worldPivot = shapePivotWorld(shape);
+  const mappedPivot = worldPivot ? place(deformLocalPoint(unplace([worldPivot.x, worldPivot.y, worldPivot.z]))) : null;
+  const withPivot = mappedPivot ? { ...withMeta, rotationPivot: shapePivotFromWorld(withMeta, { x: mappedPivot[0], y: mappedPivot[1], z: mappedPivot[2] }) } : withMeta;
+  return { ok: true, shape: canonicalizeShape(withPivot), zones: hulls.length };
 }
 
 /**
@@ -605,7 +636,8 @@ export function stretchPlaneClearOfZones<T extends { normal: [number, number, nu
   scene: readonly WorkplaneShape[],
   stretch?: { length: number; fill?: string; period?: number },
 ): { plane: T; moved: boolean; zones: number } | null {
-  const zones = keepShapeZonesReaching(targets, scene);
+  // A zone missed because a body only stood in for itself would be drawn out with it.
+  const zones = scene.some(isKeepShapeZone) ? madeToKeep(() => keepShapeZonesReaching(targets, scene)) : [];
   if (!zones.length) return { plane, moved: false, zones: 0 };
   const length = Math.hypot(...plane.normal) || 1;
   const along = ([x, y, z]: readonly number[]) => (x * plane.normal[0] + y * plane.normal[1] + z * plane.normal[2]) / length;
@@ -613,7 +645,7 @@ export function stretchPlaneClearOfZones<T extends { normal: [number, number, nu
   const span = (shape: WorkplaneShape): Interval => {
     let low = Infinity;
     let high = -Infinity;
-    for (const vertex of meshForShape(shape).vertices) {
+    for (const vertex of madeToKeep(() => meshForShape(shape)).vertices) {
       const value = along(vertex);
       if (value < low) low = value;
       if (value > high) high = value;

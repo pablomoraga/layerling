@@ -30,7 +30,7 @@ describe("Antigravity round 39, fork A", () => {
     const hydrate = editor.slice(editor.indexOf("if (projectChanged) forgetGroupDisplayMeshes(incoming);"), editor.indexOf("if (projectChanged) forgetGroupDisplayMeshes(incoming);") + 1400);
     expect(hydrate).toContain("if (!projectChanged) {");
     expect(hydrate).toContain("projectAttachmentsRef.current = nextAttachments;");
-    expect(hydrate).toContain("dedupeProjectAssets([...initialAssets, ...projectAssetsRef.current])");
+    expect(hydrate).toContain("dedupeProjectAssets([...fromAssets, ...projectAssetsRef.current])");
   });
 
   it("15: a locked insert is neither made again nor taken away", () => {
@@ -44,11 +44,11 @@ describe("Antigravity round 39, fork A", () => {
   });
 
   it("23.1 and 7.3: paint leaves hidden bodies alone, and Fill gaps keeps to the stroke limit", () => {
-    expect(body("const togglePaint")).toContain("selectedShapes.length === 1 && !selectedShapes[0]!.hidden");
-    expect(body("const addPaintStroke")).toContain("if (!source || source.hidden");
+    expect(body("const togglePaint")).toContain("paintableBodies(selectedShapes)");
+    expect(body("const addPaintStroke")).toContain("sources.some((source) => source.hidden)");
     const gaps = body("const fillPaintGaps");
     expect(gaps).toContain("source.hidden");
-    expect(gaps).toContain("if (source.paint.length >= PAINT_MAX_STROKES)");
+    expect(gaps).toContain("if (paint.length >= PAINT_MAX_STROKES)");
     expect(body("const clearPaint")).toContain("source.hidden");
   });
 

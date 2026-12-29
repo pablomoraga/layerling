@@ -1,5 +1,6 @@
+import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { isUntitledName, MAX_PICKER_BASE_LENGTH, plateExportName, projectExportFileName, exportNameAsksForNewFile, shortenPickerFileName, suggestedExportName } from "@/lib/exportNames";
+import { isUntitledName, MAX_PICKER_BASE_LENGTH, plateExportName, projectExportFileName, projectNameWithSuffix, exportNameAsksForNewFile, shortenPickerFileName, suggestedExportName } from "@/lib/exportNames";
 
 describe("project export filenames", () => {
   it("uses the project name for each supported export format", () => {
@@ -16,6 +17,35 @@ describe("project export filenames", () => {
 
   it("falls back to a useful name when the project name cannot be used", () => {
     expect(projectExportFileName("...", "obj")).toBe("layerling design.obj");
+  });
+});
+
+describe("one file per plate in a ZIP", () => {
+  it.each(["stl", "3mf", "obj"] as const)("keeps both %s files when a Windows device name needs a prefix", (format) => {
+    const project = "CON." + "a".repeat(106);
+    const files: Record<string, Uint8Array> = {};
+    for (const plate of [1, 2]) {
+      const name = projectNameWithSuffix(project, ` - Plate ${plate}`);
+      files[projectExportFileName(name, format)] = Uint8Array.of(plate);
+    }
+
+    const entries = unzipSync(zipSync(files));
+    expect(Object.keys(entries)).toHaveLength(2);
+    for (const plate of [1, 2]) {
+      const base = `_CON.${"a".repeat(105)} - Plate ${plate}`;
+      expect(entries[`${base}.${format}`]).toEqual(Uint8Array.of(plate));
+    }
+  });
+
+  it("keeps a mixed-case device prefix safe without splitting a surrogate pair", () => {
+    const project = "aUx." + "a".repeat(104) + "🚀";
+    const name = projectNameWithSuffix(project, " - Plate 2");
+    expect(projectExportFileName(name, "stl")).toBe(`_aUx.${"a".repeat(104)} - Plate 2.stl`);
+  });
+
+  it("only prefixes names that remain reserved with the plate suffix", () => {
+    expect(projectNameWithSuffix("CON", " - Plate 1")).toBe("CON - Plate 1");
+    expect(projectNameWithSuffix("Box." + "a".repeat(106), " - Plate 1")).toBe(`Box.${"a".repeat(106)} - Plate 1`);
   });
 });
 
@@ -153,6 +183,25 @@ describe("the name suggested for one build plate (Discussion #1860)", () => {
   it("is the design's name with the plate behind it for a plate without a name, so two plates do not share a file name", () => {
     expect(plateExportName("Base plate templates", "Plate 2", "")).toBe("Base plate templates - Plate 2");
     expect(plateExportName("  ", "Plate 2", "")).toBe("Plate 2");
+  });
+
+  it.each(["stl", "3mf"] as const)("keeps unnamed plates distinct from each other and the linked %s design", (format) => {
+    const project = "x".repeat(120);
+    const requested = projectExportFileName(project, format);
+    const linked = shortenPickerFileName(requested);
+    for (const label of ["Plate 1", "Plate 2"]) {
+      const name = suggestedExportName(project, null, { label, name: "" });
+      const file = projectExportFileName(name, format);
+      expect(file).toBe(`${"x".repeat(110)} - ${label}.${format}`);
+      expect(shortenPickerFileName(file)).toContain(` - ${label}.${format}`);
+      expect(exportNameAsksForNewFile(name, project, linked, format, requested)).toBe(true);
+    }
+  });
+
+  it("allows for the Windows prefix when the plate label just fits", () => {
+    const project = "CON." + "a".repeat(106);
+    const name = plateExportName(project, "Plate 2", "");
+    expect(projectExportFileName(name, "3mf")).toBe(`_CON.${"a".repeat(105)} - Plate 2.3mf`);
   });
 
   it("goes before the design's name and before the one body's own name in the export window", () => {

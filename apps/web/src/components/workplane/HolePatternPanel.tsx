@@ -5,19 +5,23 @@ import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { Check, Dices, X } from "lucide-react";
 import { useRef } from "react";
 import { EdgeModifierSlider } from "@/components/workplane/EdgeModifierPanel";
-import { numberLocale, t, tPlural } from "@/lib/i18n";
+import { t, tPlural } from "@/lib/i18n";
+import { formatLengthWithUnit, lengthDisplayUnit } from "@/lib/measurementUnits";
 import { useLanguage } from "@/lib/useLanguage";
 import {
   HOLE_PATTERN_MANY_HOLES,
   HOLE_PATTERN_MAX_HOLES,
   HOLE_PATTERN_MAX_EDGE_BORDER,
   HOLE_PATTERN_MAX_MARGIN,
+  HOLE_PATTERN_MAX_PER_ROW,
   HOLE_PATTERN_MAX_PERIMETER_COUNT,
   HOLE_PATTERN_MAX_SEED,
   HOLE_PATTERN_MAX_SIZE,
+  HOLE_PATTERN_MAX_SIZE_SPREAD,
   HOLE_PATTERN_MAX_HOLE_ANGLE,
   HOLE_PATTERN_MAX_HOLE_TILT,
   HOLE_PATTERN_MAX_SPACING,
+  HOLE_PATTERN_MAX_TURN_SPREAD,
   HOLE_PATTERN_MIN_SIZE,
   HOLE_PATTERN_MIN_PERIMETER_COUNT,
   HOLE_PATTERN_MIN_WALL,
@@ -40,7 +44,9 @@ import {
   holePatternEdgeBorder,
   holePatternTopLayer,
   HOLE_PATTERN_TOP_LAYER_MIN,
+  holeSizeSpreads,
   holeTiltApplies,
+  holeTurnSpreads,
   holeHeadDepth,
   holeHeadSize,
   holePatternHasAngle,
@@ -48,6 +54,7 @@ import {
   holePatternMinRowSpacing,
   holePatternMinSpacing,
   holePatternRowSpacing,
+  holePatternRowSpacingPatch,
   holePatternWall,
   withoutHoleTilt,
   type HoleArrangement,
@@ -58,7 +65,7 @@ import {
 } from "@/lib/holePattern";
 import { holePatternScrewPatch, holePatternScrewSize, holePatternScrewSizes } from "@/lib/holePatternShapes";
 import type { ScrewHoleSize } from "@/lib/screwHoleSizes";
-import type { WorkplaneWorkspaceSettings } from "@/types/layerling";
+import type { MeasurementAccuracy, WorkplaneWorkspaceSettings } from "@/types/layerling";
 
 const HOLE_FORMS: readonly HoleForm[] = ["round", "square", "rectangle", "hexagon", "teardrop", "slot", "custom"];
 const ARRANGEMENTS: readonly HoleArrangement[] = ["grid", "staggered", "perimeter", "random"];
@@ -115,7 +122,7 @@ export function HolePatternPanel({
   /** A hole in the middle was asked for (Discussion #1904): its place among the holes, or null where it does not fit. */
   centerHole?: { index: number | null };
   /** A round wall picked (#1393): its diameter, and round a closed one how many holes a row holds at what step. */
-  wall?: { diameter: number; closed: boolean; columns?: number; spacing?: number; noTeardrop?: boolean };
+  wall?: { diameter: number; closed: boolean; columns?: number; spacing?: number; rowSpacing?: number; noTeardrop?: boolean };
   /** Own shape (#1235): the other objects of the scene that can be repeated, and whether the chosen one is a hole. */
   customChoices: { id: string; name: string }[];
   customIsHole: boolean;
@@ -165,8 +172,8 @@ export function HolePatternPanel({
       ? t("holePattern.tooMany", { limit: settings.allowMany ? HOLE_PATTERN_MANY_HOLES : HOLE_PATTERN_MAX_HOLES })
       : holeCount === 0
         ? t("holePattern.none")
-        : countShort && !wall
-        ? t("holePattern.countShort", { count: holeCount })
+        : countShort
+        ? t(wall?.closed && settings.perRow ? "holePattern.countShortRound" : "holePattern.countShort", { count: holeCount })
         : random && holeCount < randomCount
         ? t("holePattern.randomFewer", { count: holeCount, asked: randomCount })
         : pieces
@@ -178,6 +185,9 @@ export function HolePatternPanel({
   const spaced = wall ? withoutHoleTilt(settings) : settings;
   const arrangements = wall ? ARRANGEMENTS.filter((option) => option !== "perimeter") : ARRANGEMENTS;
   const pattern = !mounting;
+  // A number of holes round a closed wall (Discussion #2982) is shared out evenly: the spacing in the row follows from it,
+  // so only the rows are left to set apart.
+  const roundCount = Boolean(wall?.closed) && !perimeter && !random && (settings.perRow ?? 0) > 0;
   // A top layer in a second colour: a net over the solid body, for a pattern of plain holes in a flat face.
   const layerOffered = pattern && !wall && !custom && !head;
   const netLayer = layerOffered && Boolean(settings.topLayer);
@@ -185,15 +195,21 @@ export function HolePatternPanel({
   const middleOffered = !wall && holeCenterApplies(settings);
   const middleHole = middleOffered && Boolean(settings.centerHole);
   const middleOwnSize = middleHole && holeCenterTakesOwnSize(settings) && settings.centerHoleSize !== undefined;
-  const millimetres = (value: number) => (Math.round(value * 10) / 10).toLocaleString(numberLocale());
+  const millimetres = (value: number) => formatLengthWithUnit(value, workspace);
   const wallNote = wall
     ? wall.closed && wall.columns
       ? t("holePattern.roundWallClosed", { diameter: millimetres(wall.diameter), columns: wall.columns, spacing: millimetres(wall.spacing ?? settings.spacing) })
       : t(wall.closed ? "holePattern.roundWallRandom" : "holePattern.roundWallPart", { diameter: millimetres(wall.diameter) })
     : null;
-  const millimetres2 = (value: number) => (Math.round(value * 10000) / 10000).toLocaleString(numberLocale(), { maximumFractionDigits: 4 });
+  const rackWorkspace = { ...workspace, accuracy: Math.max(workspace.accuracy, 2) as MeasurementAccuracy };
+  const millimetres2 = (value: number) => formatLengthWithUnit(value, rackWorkspace);
+  const unitSuffix = ` ${lengthDisplayUnit(workspace).label}`;
+  const rackNumber = (value: number) => {
+    const text = millimetres2(value);
+    return text.endsWith(unitSuffix) ? text.slice(0, -unitSuffix.length) : text;
+  };
   // What the rack's slots came to on this face, or why there are none, in a line under the choice.
-  const rackSlots = t("holePattern.rack.slots", { length: millimetres2(RACK_SLOT_LENGTH), width: millimetres2(RACK_SLOT_WIDTH), across: millimetres2(RACK_HOLE_SPACING) });
+  const rackSlots = t("holePattern.rack.slots", { length: rackNumber(RACK_SLOT_LENGTH), width: millimetres2(RACK_SLOT_WIDTH), across: millimetres2(RACK_HOLE_SPACING) });
   // Why a rack's slots do not fit this face, said in the status line instead of the general "no hole fits".
   const rackMiss = forRack && ready && rack && !rack.ok
     ? rack.reason === "narrow"
@@ -211,7 +227,7 @@ export function HolePatternPanel({
             t("holePattern.rack.placed", { spacing: millimetres2(rack.spacing), edge: millimetres2(rack.edge) }),
             rack.units ? "" : t("holePattern.rack.space", { units: rack.space }),
             rack.units && rack.standardHeight !== undefined && Math.abs(rack.height - rack.standardHeight) > 0.05
-              ? t("holePattern.rack.notStandard", { units: rack.units, height: millimetres2(rack.standardHeight), panel: millimetres2(RACK_PANEL_WIDTH), own: millimetres2(rack.height) })
+              ? t("holePattern.rack.notStandard", { units: rack.units, height: millimetres2(rack.standardHeight), panel: rackNumber(RACK_PANEL_WIDTH), own: millimetres2(rack.height) })
               : "",
           ].filter(Boolean).join(" ");
 
@@ -441,7 +457,7 @@ export function HolePatternPanel({
         />
       ) : null}
       </>)}
-      {byCount || mounting ? null : (
+      {byCount || mounting || roundCount ? null : (
         <EdgeModifierSlider
           label={t("holePattern.spacing")}
           value={settings.spacing}
@@ -453,21 +469,23 @@ export function HolePatternPanel({
           onChange={(value) => onChange({ spacing: value })}
         />
       )}
-      {/* A rectangle or slot spaces its rows on its own (#975): narrow holes close in the row, the rows clear of each other. */}
-      {holePatternHasRowSpacing(settings.form) && !perimeter && !random && pattern ? (
+      {/* A rectangle or slot spaces its rows on its own (#975): narrow holes close in the row, the rows clear of each other.
+          With a number of holes round the wall every form does. */}
+      {(holePatternHasRowSpacing(settings.form) || roundCount) && !perimeter && !random && pattern ? (
         <EdgeModifierSlider
           label={t("holePattern.rowSpacing")}
-          value={holePatternRowSpacing(settings)}
+          // Round a wall the rows can stand further apart than set, so that they keep clear of each other: what is made is shown.
+          value={roundCount ? wall?.rowSpacing ?? holePatternRowSpacing(settings) : holePatternRowSpacing(settings)}
           min={HOLE_PATTERN_MIN_SIZE}
           max={HOLE_PATTERN_MAX_SPACING / 2}
           step={0.5}
           workspace={workspace}
           length
-          onChange={(value) => onChange({ rowSpacing: value })}
+          onChange={(value) => onChange(holePatternRowSpacingPatch(settings, value))}
         />
       ) : null}
       {/* The same as the spacing, said as the wall left between two holes (#239): set one and the other follows. */}
-      {byCount || mounting ? null : <EdgeModifierSlider
+      {byCount || mounting || roundCount ? null : <EdgeModifierSlider
         label={t("holePattern.wall")}
         value={Math.max(HOLE_PATTERN_MIN_WALL, holePatternWall(spaced))}
         min={HOLE_PATTERN_MIN_WALL}
@@ -501,23 +519,25 @@ export function HolePatternPanel({
         </div>
       </div> : null}
 
-      {/* By number (Discussion #2803): holes per row and rows of a flat face's grid or staggered pattern. */}
-      {pattern && !wall && !perimeter && !random ? (
+      {/* By number: holes per row and rows of a grid or staggered pattern, on a flat face (Discussion #2803) and round a
+          wall (Discussion #2982). The slider runs to 40, the field takes up to 100. */}
+      {pattern && !perimeter && !random ? (
         <>
           {([["perRow", settings.perRow], ["rowCount", settings.rowCount]] as const).map(([key, value]) => (
             <EdgeModifierSlider
               key={key}
-              label={t(`holePattern.${key}`)}
+              label={t(key === "perRow" && wall?.closed ? "holePattern.perRowRound" : `holePattern.${key}`)}
               value={value ?? 0}
               min={0}
-              max={40}
+              max={HOLE_PATTERN_MAX_PER_ROW}
+              coarse={{ step: 1, max: 40 }}
               step={1}
               decimals={0}
               workspace={workspace}
               onChange={(next) => onChange({ [key]: Math.round(next) })}
             />
           ))}
-          <p className="hole-pattern-mounting-note">{t("holePattern.countNote")}</p>
+          <p className="hole-pattern-mounting-note">{t(!wall ? "holePattern.countNote" : wall.closed ? "holePattern.countNoteRound" : "holePattern.countNotePart")}</p>
         </>
       ) : null}
 
@@ -608,6 +628,31 @@ export function HolePatternPanel({
               <Dices size={17} />
             </button>
           </div>
+          {/* Each hole in a size and a turn of its own; at 0 they are all alike. */}
+          {holeSizeSpreads(settings) ? (
+            <EdgeModifierSlider
+              label={t("holePattern.randomSizeSpread")}
+              value={settings.randomSizeSpread ?? 0}
+              min={0}
+              max={HOLE_PATTERN_MAX_SIZE_SPREAD}
+              step={1}
+              unit="%"
+              workspace={workspace}
+              onChange={(value) => onChange({ randomSizeSpread: value })}
+            />
+          ) : null}
+          {holeTurnSpreads(settings) ? (
+            <EdgeModifierSlider
+              label={t("holePattern.randomTurnSpread")}
+              value={settings.randomTurnSpread ?? 0}
+              min={0}
+              max={HOLE_PATTERN_MAX_TURN_SPREAD}
+              step={1}
+              unit="°"
+              workspace={workspace}
+              onChange={(value) => onChange({ randomTurnSpread: value })}
+            />
+          ) : null}
           <p className="hole-pattern-mounting-note">{t("holePattern.randomNote")}</p>
         </>
       ) : null}

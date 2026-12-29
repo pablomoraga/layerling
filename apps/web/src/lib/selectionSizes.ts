@@ -10,7 +10,7 @@ import type { WorkplaneShape } from "@/types/layerling";
 const TYPED_ABOVE_SLIDER_MAX_IDS: ReadonlySet<string> = new Set([
   "length", "width", "height", "diameter", "baseRadius", "topRadius", "outerDiameter", "innerDiameter", "starOuterSize", "starInnerSize",
   "crescentThickness", "honeycombCellSize", "honeycombWallThickness", "honeycombFrameWidth", "pattiesGap", "pattiesFrame", "pattiesChamfer",
-  "pattiesFanTop", "pattiesFanBottom", "pattiesFanSide", "bentTubeSize", "bentTubeBendRadius", "coveRadius",
+  "pattiesFanTop", "pattiesFanBottom", "pattiesFanSide", "bentTubeSize", "bentTubeBendRadius", "coveRadius", "eggHeight", "shapedEdge",
 ]);
 
 /**
@@ -32,11 +32,12 @@ export function typedSizeCeiling(id: string, sliderMax: number) {
  */
 export const SELECTION_SIZE_IDS: ReadonlySet<string> = new Set([
   "diameter", "outerDiameter", "innerDiameter", "length", "width", "height", "baseRadius", "topRadius", "thickness",
-  "screwHoleSize", "screwHoleShaft", "screwHoleHeadDepth", "screwHoleAngle", "threadSize", "threadLength", "washerSize",
+  "screwHoleSize", "screwHoleShaft", "screwHoleHeadDepth", "screwHoleAngle", "threadSize", "threadLength", "washerSize", "eggWidth", "eggHeight", "letterSize", "turningKnobDiameter", "turningKnobLength", "turningKnobHexSize",
+  "shelfConnectorBoardThickness", "shelfConnectorClearance", "shelfConnectorArmLength", "shelfConnectorGripDepth", "shelfConnectorWall", "shelfConnectorBase", "shelfConnectorBrace", "shelfConnectorBraceSize", "shelfConnectorScrewHole", "shelfConnectorScrewHead",
 ]);
 
 type SizeProperty =
-  | { type?: "range"; id: string; label: string; value: number; min: number; max: number; step?: number; disabled?: boolean; onChange: (value: number) => void }
+  | { type?: "range"; id: string; label: string; value: number; min: number; max: number; /** The most a typed value may be, past the slider's end. */ typedMax?: number; step?: number; disabled?: boolean; onChange: (value: number) => void }
   | { type: "select"; id: string; label: string; value: string; options: Array<{ value: string; label: string; group?: string }>; disabled?: boolean; onChange: (value: string) => void };
 
 export type SelectionSizeField =
@@ -49,6 +50,7 @@ export type SelectionSizeField =
     mixed: boolean;
     min: number;
     max: number;
+    typedMax?: number;
     step?: number;
     /** The same value for every part. */
     apply: (value: number) => void;
@@ -109,6 +111,7 @@ export function selectionSizeFields(lists: ReadonlyArray<ReadonlyArray<{ id: str
     // A value every part takes; where their limits do not overlap, the first part's.
     const min = Math.max(...ranges.map((entry) => entry.min));
     const max = Math.min(...ranges.map((entry) => entry.max));
+    const typedMax = ranges.every((entry) => entry.typedMax !== undefined) ? Math.min(...ranges.map((entry) => entry.typedMax!)) : undefined;
     fields.push({
       type: "range",
       id: own.id,
@@ -117,10 +120,11 @@ export function selectionSizeFields(lists: ReadonlyArray<ReadonlyArray<{ id: str
       mixed: ranges.some((entry) => Math.abs(entry.value - own.value) > 1e-6),
       min: min <= max ? min : own.min,
       max: min <= max ? max : own.max,
+      typedMax,
       step: own.step,
       apply: (value) => ranges.forEach((entry) => entry.onChange(value)),
       // Each part's share stops where a value typed into its own field would (Antigravity, round 31: 100000% had no ceiling).
-      applyPercent: (percent) => ranges.forEach((entry) => entry.onChange(Math.min(typedSizeCeiling(own.id, entry.max), Math.max(entry.min, entry.value * (percent / 100))))),
+      applyPercent: (percent) => ranges.forEach((entry) => entry.onChange(Math.min(entry.typedMax ?? typedSizeCeiling(own.id, entry.max), Math.max(entry.min, entry.value * (percent / 100))))),
     });
   }
   return fields;

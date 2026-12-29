@@ -16,7 +16,7 @@ Mai mult: [Unde se află proiectele tale](chapter:files-and-saving#where-your-de
 
 ### Proiectele mele au dispărut. Ce s-a întâmplat?
 
-Proiectele se află într-un singur browser, pe un singur calculator. Ele dispar când datele browserului pentru pagină au fost șterse și nu apar în alt browser sau pe alt calculator. Chrome face asta de fiecare dată când se închid toate ferestrele, inclusiv în aplicația instalată, dacă este setat să șteargă datele site-urilor la închidere; dezactivează asta în `chrome://settings/content/siteData`. Atunci și tema și celelalte setări revin la valorile implicite. Safari pe Mac, iPhone și iPad șterge datele unei pagini după șapte zile fără vreo vizită, dacă layerling nu este instalat ca aplicație. Dacă ai o copie de siguranță, {{ui:dashboard.restoreBackup}} din pagina de start readuce proiectele, cu dosarele și imaginile lor. Dacă fișa unui design este încă acolo, dar conținutul a dispărut, layerling nu îl deschide gol, ca să nu se salveze nimic peste el; adu-l înapoi cu {{ui:dashboard.restoreBackup}} sau {{ui:backups.title}}. Dacă unele proiecte și-au pierdut conținutul, {{ui:dashboard.backupAll}} le numește înainte de copiere, iar dosarul de copii rămâne cum este, ca o copie mai veche care încă le conține să nu fie suprascrisă.
+Proiectele se află într-un singur browser, pe un singur calculator. Ele dispar când datele browserului pentru pagină au fost șterse și nu apar în alt browser sau pe alt calculator. Chrome face asta de fiecare dată când se închid toate ferestrele, inclusiv în aplicația instalată, dacă este setat să șteargă datele site-urilor la închidere; dezactivează asta în `chrome://settings/content/siteData`. Atunci și tema și celelalte setări revin la valorile implicite. Safari pe Mac, iPhone și iPad șterge datele unei pagini după șapte zile fără vreo vizită, dacă layerling nu este instalat ca aplicație. Dacă ai o copie de siguranță, {{ui:dashboard.restoreBackup}} din pagina de start readuce proiectele, cu dosarele și imaginile lor. Dacă fișa unui proiect este încă acolo, dar conținutul a dispărut, layerling nu îl deschide gol, ca să nu se salveze nimic peste el; adu-l înapoi cu {{ui:dashboard.restoreBackup}} sau {{ui:backups.title}}. Dacă unele proiecte și-au pierdut conținutul, {{ui:dashboard.backupAll}} le numește înainte de copiere, iar dosarul de copii rămâne cum este, ca o copie mai veche care încă le conține să nu fie suprascrisă.
 
 Mai mult: [Proiectele tale, copia ta de siguranță](chapter:files-and-saving#your-designs-your-backup)
 
@@ -64,7 +64,7 @@ Mai mult: [Fereastra de setări](chapter:view-and-workplane#fereastra-de-setari)
 
 ### Cum refolosesc piese în alte proiecte?
 
-O piesă pe care o vrei în multe proiecte se păstrează la {{ui:myShapes.title}}: selecteaz-o, deschide biblioteca de forme și apasă {{ui:myShapes.saveSelection}}. Apoi o pui în orice proiect cu un clic sau prin tragere. Dacă piesele selectate trebuie mai degrabă să devină un proiect separat, de la care pornești ceva nou, folosește {{ui:newFromSelection.command}}; proiectul deschis rămâne cum este.
+O piesă pe care o vrei în multe proiecte se păstrează la {{ui:myShapes.title}}: selecteaz-o, deschide biblioteca de forme și apasă {{ui:myShapes.saveSelection}}. Apoi o pui în orice proiect cu un clic sau prin tragere. Dacă piesele selectate trebuie mai degrabă să devină un proiect separat, de la care pornești ceva nou, folosește {{ui:newFromSelection.command}} (sau [[Shift]]/[[Ctrl]]+clic pe butonul plus); poți lăsa proiectul deschis neschimbat, poți elimina piesele copiate din el sau poți deschide imediat proiectul nou.
 
 Mai mult: [Forme proprii](chapter:shapes#forme-proprii), [Proiect nou din selecție](chapter:shapes#proiect-nou-din-selectie)
 
@@ -76,9 +76,9 @@ Mai mult: [Privire înapoi: vederea istoricului](chapter:select-and-arrange#look
 
 ### Pot salva STL și 3MF direct în dosarul proiectului meu? Și cum primesc din nou o descărcare?
 
-În Chrome și Edge, prima exportare a unui proiect întreabă unde să salveze, iar exporturile următoare scriu în același fișier fără să mai întrebe. Firefox și Safari descarcă întotdeauna. Dacă vrei o descărcare de fiecare dată, activează {{ui:workspace.stlAsDownload}} în setări.
+În Chrome și Edge, prima exportare a unui proiect întreabă unde să salveze, iar exporturile următoare scriu în același fișier fără să mai întrebe. Proiectul în sine (LYL) funcționează la fel, iar [[Ctrl]]+[[S]] salvează din nou în fișierul lui. Firefox și Safari descarcă întotdeauna; în setările browserului poți însă să îl faci să întrebe unde să salveze fiecare fișier. Dacă vrei o descărcare de fiecare dată, activează în setări {{ui:workspace.stlAsDownload}} pentru STL și 3MF, iar {{ui:workspace.lylAsDownload}} pentru proiect.
 
-Mai mult: [Exportul](chapter:files-and-saving#exporting)
+Mai mult: [Exportul](chapter:files-and-saving#exporting) și [Copii de siguranță și transmitere](chapter:files-and-saving#backing-up-and-passing-on)
 
 ### Dialogul de salvare s-a închis și nu există niciun fișier. De ce?
 
@@ -90,7 +90,7 @@ Mai mult: [Copii de siguranță și transmitere](chapter:files-and-saving#backin
 
 ### Există o aplicație de descărcat?
 
-layerling se instalează din browser: apoi are o pictogramă și o fereastră proprie și pornește fără rețea. Nu există niciun program de instalare de descărcat și nici nu va exista unul pentru Windows, macOS, iOS, iPadOS, Linux sau alt sistem: versiunea din browser rulează deja aproape pe orice platformă, pentru fiecare sistem ar trebui construită din nou câte o versiune la fiecare actualizare, asta costă bani, iar aplicațiile pentru dispozitivele Apple se pot construi doar pe echipamente Apple. Asemenea versiuni nu ar aduce niciun avantaj la performanță, la securitate sau în alt fel, mai degrabă contrariul: ar aduce o povară în plus, pentru că fiecare ar trebui să includă propriul server web. Originalul se află doar la layerling.com. **Nu descărca și nu rula un program de instalare „layerling”, pentru niciun sistem, de pe alt site:** nu provine de la layerling și poate conține malware. Ca să fii în siguranță, ia layerling întotdeauna numai de la layerling.com. Pentru a-ți rula propria copie există o pornire rapidă pentru Windows și o imagine Docker.
+layerling se instalează din browser: apoi are o pictogramă și o fereastră proprie și pornește fără rețea. Nu există niciun program de instalare de descărcat și nici nu va exista unul pentru Windows, macOS, iOS, iPadOS, Linux sau alt sistem: versiunea din browser rulează deja aproape pe orice platformă, pentru fiecare sistem ar trebui construită din nou câte o versiune la fiecare actualizare, asta costă bani, iar aplicațiile pentru dispozitivele Apple se pot construi doar pe echipamente Apple. Asemenea versiuni nu ar aduce niciun avantaj la performanță, la securitate sau în alt fel, mai degrabă contrariul: ar aduce o povară în plus, pentru că fiecare ar trebui să includă propriul server web. Originalul se află doar la layerling.com. **Nu descărca și nu rula un program de instalare „layerling”, pentru niciun sistem, de pe alt site:** nu provine de la layerling și poate conține malware. Ca să fii în siguranță, ia layerling întotdeauna numai de la layerling.com. Pentru a-ți rula propria copie există o pornire rapidă pentru Windows, una pentru Mac și o imagine Docker.
 
 Mai mult: [Instalarea ca aplicație](chapter:offline-and-install#installing-as-an-app) și [Rularea pe cont propriu](chapter:offline-and-install#running-it-yourself)
 
@@ -120,7 +120,13 @@ Mai mult: [Bara de vizualizare](chapter:view-and-workplane#the-view-bar)
 
 ### Mouse-ul meu 3D nu este recunoscut sau se mișcă în sens greșit. Ce pot face?
 
-În Chrome sau Edge, deschide setările și, la {{ui:workspace.controls}}, fă clic pe {{ui:workspace.spaceMouseConnect}}, apoi alege dispozitivul; asta este necesar o singură dată. Browserul găsește unele mouse-uri 3D și ca dispozitiv de joc: layerling preia atunci un astfel de mouse îndată ce miști capacul, fără acel clic. O direcție care se simte inversată o bifezi sub buton; cele două sensuri își păstrează separat direcțiile bifate. Butoanele suplimentare ale mouse-ului nu sunt folosite.
+În Chrome sau Edge, deschide setările și, la {{ui:workspace.controls}}, fă clic pe {{ui:workspace.spaceMouseConnect}}, apoi alege dispozitivul; asta este necesar o singură dată. Browserul găsește unele mouse-uri 3D și ca dispozitiv de joc: layerling preia atunci un astfel de mouse îndată ce miști capacul, fără acel clic. O direcție care se simte inversată o bifezi sub buton; cele două sensuri își păstrează separat direcțiile bifate. Butoanele suplimentare ale mouse-ului nu sunt folosite. În Firefox și Safari sau cu 3DxWare, driverul 3Dconnexion, bifează în schimb {{ui:workspace.spaceMouse3dx}}: atunci 3DxWare mișcă vederea în orice browser, iar butoanele mouse-ului pot rula comenzi layerling, setate în setările 3DxWare.
+
+Mai mult: [Deplasarea prin scenă](chapter:view-and-workplane#moving-around)
+
+### Când mut vederea, proiectul se închide și apare pagina de start. De ce?
+
+Un mouse cu rotiță care se înclină poate trimite „Înapoi” browserului când apeși rotița puțin într-o parte. Cât timp ții apăsat butonul din mijloc, layerling ignoră Înapoi. Dacă o înclinare sau un buton lateral te scoate totuși, deschide setările și dezactivează {{ui:workspace.browserBackLeaves}} la {{ui:workspace.controls}}.
 
 Mai mult: [Deplasarea prin scenă](chapter:view-and-workplane#moving-around)
 
@@ -130,11 +136,29 @@ Sus rotește întotdeauna vederea astfel încât partea din față a platformei 
 
 Mai mult: [Aspect: vederea](chapter:view-and-workplane#appearance-the-view)
 
+### Un clic pe o față a cubului de vizualizare blochează vederea. Cum o rotesc liber?
+
+Cu {{ui:workspace.viewCubeLocksSideView}} pornit (implicit este oprit), un clic pe o față a cubului de vizualizare sau tastele [[1]]–[[6]] mențin vederea plană pe acea latură până o eliberezi cu [[Esc]], lacătul de pe cub sau aceeași față din nou. Dacă preferi să rotești vederea liber imediat, deschide setările și la {{ui:workspace.appearance}} dezactivează {{ui:workspace.viewCubeLocksSideView}}. Se aplică tuturor proiectelor din acest browser.
+
+Mai mult: [Aspect: vederea](chapter:view-and-workplane#appearance-the-view)
+
+### De ce pâlpâie două fețe la același nivel sau cum văd că două fețe sunt la același nivel?
+
+Deschide setările și caută {{ui:workspace.flushFaces}} sub {{ui:workspace.appearance}}. Implicit este setată pe {{ui:workspace.flushFacesHatch}}, ceea ce împiedică pâlpâirea fețelor la același nivel și evidențiază printr-o hașurare diagonală calmă fețele plane suprapuse ale corpurilor selectate față de toate celelalte corpuri vizibile (plasele foarte fine de peste 20.000 de triunghiuri sunt omise). Alege {{ui:workspace.flushFacesCalm}} dacă preferi o vedere calmă fără niciun marcaj, sau {{ui:workspace.flushFacesFlicker}} pentru a readuce pâlpâirea de dinainte (care diferă în funcție de placa video și browser).
+
+Mai mult: [Aspect: săgeți de axe și linii de muchie](chapter:view-and-workplane#appearance-axis-arrows-and-edge-lines)
+
 ### Cotele sau mânerele acoperă piesa mea mică. Cum le ascund?
 
 [[Q]] ascunde dimensiunile, iar [[Shift+Q]] mânerele din jurul selecției; aceeași tastă le aduce înapoi. Săgețile și tragerea funcționează în continuare, iar ținând [[V]] apăsat se vede totul o clipă. Pentru a ascunde mai mult, de exemplu grila sau liniile de ghidare, folosește {{ui:detail.title}} din bara de vizualizare.
 
 Mai mult: [Nivelul de detaliu](chapter:view-and-workplane#nivelul-de-detaliu)
+
+### Pot muta panourile de instrumente sau meniurile pe un al doilea monitor?
+
+Nu. Deoarece layerling rulează în browser și nu ca aplicație desktop nativă, browserele nu permit tragerea panourilor în afara ferestrei browserului pe un alt ecran și restricționează ferestrele pop-up și ferestrele separate, deoarece acestea sunt adesea folosite abuziv — iar fiecare browser le gestionează diferit. Mutarea meniurilor interactive în ferestre separate ar bloca și tragerea formelor pe planul de lucru, ar lua focalizarea tastaturii de la scurtături și ar introduce erori specifice fiecărui browser. Pentru două monitoare, folosește {{ui:camera.secondView}} din bara de vizualizare pentru a deschide o a doua vizualizare 3D a proiectului în propria fereastră; în fereastra principală, panourile de instrumente pot fi mutate liber sau restrânse pentru a lăsa loc planului de lucru.
+
+Mai mult: [O a doua vizualizare în propria fereastră](chapter:view-and-workplane#o-a-doua-vizualizare-in-propria-fereastra)
 
 ## IA
 
@@ -202,13 +226,13 @@ Mai mult: [Proiectele tale, copia ta de siguranță](chapter:files-and-saving#yo
 
 ### Proiectul nu se salvează, deși spațiul de stocare este aproape gol. Ce fac?
 
-Atunci spațiul de stocare al browserului pentru layerling.com este deteriorat: refuză orice scriere, deși există loc, și nici ștergerea proiectelor, nici o actualizare nu ajută. Păstrează mai întâi proiectele: pe acesta cu exportul ca .lyl, pe celelalte cu {{ui:dashboard.backupAll}} din pagina de start. Apoi șterge datele site-ului layerling.com din setările browserului (în Chrome la `chrome://settings/content/all`; asta acoperă și aplicația instalată), deschide din nou layerling și readu totul cu {{ui:dashboard.restoreBackup}}. Dacă mesajul revine, verifică cât spațiu liber a rămas pe disc. Mesajul roșu poate fi restrâns într-o bandă mică cu săgeata din dreapta sus și mutat de bara sa de titlu.
+Adesea browserul este setat să șteargă datele site-urilor la închidere: atunci îi oferă lui layerling.com doar aproximativ 300 MB, deși raportează mult mai mult spațiu liber, refuză să salveze odată ce se umple și poate șterge și proiectele când se închid toate ferestrele. Păstrează mai întâi proiectele: pe acesta cu exportul ca .lyl, pe celelalte cu {{ui:dashboard.backupAll}} din pagina de start. Apoi permite site-urilor să salveze date pe dispozitiv (în Chrome la `chrome://settings/content/siteData`; asta acoperă și aplicația instalată). Doar dacă nu aceasta era cauza, șterge datele site-ului layerling.com din setările browserului (în Chrome la `chrome://settings/content/all`), deschide din nou layerling și readu totul cu {{ui:dashboard.restoreBackup}}. Dacă mesajul revine, verifică cât spațiu liber a rămas pe disc. Mesajul roșu poate fi restrâns într-o bandă mică cu săgeata din dreapta sus și mutat de bara sa de titlu.
 
 Mai mult: [Proiectele tale, copia ta de siguranță](chapter:files-and-saving#your-designs-your-backup)
 
 ### Cât de mare poate fi un proiect?
 
-Nu există un singur număr; depinde de locul unde este păstrat proiectul. În browser, limita o stabilește browserul, nu layerling: Chrome și Edge lasă un site să folosească până la 60 % din disc, de obicei mulți gigaocteți pentru toate proiectele tale la un loc. Un proiect, ca .lyl sau salvat dintr-o bucată, poate avea până la 512 MB împachetat și 1 GB despachetat, iar o singură plasă importată până la circa 3,3 milioane de triunghiuri. Cu stocare pe server, pe propriul tău server, 512 MB per proiect. Ceea ce face un proiect mare este mai ales istoricul lui, deoarece fiecare pas își păstrează plasele.
+Nu există un singur număr; depinde de locul unde este păstrat proiectul. În browser, limita o stabilește browserul, nu layerling: Chrome și Edge lasă un site să folosească până la 60 % din disc, de obicei mulți gigaocteți pentru toate proiectele tale la un loc. Un proiect, ca .lyl sau salvat dintr-o bucată, poate avea până la 512 MB împachetat și 1 GB despachetat, iar o singură plasă importată până la circa 3,3 milioane de triunghiuri. Cu stocare pe server, pe propriul tău server, 512 MB per proiect. Ceea ce face un proiect mare este mai ales istoricul lui, deoarece fiecare pas își păstrează plasele. Bara mică de jos, din mijlocul ferestrei, arată cât de aproape este proiectul de această limită: se umple de la verde prin galben și portocaliu până la roșu, când arăți spre ea afișează mărimea istoricului și cât de plin este spațiul browserului, iar un clic deschide pașii istoricului cu mărimea lor.
 
 Mai mult: [Copii de siguranță și transmitere](chapter:files-and-saving#backing-up-and-passing-on)
 
@@ -242,6 +266,12 @@ Așteaptă mai întâi. Tăierile, grupurile și lucrul cu muchiile se calculeaz
 
 Mai mult: [Când layerling pare lent](chapter:view-and-workplane#when-layerling-feels-slow)
 
+### layerling spune că o parte din el nu a putut fi încărcată. Ce fac?
+
+Un fișier al programului nu a ajuns sau copia lui de pe calculatorul tău este deteriorată. Proiectele tale stocate nu sunt afectate. Cu o conexiune la internet, întoarce-te la pagina de start și deschide din nou proiectul: layerling aduce atunci singur fișierul deteriorat de pe server. Dacă mesajul rămâne, închide complet layerling și pornește-l din nou după câteva minute. Nu șterge datele browserului pentru asta: s-ar șterge și proiectele tale.
+
+Mai mult: [Actualizări](chapter:offline-and-install#updates)
+
 ### Vederea 3D rămâne goală sau un mesaj spune că nu a putut porni. Ce fac?
 
 Browserul nu a putut porni WebGL, care desenează vederea 3D. Cauza se află în browser sau în driverul plăcii video, nu în proiectul tău, iar proiectele tale stocate nu sunt șterse. Închide alte file cu conținut 3D și repornește browserul, activează accelerarea hardware, permite WebGL dacă o setare de confidențialitate sau o extensie îl blochează și actualizează browserul și driverul plăcii video. Alt browser este un test rapid.
@@ -256,6 +286,14 @@ Mai mult: [Când layerling pare lent](chapter:view-and-workplane#when-layerling-
 
 Mai mult: [Simplificarea unei plase importate](chapter:files-and-saving#simplifying-an-imported-mesh) și [Transformarea unei plase importate în corp exact](chapter:files-and-saving#making-an-imported-mesh-exact)
 
+### Plasa mea are prea multe triunghiuri pentru a fi tăiată. Este o limită fixă?
+
+Nu. Cele 250.000 de triunghiuri sunt doar valoarea implicită pentru tăierea plaselor importate, ca să nu se blocheze calculatoarele mai lente. Salvează proiectul, apoi apasă în mesaj butonul care mărește limita; după o grupare, grupează imediat din nou. Poți seta și singur {{ui:workspace.booleanTriangleLimit}}, în setări, la {{ui:workspace.appearance}}, până la 5 milioane. Pe un calculator rapid, o gaură într-o plasă de 600.000 de triunghiuri durează câteva secunde; la 2 milioane pot fi 20 de secunde sau mai mult și mai mulți GB de memorie. Dacă este prea mult pentru calculatorul tău, redu mai întâi plasa cu {{ui:editor.tool.simplify}}.
+
+De multe ori nu trebuie să grupezi deloc: o gaură lăsată negrupată este scoasă la export din fiecare corp separat. Este mai rapid, iar un model în mai multe culori, cum ar fi o litofanie, își păstrează straturile de culoare, pe care gruparea le-ar uni într-un singur corp. Dacă exportul durează tot mult și corpurile doar se ating, bifează {{ui:export.keepOverlaps}} în fereastra de export.
+
+Mai mult: [Simplificarea unei plase importate](chapter:files-and-saving#simplifying-an-imported-mesh)
+
 ### De ce eșuează o tăiere sau de ce plasa mea „nu este etanșă”?
 
 Un corp poate fi tăiat doar dacă suprafața lui este închisă. Dacă o plasă importată are goluri, layerling numește piesa și numărul de muchii deschise și o lasă deoparte. Găurile mici le închide singur; cele mai mari trebuie reparate în programul din care provine modelul sau într-un instrument de reparare a plaselor. Verificarea la printare arată care corp este deschis.
@@ -264,7 +302,7 @@ Mai mult: [Verificarea printării](chapter:printing#checking-the-print)
 
 ### Cum import corect un SVG?
 
-Un SVG intră ca un corp de schiță, înalt de 4 mm, iar punctele lui pot fi modificate în modul schiță. Scrie lățimea în milimetri în fereastra de import înainte de a importa; fără un număr, își păstrează propria dimensiune. Conturile care se intersectează cu ele însele nu pot deveni un corp solid, sunt lăsate deoparte și numărate: unește piesele care se suprapun și închide conturile în programul de desen, apoi importă din nou. Conturile care nu se construiesc într-un corp exact aduc SVG-ul ca plasă, iar editorul spune asta: o plasă nu are setări de umplere și nici {{ui:nameTag.makeLayers}}. Transformă mai întâi textul în trasee în programul de desen: literele rămase text nu sunt citite.
+Un SVG intră ca un corp de schiță, înalt de 4 mm, iar punctele lui pot fi modificate în modul schiță. Scrie lățimea în milimetri în fereastra de import înainte de a importa; fără un număr, își păstrează propria dimensiune. Un contur care se intersectează cu el însuși intră cu un gol acolo unde se acoperă pe sine, ca mijlocul unei stele în cinci colțuri desenate dintr-o singură linie; o formă din care nu se poate construi un corp solid este lăsată deoparte și numărată. Atunci unește piesele și închide contururile în programul de desen, apoi importă din nou. Contururile care nu se construiesc într-un corp exact aduc SVG-ul ca plasă, iar editorul spune asta: o plasă nu are setări de umplere și nici {{ui:nameTag.makeLayers}}. Transformă mai întâi textul în trasee în programul de desen: literele rămase text nu sunt citite.
 
 Mai mult: [Importul](chapter:files-and-saving#importing)
 
@@ -276,15 +314,21 @@ Mai mult: [Umplere și siluetă](chapter:sketches#fill-and-silhouette)
 
 ### Cum fac plin un model importat gol pe dinăuntru?
 
-Un model exportat cu perete și interior gol are două suprafețe: învelișul exterior și cel interior. Selectează-l și fă clic pe {{ui:inspector.separateParts}} (se găsește și în meniul de la clic dreapta): învelișul interior devine un corp separat. Selectează-l și șterge-l, iar învelișul exterior rămâne ca un corp plin. Nu este nevoie de nicio tăietură.
+Un model exportat cu perete și interior gol are două suprafețe: învelișul exterior și cel interior. Ele formează un întreg, așa că {{ui:inspector.separateParts}} nu le desparte. Pune în model o formă simplă, de exemplu o cutie sau o sferă, astfel încât să acopere tot golul din interior fără să iasă din perete, selectează-le pe amândouă și fă clic pe {{ui:editor.tool.group}}: modelul este atunci plin.
 
-Mai mult: [Separarea pieselor](chapter:solids-and-holes#separarea-pieselor)
+Mai mult: [Gruparea](chapter:solids-and-holes#gruparea)
+
+### Pot să netezesc o plasă sau să mut puncte separate?
+
+Nu. layerling este făcut pentru corpuri exacte, așa că nu are un instrument pentru netezirea sau sculptarea unei suprafețe ori pentru tragerea unor puncte separate. Netezește o scanare sau o figurină în MeshLab sau Blender înainte de import. Un loc de pe o piesă se poate totuși repara aici: {{ui:editor.tool.deleteFace}} scoate o umflătură sau o rotunjire de pe un corp cu fețe exacte, {{ui:faceTool.title}} împinge o față plană în afară sau înăuntru, iar {{ui:editor.tool.hull}} peste două cutii mici, câte una de fiecare parte a unei trepte, umple treapta. Ce iese în afară tai cu o formă setată ca {{ui:inspector.hole}}.
+
+Mai mult: [Ștergerea fețelor](chapter:edges-and-hollowing#deleting-faces) și [Împingerea unei fețe în afară sau înăuntru](chapter:select-and-arrange#pushing-a-face-out-or-in)
 
 ## Rotunjiri și teșituri
 
 ### Cum rotunjesc colțurile unei cutii sau ale unei plăci?
 
-Pentru o piesă nouă, ia {{ui:shape.roundedBox}} din {{ui:library.section.basic}} în loc de {{ui:shape.box}}. {{ui:prop.cornerFillet}} din proprietățile ei, sau punctul de pe model, stabilește raza celor patru colțuri verticale, iar ele rămân rotunde când schimbi dimensiunea. {{ui:prop.topBottomFillet}} rotunjește și muchiile de sus și de jos; las-o pe 0 pentru o placă plată. Pe un corp care există deja, selectează-l, fă clic pe {{ui:editor.tool.fillet}}, apoi pe {{ui:edge.verticalEdges}}, stabilește dimensiunea și fă clic pe {{ui:edge.apply}}.
+Pentru o piesă nouă, ia {{ui:shape.roundedBox}} din {{ui:library.section.basic}}, sau o {{ui:shape.box}}, care devine una de îndată ce o rotunjești. {{ui:prop.cornerFillet}} din proprietăți, sau punctul de pe model, stabilește raza celor patru colțuri verticale, iar ele rămân rotunde când schimbi dimensiunea. {{ui:prop.topBottomFillet}} rotunjește și muchiile de sus și de jos; las-o pe 0 pentru o placă plată. Pe un corp care există deja, selectează-l, fă clic pe {{ui:editor.tool.fillet}}, apoi pe {{ui:edge.verticalEdges}}, stabilește dimensiunea și fă clic pe {{ui:edge.apply}}.
 
 Mai mult: [Teșirea și rotunjirea muchiilor](chapter:edges-and-hollowing#chamfering-and-filleting-edges)
 
@@ -298,7 +342,7 @@ Mai mult: [Teșirea și rotunjirea muchiilor](chapter:edges-and-hollowing#chamfe
 
 ### De ce au dispărut rotunjirile mele după ce am schimbat schița?
 
-După {{ui:inspector.editSketch}}, corpul este construit din nou și are muchii noi. layerling pune din nou rotunjirile și teșiturile pe muchiile care se află unde se aflau cele vechi, atâta timp cât corpul are tot atâtea muchii ca înainte. Cu un colț în plus sau în minus, ele sunt lăsate deoparte, iar mesajul spune câte. Anularea aduce totul înapoi.
+Dacă modifici schița cu {{ui:inspector.editSketch}}, corpul este construit din nou și are muchii noi. layerling pune din nou rotunjirile și teșiturile pe muchiile care se află unde se aflau cele vechi, atâta timp cât corpul are tot atâtea muchii ca înainte. Cu un colț în plus sau în minus, ele sunt lăsate deoparte, iar mesajul spune câte. Anularea aduce totul înapoi.
 
 Mai mult: [Transformarea ei în corp](chapter:sketches#making-a-body-from-it)
 
@@ -356,7 +400,7 @@ Mai mult: [Editarea unui grup](chapter:solids-and-holes#editing-a-group)
 
 ### Pot lega copiile astfel încât schimbarea uneia să le schimbe pe toate?
 
-Nu, și e intenționat. layerling funcționează ca Tinkercad: ce vezi e ce ai, iar schimbarea unei piese nu schimbă niciodată pe ascuns alta. layerling nu este un program CAD parametric și nu vrea să devină unul. Legăturile dintre piese ar ridica întrebări în aproape fiecare unealtă (găuri în grupuri, oglindire, rotunjirea unei singure copii, export), ar face layerling mai greu de folosit, mai ales pentru începători, și ar cere foarte multă muncă pentru a fi construite și întreținute. Ca să schimbi multe copii deodată, selectează-le pe toate: o dimensiune scrisă în setările lor se aplică fiecăreia, iar fiecare rămâne unde este.
+Nu, și e intenționat. În layerling lucrezi direct cu corpurile: ce vezi e ce ai, iar schimbarea unei piese nu schimbă niciodată pe ascuns alta. layerling nu este un program CAD parametric și nu vrea să devină unul. Legăturile dintre piese ar ridica întrebări în aproape fiecare unealtă (găuri în grupuri, oglindire, rotunjirea unei singure copii, export), ar face layerling mai greu de folosit, mai ales pentru începători, și ar cere foarte multă muncă pentru a fi construite și întreținute. Ca să schimbi multe copii deodată, selectează-le pe toate: o dimensiune scrisă în setările lor se aplică fiecăreia, iar fiecare rămâne unde este.
 
 Mai mult: [Modificarea mai multor piese deodată](chapter:select-and-arrange#modificarea-mai-multor-piese-deodata)
 
@@ -372,6 +416,12 @@ Deschide vederea istoricului, mută cursorul la starea în care piesa mai exista
 
 Mai mult: [Privire înapoi: vederea istoricului](chapter:select-and-arrange#looking-back-the-history-view)
 
+### Cum umplu o gaură de care nu mai am nevoie?
+
+Dacă gaura face încă parte dintr-un grup, desparte grupul cu {{ui:editor.tool.ungroup}}, șterge corpul care face gaura și grupează din nou restul. Dacă aparține corpului însuși, selectează corpul, fă clic pe {{ui:editor.tool.deleteFace}}, ține apăsat [[Shift]] și fă clic în interiorul găurii ca să fie ales întregul ei perete, apoi apasă [[Delete]]: fețele din jur închid golul. La o gaură cu colțuri, fă clic pe fiecare perete, iar la o gaură cu fund, și pe fund. Un fișier STL, OBJ sau 3MF importat are nevoie mai întâi de {{ui:editor.tool.makeExact}}. Dacă layerling spune că golul nu se închide, pune un corp al tău în gaură și grupează cele două.
+
+Mai mult: [Ștergerea fețelor](chapter:edges-and-hollowing#stergerea-fetelor)
+
 ### Cum fac o gaură exact în mijlocul unui triunghi?
 
 {{ui:editor.tool.align}} centrează deja un {{ui:shape.polygon}} cu trei laturi pe centrul său geometric natural — punctul aflat la aceeași distanță de toate trei colțurile, unde îi este locul unui ax sau unui șurub. Centrează gaura cu {{ui:editor.tool.align}} de la stânga la dreapta și din față în spate și va sta exact în mijloc, fără nicio mutare suplimentară. Toate cele trei laturi ale unui {{ui:shape.polygon}} sunt egale când {{ui:prop.length}} este {{ui:prop.width}} înmulțit cu 0,866: la o lățime de 30 mm, lungimea este de 25,98 mm.
@@ -386,7 +436,7 @@ Mai mult: [Linii de construcție](chapter:sketches#construction-lines)
 
 ### Cât de înalt este un corp dintr-o schiță și cum schimb asta?
 
-Nu există un pas separat pentru ridicarea conturului. {{ui:sketch.extrude}} spune doar în ce se transformă conturul, iar {{ui:sketch.finishSketch}} construiește apoi corpul cu înălțimea de 10 mm. Selectează-l și schimbă {{ui:prop.height}} în proprietățile lui, ca la orice altă formă.
+Setează {{ui:sketch.extrudeHeight}} direct în bara din partea de sus a schiței (implicit 10 mm) înainte să faci clic pe {{ui:sketch.finishSketch}}. După aceea poți selecta oricând corpul și să modifici {{ui:prop.height}} în proprietățile lui, ca la orice altă formă.
 
 Mai mult: [Transformarea ei în corp](chapter:sketches#making-a-body-from-it)
 
@@ -404,19 +454,19 @@ Mai mult: [Goluri egale](chapter:select-and-arrange#equal-gaps)
 
 ### Cum fac fundul unui corp scobit mai gros decât pereții lui?
 
-{{ui:editor.tool.hollow}} dă pereților și fundului aceeași grosime. Scobește mai întâi corpul, apoi selectează-l și deschide {{ui:faceTool.title}} din grupul {{ui:editor.section.mirrorPattern}}, fă clic pe interiorul fundului, alege {{ui:faceTool.direction.out}}, lasă {{ui:faceTool.inset}} la 0 și stabilește {{ui:faceTool.depth}} la grosimea suplimentară, de exemplu 2 mm pentru un fund de 4 mm sub pereți de 2 mm. Apoi fă clic pe {{ui:faceTool.apply}}. Dimensiunea exterioară rămâne neschimbată.
+În fereastra {{ui:editor.tool.hollow}} activează {{ui:shell.floorOwn}} și stabilește {{ui:shell.floorThickness}}, de exemplu 4 mm sub pereți de 2 mm. Când corpul este deja gol în interior, selectează-l și deschide {{ui:faceTool.title}} din grupul {{ui:editor.section.mirrorPattern}}, fă clic pe interiorul fundului, alege {{ui:faceTool.direction.out}}, lasă {{ui:faceTool.inset}} la 0 și stabilește {{ui:faceTool.depth}} la grosimea suplimentară, de exemplu 2 mm pentru un fund de 4 mm sub pereți de 2 mm. Apoi fă clic pe {{ui:faceTool.apply}}. Dimensiunea exterioară rămâne neschimbată.
 
 Mai mult: [Împingerea unei fețe în afară sau înăuntru](chapter:select-and-arrange#pushing-a-face-out-or-in)
 
 ### De ce sunt copiile unui model circular atât de departe una de alta?
 
-Un model circular rotește copiile în jurul unui centru, iar distanța piesei față de acest centru este raza. Dacă nu setezi un pivot de rotație, centrul este mijlocul plăcii. O piesă aflată departe de mijloc primește de aceea un cerc mare. Pentru un inel strâns setează {{ui:array.centerX}} și {{ui:array.centerY}} ale modelului la poziția piesei însăși sau fă clic pe o față a piesei cu {{ui:editor.tool.rotationPivot}} înainte de a deschide modelul.
+Un model circular rotește copiile în jurul unui centru, iar distanța piesei față de acest centru este raza. Dacă nu setezi un pivot de rotire, centrul este mijlocul platformei. O piesă aflată departe de mijloc primește de aceea un cerc mare. Pentru un inel strâns setează {{ui:array.centerX}} și {{ui:array.centerY}} ale modelului la un punct de lângă piesă, la o distanță de ea egală cu raza dorită a inelului, sau fă clic pe o față din apropierea acelui punct cu {{ui:editor.tool.rotationPivot}} înainte de a deschide modelul.
 
 Mai mult: [Modele repetate: rând și cerc](chapter:select-and-arrange#modele-repetate-rand-si-cerc)
 
 ### Cum aleg ce jumătate a unei divizări primește știfturile?
 
-La {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} și {{ui:split.connectors.dovetail}}, știfturile, bordura sau pana stau întotdeauna pe jumătatea din spatele săgeții planului de tăiere (jumătatea minus), iar găurile, locașul sau canalul intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă {{ui:split.swapSides}} în fereastra {{ui:split.title}} pentru a întoarce planul cu 180° pe loc — cele două jumătăți își schimbă rolurile fără a muta tăietura. O coadă de rândunică le schimbă singură la o tăietură în care jumătatea cu minus are loc pentru mai multe șanțuri decât jumătatea cu plus, ca la o piesă îngroșată doar pe o parte a tăieturii; așa fiecare tăietură își păstrează limbile.
+La {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} și {{ui:split.connectors.snaps}}, cepurile, buza, pana sau lamelele stau întotdeauna pe jumătatea din spatele săgeții planului de tăiere (jumătatea minus), iar găurile, locașul, canalul sau fanta intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă {{ui:split.swapSides}} în fereastra {{ui:split.title}} pentru a întoarce planul cu 180° pe loc — cele două jumătăți își schimbă rolurile fără a muta tăietura. O coadă de rândunică le schimbă singură la o tăietură în care jumătatea cu minus are loc pentru mai multe șanțuri decât jumătatea cu plus, ca la o piesă îngroșată doar pe o parte a tăieturii; așa fiecare tăietură își păstrează limbile.
 
 Mai mult: [Divizare](chapter:solids-and-holes#divizare)
 
@@ -440,9 +490,39 @@ Mai mult: [Lista de obiecte](chapter:select-and-arrange#the-object-list)
 
 ### Cum introduc o unitate sau un procent într-un câmp de dimensiune?
 
-Orice câmp de lungime acceptă o unitate după număr (`mm`, `cm`, `m`, `in` sau `"`, `ft` sau `'`, `stud`) și o convertește în unitatea câmpului — inclusiv fracții de inch (`1 5/8 in`), mai multe unități (`1 ft 2 in`) și sume (`1 in + 3 mm`). Un procent se aplică valorii curente: `50%` o înjumătățește, `110%` adaugă o zecime și `(40+10)%` funcționează la fel. O sumă cu semnul procent precum `10+10%` rămâne necitită deoarece poate însemna 10,1 sau 11 — tastează `110%` sau `10*1.1`.
+Orice câmp de lungime acceptă o unitate după număr (`mm`, `cm`, `m`, `in` sau `"`, `ft` sau `'`, `stud`) și o convertește în unitatea câmpului — inclusiv fracții de inch (`1 5/8 in`), mai multe unități (`1 ft 2 in`) și sume (`1 in + 3 mm`). La lățime, lungime, înălțime și diametru, un procent se aplică valorii curente: `50%` o înjumătățește, `110%` adaugă o zecime și `(40+10)%` funcționează la fel. O sumă cu semnul procent precum `10+10%` rămâne necitită deoarece poate însemna 10,1 sau 11 — tastează `110%` sau `10*1.1`.
 
 Mai mult: [Forme](chapter:shapes#setarile-formei)
+
+### Cum așez un text sau o piesă pe altă piesă?
+
+Selecteaz-o și apasă [[C]] sau dă clic dreapta pe ea și alege {{ui:contextMenu.carry}}. Ea urmează atunci cursorul mausului și se așază pe fața de sub el, inclusiv pe fundul unei cutii sau pe o față înclinată, ca Cruise din Tinkercad. Un clic o așază, [[Esc]] o lasă unde era. {{ui:editor.tool.layFlat}} face altceva: rotește o piesă astfel încât fața pe care dai clic să stea pe planul de lucru.
+
+Mai mult: [Așezarea pe o față](chapter:select-and-arrange#asezarea-pe-o-fata)
+
+### Cum înglobez un text la nivel într-o altă piesă?
+
+Așază textul astfel încât să pătrundă în piesă cât de adânc vrei să fie înglobat, cu fața de sus la nivelul suprafeței. Selectează textul și piesa, apasă {{ui:editor.tool.cutOut}}, lasă {{ui:cutOut.clearance}} la 0 și apasă {{ui:cutOut.apply}}: piesa primește un buzunar în forma literelor, iar textul rămâne în el la nivel cu suprafața, ca un corp separat pe care îl poți colora altfel sau tipări cu alt filament. Un logo sau orice alt solid funcționează la fel.
+
+Mai mult: [Tăierea unui corp din altul](chapter:solids-and-holes#cutting-one-body-out-of-another)
+
+### Cum îngrop un logo într-o piesă până la o anumită adâncime?
+
+Așază logo-ul, de exemplu o schiță sau un SVG importat, în fața feței în care trebuie să intre, deasupra unui capac de pildă; cele două nu trebuie să se atingă. Selectează mai întâi logo-ul, apoi piesa și fă clic pe {{ui:editor.tool.punch}}. Alege {{ui:punch.depthLimit}}, setează {{ui:punch.depth}}, de exemplu 1 mm, și fă clic pe {{ui:punch.apply}}: piesa primește un locaș cu fund plat în forma logo-ului. Logo-ul rămâne unde este; șterge-l sau ascunde-l dacă nu mai ai nevoie de el. Dacă în locaș trebuie să intre o piesă de altă culoare, setează un {{ui:punch.clearance}} ca să încapă.
+
+Mai mult: [Ștanțarea unui contur printr-un corp](chapter:solids-and-holes#stantarea-unui-contur-printr-un-corp)
+
+### Cum construiesc coca unei nave sau fuzelajul unui avion din secțiunile sale transversale?
+
+Desenează fiecare secțiune transversală (coastă) ca schiță separată sau import-o ca SVG, fiecare cu un singur contur. Așază-le una peste alta culcate, fiecare la înălțimea unde stă de-a lungul cocii, selectează-le pe toate, până la douăsprezece, și fă clic pe {{ui:editor.tool.loftSketches}}. {{ui:inspector.loftSmooth}} din setări duce pereții într-o singură curbă prin toate. Rotește apoi corpul terminat ca să culci coca. Dacă vrei să modifici o secțiune mai târziu, deschide corpul cu {{ui:group.edit}}.
+
+Mai mult: [{{ui:editor.tool.loftSketches}}](chapter:solids-and-holes#intersectia)
+
+### Pot tipări biblioteca de forme?
+
+Da. Secțiunea [Toate formele dintr-o privire](chapter:shapes#toate-formele-dintr-o-privire) enumeră toate formele din bibliotecă, pe secțiuni, cu imaginea și numele lor. Butonul de deasupra tipărește fișa separat sau o salvează ca PDF, cu o linie sub fiecare formă pentru propriile notițe.
+
+Mai mult: [Toate formele dintr-o privire](chapter:shapes#toate-formele-dintr-o-privire)
 
 ## Printare și export
 
@@ -460,7 +540,7 @@ Mai mult: [Exportul](chapter:files-and-saving#exporting)
 
 ### 3MF-ul meu se deschide în slicer pe o singură placă. Cum obțin câte o placă pentru fiecare piesă?
 
-3MF-ul din layerling nu conține plăci proprii: Bambu Studio și OrcaSlicer citesc plăcile dintr-un 3MF doar împreună cu setările proiectului, iar acelea ți-ar înlocui propriile profiluri de imprimantă, filament și proces, de aceea exportul le omite. După ce deschizi fișierul, apasă **Arrange** (A) în slicer: piesele care ocupă aproape tot patul merg câte una pe placă. Sau alege la export, sub {{ui:export.plates}}, {{ui:export.platesEach}}: primești un ZIP cu un 3MF pe placă.
+3MF-ul din layerling nu conține plăci proprii: Bambu Studio și OrcaSlicer citesc plăcile dintr-un 3MF doar împreună cu setările proiectului, iar acelea ți-ar înlocui propriile profiluri de imprimantă, filament și proces, de aceea exportul le omite. După ce deschizi fișierul, apasă **Arrange** (A) în slicer: piesele care ocupă aproape tot patul merg câte una pe placă. Sau alege la export, sub {{ui:export.plates}}, {{ui:export.platesEach}}: primești un ZIP cu un 3MF pe platformă, sau cu {{ui:export.saveToShared}} fișierele individuale în dosarul de pe server.
 
 Mai mult: [Exportul](chapter:files-and-saving#exporting)
 
@@ -474,11 +554,41 @@ Dacă slicerul tău, de exemplu Creality Print, nu preia culorile corpurilor sep
 
 Mai mult: [Pictarea în mai multe culori](chapter:shapes#painting-in-several-colours)
 
+### Cum imprim două materiale, de exemplu TPU și PETG, ca să țină împreună?
+
+Activează în slicer **beam interlocking** (îmbinare cu grinzi): acolo unde se ating cele două filamente, imprimă grinzi din fiecare în celălalt și le schimbă direcția la fiecare câteva straturi. Îl au OrcaSlicer, Bambu Studio și PrusaSlicer 2.9; implicit este dezactivat. Din layerling are nevoie de două corpuri care se ating fără spațiu: taie piesa cu {{ui:editor.tool.split}}, cu {{ui:split.connectors}} pe {{ui:split.connectors.none}}, dă fiecărei jumătăți o culoare proprie și exportă 3MF. În slicer, păstrează-le pe amândouă ca părți ale unui singur obiect. Dacă vrei să le țină și modelul însuși, alege în schimb {{ui:split.connectors.dovetail}}, pune {{ui:split.connectorClearance}} pe 0 și dezactivează {{ui:split.dovetailChamfers}}. Imprimă mai întâi o mică piesă de probă, fiindcă nu toate perechile de materiale țin la fel de bine.
+
+Mai mult: [Divizare](chapter:solids-and-holes#divizare)
+
 ### Piesele mele nu se potrivesc una în alta. Cât joc au nevoie?
 
 De obicei 0,2 până la 0,4 mm, în funcție de imprimantă. Testul de potrivire îl măsoară: printează placa mică cu șapte găuri, găsește cea mai strâmtă gaură în care știftul încă se rotește și introdu această valoare ca joc al imprimantei tale. Capacele, cozile de rândunică și filetele noi pornesc apoi de la ea.
 
 Mai mult: [Jocul imprimantei tale: testul de potrivire](chapter:printing#your-printer-s-play-the-fit-test)
+
+### Cărămizile mele de construcție se prind prea strâns sau prea slab. Cum găsesc ajustajul potrivit?
+
+Selectează o cărămidă și dă clic pe {{ui:workspace.fitTestMake}} în setările ei. Pe placă apar douăsprezece cărămizi mici, fiecare cu alt ajustaj și cu numărul lui pe față. Tipărește-le și încearcă-le pe cărămizi pe care le ai. Introdu numărul celei care ține cel mai bine la {{ui:brick.play}} al unei cărămizi și dă clic pe {{ui:brick.playForAll}}: toate cărămizile din proiect primesc acest ajustaj, iar cele noi încep cu el. Cărămizile blocate și cele din grupuri îl păstrează pe al lor. Dacă dedesubt ține mai bine alt număr, activează {{ui:brick.playUnderOwn}} și introdu-l la {{ui:brick.playTubes}} / {{ui:brick.playPins}}. Dacă cărămizile se desprind acolo unde doar marginea lor stă pe nopi, mărește {{ui:brick.wall}}.
+
+Mai mult: [Cărămizi de construcție](chapter:shapes#caramizi-de-constructie)
+
+### Șurubul se potrivește în piulița printată, dar nu în gaura filetată. De ce?
+
+O {{ui:thread.bore}} este tăiată la fel ca o {{ui:thread.nut}}, dar are setări proprii și nu le preia pe cele ale piuliței. Cel mai simplu: duplică piulița care se potrivește, pune {{ui:inspector.threadRole}} pe {{ui:thread.bore}}, ceea ce păstrează {{ui:prop.clearance}} și jocul axial, apoi setează lungimea. După aceea {{ui:editor.tool.ungroup}} la piesă, înlocuiește filetul vechi cu acesta și {{ui:editor.tool.group}} din nou. Un filet printr-o piesă groasă este mai lung decât într-o piuliță și se rotește mai greu; dacă tot se blochează, adaugă 0,1 mm la {{ui:prop.clearance}}.
+
+Mai mult: [Filete pentru printare 3D](chapter:threads-and-mechanics#threads-for-3d-printing)
+
+### Pot verifica piesele mobile înainte de a le printa?
+
+layerling nu simulează mișcări, articulații sau curgeri, dar poți verifica piesele poziție cu poziție. {{ui:editor.tool.clearance}} arată pentru fiecare pereche dacă piesele se suprapun, se ating sau sunt prea strânse. La o piesă care se rotește, pune pivotul pe axă cu {{ui:editor.tool.rotationPivot}}, scrie un unghi la {{ui:inspector.rotation}} și verifică din nou. Așa găsești coliziuni doar în pozițiile pe care le încerci.
+
+Mai mult: [Verificarea jocului](chapter:measuring-and-notes#verificarea-jocului), [Rotirea și setarea pivotului](chapter:select-and-arrange#rotirea-si-setarea-pivotului)
+
+### Cum verific înainte de printare dacă un capac se potrivește pe cutia lui?
+
+Selectează capacul sau cutia lui și fă clic pe {{ui:editor.tool.clearance}}. Un capac făcut cu {{ui:editor.tool.lid}} primește propriul rând, chiar dacă stă lângă cutie: verificarea îl așază în gând închis pe cutie și arată cel mai îngust spațiu pe lateral. Dacă capacul nu intră, apare cu roșu ce îl încurcă. Dacă spațiul este prea strâns, fă capacul din nou cu o valoare mai mare la {{ui:lid.gap}}. Capacele înșurubate, cu baionetă, glisante, cu balama, cu închizători, cu bandă sau împărțite apar în listă ca {{ui:clearance.kind.unchecked}}; pentru ele printează o mică pereche de probă.
+
+Mai mult: [Verificarea jocului](chapter:measuring-and-notes#verificarea-jocului)
 
 ### De ce spune layerling că o piesă nu încape în imprimantă?
 
@@ -525,6 +635,6 @@ Mai mult: [Raportarea unei erori](chapter:files-and-saving#reporting-a-bug) și 
 
 ### De unde pot descărca logoul layerling?
 
-Simbolul, logoul cu nume pentru fundaluri deschise și închise și pictograma aplicației sunt disponibile ca SVG, PNG transparent și într-o singură arhivă ZIP pe [pagina cu logouri](/logos.html?lang=ro). Le poți folosi în videoclipuri, tutoriale, articole sau postări pe forumuri despre layerling.
+Simbolul, logoul cu nume pentru fundaluri deschise și închise și pictograma aplicației sunt disponibile ca SVG, PNG transparent și într-o singură arhivă ZIP pe [pagina cu logouri](/logos.html?lang=ro). Le poți folosi în videoclipuri, tutoriale, articole sau postări pe forumuri despre layerling. Pe aceeași pagină sunt și bannere de profil, de exemplu pentru MakerWorld, și insigne „Made in layerling.com” pentru colțul fotografiilor cu modele.
 
 Mai mult: [Ajutor și feedback](chapter:offline-and-install#help-and-feedback)

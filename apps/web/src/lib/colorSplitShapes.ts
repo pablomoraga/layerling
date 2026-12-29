@@ -1,15 +1,19 @@
-import { colorAreas, splitBodiesByColors, splitSolidByColors, type ColorSplitMesh } from "@/lib/colorSplit";
+import { colorAreas, splitBodiesByColors, splitSolidAlongSlabs, splitSolidByColors, type ColorSplitMesh, type ColorSplitResult } from "@/lib/colorSplit";
 import { splitFitPiecesOverBed, splitFitPlaneGroups, splitFitRefusal, splitShapesIntoGrid, type SplitPlaneArgs, type SplitShapesOutcome } from "@/lib/editorBooleans";
 import { addConnectorTallies, NO_CONNECTORS, type SplitConnectorOptions, type SplitConnectorTally } from "@/lib/splitConnectors";
 import { splitFitConnectorOverhang, splitFitConnectorReach, splitFitPlan, type SplitFitBed } from "@/lib/splitFit";
 import { getManifoldRuntime, meshForShape, type Vec3 } from "@/lib/editorMeshCore";
 import { groupShowsPartColors } from "@/lib/groupColors";
 import { t } from "@/lib/i18n";
+import { displayShapeName } from "@/lib/shapeCatalog";
+import { isProgramLoadError } from "@/lib/programLoadError";
+import { localizedErrorDetail } from "@/lib/userErrors";
 import { splitShapeFromWorldPositions } from "@/lib/modelSplit";
 import { canPaintShape } from "@/lib/paint";
-import { paintedWorldMesh } from "@/lib/paintMesh";
+import { paintBandSlabs, paintedWorldMesh } from "@/lib/paintMesh";
 import { createLocalId } from "@/lib/localIds";
 import { canonicalizeShape } from "@/lib/workplaneShapes";
+import { freeManifold, noteManifoldFault } from "@/lib/manifoldHandle";
 import type { WorkplaneShape } from "@/types/layerling";
 
 /*
@@ -61,6 +65,22 @@ export function colorSplitRefusalText(refusal: ColorSplitRefusal) {
   return t(`split.colorRefusal.${refusal}`);
 }
 
+/**
+ * One body painted with height bands alone, cut flat along the bands' planes (Discussion #2833): a band round the middle
+ * of a box is a straight ring. Only with the automatic depth: a depth of one's own asks for the colours to go that far
+ * into the body, which the flat cut through the whole body would not keep. Null for anything else.
+ */
+function splitAlongBands(runtime: Awaited<ReturnType<typeof getManifoldRuntime>>, targets: readonly WorkplaneShape[], depth: number, created: Array<{ delete?: () => void }>): ColorSplitResult | null {
+  if (depth > 0) return null;
+  const shown = targets.filter((shape) => !shape.hidden);
+  if (shown.length !== 1) return null;
+  const [shape] = shown;
+  const slabs = paintBandSlabs(runtime, shape, created as Array<{ delete(): void }>);
+  if (!slabs) return null;
+  const mesh = meshForShape(shape);
+  return splitSolidAlongSlabs(runtime, { vertices: mesh.vertices, faces: mesh.faces, colors: mesh.faces.map(() => shape.color) }, shape.color, slabs, created);
+}
+
 export type ColorSplitShapesResult =
   | { parts: WorkplaneShape[]; fine: string[] }
   | { parts: null; error: string };
@@ -71,13 +91,16 @@ export type ColorSplitShapesResult =
  * them.
  */
 export async function splitShapesByColors(targets: readonly WorkplaneShape[], depth = 0): Promise<ColorSplitShapesResult> {
-  const runtime = await getManifoldRuntime();
   const source = colorSplitSource(targets);
   if ("refusal" in source) return { parts: null, error: colorSplitRefusalText(source.refusal) };
   const created: Array<{ delete?: () => void }> = [];
   try {
-    // Bodies that close by themselves each keep their shape; open shells that close only together are cut as one mesh.
-    const result = splitBodiesByColors(runtime, source.parts, { depth }, created) ?? splitSolidByColors(runtime, source.mesh, { depth }, created);
+    const runtime = await getManifoldRuntime();
+    // A body painted with bands alone is cut flat along them; bodies that close by themselves each keep their shape;
+    // open shells that close only together are cut as one mesh.
+    const result = splitAlongBands(runtime, targets, depth, created)
+      ?? splitBodiesByColors(runtime, source.parts, { depth }, created)
+      ?? splitSolidByColors(runtime, source.mesh, { depth }, created);
     if ("error" in result) return { parts: null, error: colorSplitRefusalText(result.error) };
     const first = targets.find((shape) => !shape.hidden) ?? targets[0];
     const numbers = new Map(source.colors.map((entry, index) => [entry.color, index + 1]));
@@ -90,17 +113,19 @@ export async function splitShapesByColors(targets: readonly WorkplaneShape[], de
         positions.push(mesh.vertProperties[offset], mesh.vertProperties[offset + 1], mesh.vertProperties[offset + 2]);
       }
       const number = numbers.get(piece.color) ?? parts.length + 1;
-      const shape = splitShapeFromWorldPositions(first, positions, createLocalId(`${first.id}-colour-${number}`), t("split.colorPieceName", { name: first.name, number }));
+      const shape = splitShapeFromWorldPositions(first, positions, createLocalId(`${first.id}-colour-${number}`), t("split.colorPieceName", { name: displayShapeName(first), number }));
       if (!shape) return { parts: null, error: t("split.error.store") };
       parts.push(canonicalizeShape({ ...shape, color: piece.color }));
     }
     return { parts, fine: result.fine };
   } catch (error) {
+    noteManifoldFault(error);
+    if (isProgramLoadError(error)) return { parts: null, error: t("error.programPartLoadFailed") };
     const message = error instanceof Error ? error.message : String(error ?? "");
-    return { parts: null, error: message ? t("split.error.kernel", { message }) : t("split.error.kernelUnknown") };
+    return { parts: null, error: message ? t("split.error.kernel", { message: localizedErrorDetail(message) }) : t("split.error.kernelUnknown") };
   } finally {
     // A handle that is both a result of one step and the input of the next is in the list once, and let go of once.
-    new Set(created).forEach((solid) => solid.delete?.());
+    new Set(created).forEach(freeManifold);
   }
 }
 
@@ -143,7 +168,7 @@ export async function fitColorPieces(
     const plan = splitFitPlan(meshForShape(part).vertices, bed, margin, splitFitConnectorOverhang(connectors));
     if (!plan || plan.status !== "ready" || splitFitRefusal(plan, connectors)) {
       out.push(part);
-      unfit.push(part.name);
+      unfit.push(displayShapeName(part));
       continue;
     }
     const outcome = await splitShapesIntoGrid([part], splitFitPlaneGroups(plan.planes, used ? splitFitConnectorReach(used) : 0), plan.axes, runCut);
@@ -151,7 +176,7 @@ export async function fitColorPieces(
     const pieces = outcome.status === "done" ? outcome.replacements.get(part.id) : undefined;
     if (outcome.status !== "done" || !pieces?.length) {
       out.push(part);
-      unfit.push(part.name);
+      unfit.push(displayShapeName(part));
       continue;
     }
     out.push(...pieces);

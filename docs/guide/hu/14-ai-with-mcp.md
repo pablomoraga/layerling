@@ -98,7 +98,7 @@ Az MI ugyanazokkal a funkciókkal dolgozik, mint te, ugyanazon az úton, mint a 
 | `layerling_move_object` | áthelyez egy objektumot az objektumlista egy másik helyére |
 | `layerling_shape_settings` | megadja egy vagy több alakzatfajta beállításait mértékegységekkel és határokkal; az MI előbb lekérdezi őket, aztán állítja be |
 | `layerling_create_shape` | alakzatot hoz létre: dobozt, hengert, szöveget (íveset is), menetet, fogaskereket, vázlattestet és az összes többit |
-| `layerling_import_file` | fájlt importál, ahogy az importálási ablak: egy színes OBJ-t vagy 3MF-et színenként egy testként, egy több objektumot tartalmazó 3MF-et objektumonként egy testként |
+| `layerling_import_file` | fájlt importál, ahogy az importálási ablak: egy színes OBJ-t vagy 3MF-et színenként egy testként, egy több objektumot tartalmazó 3MF-et objektumonként egy testként, a csak az összes színével együtt zárt testet egyetlen festett testként |
 | `layerling_add_font` | saját betűtípust ad hozzá szöveghez egy TrueType, OpenType vagy WOFF fájlból; a böngészőben marad, egy terv csak A-tól Z-ig, a-tól z-ig és az általa használt többi betűt tartja meg |
 | `layerling_list_fonts` | felsorolja a beépített és a saját betűtípusokat azonosítóval és névvel |
 | `layerling_import_mesh` | háromszöghálót hoz be a tervbe |
@@ -125,20 +125,25 @@ Az MI ugyanazokkal a funkciókkal dolgozik, mint te, ugyanazon az úton, mint a 
 | `layerling_boolean_cut` | tömör testeket vág lyukakkal |
 | `layerling_intersect_objects` | csak azt tartja meg, ami az objektumokban közös (Metszet) |
 | `layerling_hull_objects` | egyetlen domború testbe burkolja az objektumokat, mintha zsugorfóliába csomagolnák (Burok) |
+| `layerling_blend_objects` | lágyan egymásba folyatja az objektumokat, lekerekített kitöltéssel (Összeolvasztás) |
+| `layerling_make_adapter` | adaptert készít két test közé: új testet az egyik végétől a másik végéig, tömöret vagy átjáróval (Adapter) |
 | `layerling_cookie_cutter` | sütiszaggatót készít az objektumokból: vágóéles falat és peremet a tükrözött körvonal körül (Sütiszaggató) |
 | `layerling_flexi_joints` | lapos testet helyben nyomtatott csuklókkal láncszemekre vág, amelyek oldalra lengenek vagy fel-le hajlanak (Flexi csuklók) |
 | `layerling_make_lid` | fedelet készít egy felül nyitott testhez: benyomós, ráhúzható vagy lapos, választható illesztéssel és igény szerint mágnesekkel (Fedél) |
 | `layerling_make_mold` | öntőformát vagy matricát készít egy mestermintából: kétfeles öntőforma (négy részben is, az illesztésen át öntve, kanócfurattal), szilikonöntő keret, vékony szilikon bőrforma héjjal, magos forma edényhez, két tálca a formafelek öntéséhez, több részes gipszforma öntőmasszás öntéshez nyomtatott dobozokkal az öntésükhöz, nyitott forma, vagy bélyeg és matrica lemezhez; megmondja, mit kell összekeverni (Öntőforma és matrica) |
+| `layerling_bar_between_points` | rudat készít két pont között: egy hengert, megadott átmérővel és azzal a hosszal, amennyivel az egyes pontokon túlnyúlik (Rúd egy mérés mentén) |
 | `layerling_make_cable_channel` | kerek kábelcsatornát vezet át egy testen a belépéstől a kilépésig, lágy ívekkel magától megtalálva az utat (Kábelcsatorna) |
-| `layerling_loft_sketches` | két vázlattestet átmenetté köt össze az egyik körvonaltól a másikig (Átmenet vázlatok között) |
+| `layerling_loft_sketches` | 2–12 vázlattestet köt össze átmenetté, egyenesen körvonaltól körvonalig vagy simán mindegyiken át (Átmenet vázlatok között) |
 | `layerling_separate_parts` | egy alakzatot a különálló részeire bont, a vázlattestet körvonalanként egy testre |
 | `layerling_split_objects` | tömör testeket vagy lyukakat vág ketté egy síkkal |
 | `layerling_list_edges` | felsorolja egy objektum valódi CAD-éleit |
 | `layerling_apply_edge_treatment` | kiválasztott éleket tör le vagy kerekít le |
 | `layerling_change_edge_treatment` | más méretet ad egy meglévő letörésnek vagy lekerekítésnek; az újabbak újra felkerülnek |
+| `layerling_add_moulding` | párkányt, szegőlécet vagy keretet helyez el a kiválasztott élek mentén, önálló testként |
 | `layerling_hollow_object` | egyenletes fallal üregel ki egy testet |
-| `layerling_cut_out` | kivág egy testet egy másikból, hogy illeszkedjenek: az alkatrész marad, a hézaggal megnövelt másolatot kivonja a másik testből; a `keepBoth` opcióval az alkatrész vágóforma, a test pedig a helyén két darabra vágódik |
-| `layerling_punch` | egy test körvonalát x, y vagy z mentén nézve egyenesen átüti egy másikon; a lyukasztó megmarad, és nem kell érintenie |
+| `layerling_cut_out` | kivág egy vagy több testet egy másikból, hogy illeszkedjenek: az alkatrészek maradnak (`partId` vagy `partIds`), a hézaggal megnövelt másolatokat kivonja a másik testből; a `keepBoth` opcióval (egy alkatrésznél) az alkatrész vágóforma, a test pedig a helyén két darabra vágódik |
+| `layerling_punch` | egy test körvonalát x, y vagy z mentén nézve teljesen átüti egy másikon vagy `depth` mm mélyen belevágja; a lyukasztó megmarad, és nem kell érintenie |
+| `layerling_break_bricks` | egy másik test által takart helyen rommá bontja a különálló téglás falat |
 | `layerling_offset_object` | eltolja a test minden lapját az illesztés játékához: nagyítja vagy kicsinyíti, vagy lyukként adja hozzá a megnagyobbított másolatot, vagy csak az oldalakat tolja el |
 | `layerling_list_faces` | felsorolja egy pontos test lapjait |
 | `layerling_delete_faces` | lapokat töröl, és bezárja a rést |
@@ -151,43 +156,51 @@ Az MI ugyanazokkal a funkciókkal dolgozik, mint te, ugyanazon az úton, mint a 
 | `layerling_create_tool_insert` | szerszámokhoz igazodó fészkekkel készít betétet, mint az alakzattár {{ui:shape.toolInsert}} eleme – a szerszámokról papírlapon készült fotóból (A4, Letter és más méretek, vagy a papírlap megadott sarkaival) vagy SVG-rajzból, a szerszámok körüli hézaggal, a fészkek mélységével, fenékkel, ujjmélyedésekkel, tömbként dobozhoz vagy fiókhoz, vagy Gridfinity-rekeszként |
 | `layerling_create_sbc_board` | valódi méretű SBC lapot tesz le, mint az alakzatkönyvtár {{ui:shape.sbcBoard}} eleme – 27 lap, köztük Raspberry Pi, Pico, Arduino, ESP32 és BIGTREETECH Pi, furatokkal és csatlakozókkal, a szélső csatlakozók holtjátékával, helyzettel, és kivágásként doboz vágásához |
 | `layerling_create_fan` | valódi méretű ventilátort tesz le, mint az alakzatkönyvtár {{ui:shape.fan}} eleme – 16 radiális és axiális ventilátor (például az 5015 radiális vagy a 30 x 10 axiális ventilátor); a beszívó, a kifúvó és a csavarfuratok kinyúlhatnak, hogy átvágják a falat |
+| `layerling_create_stepper_motor` | valós méretű léptetőmotort tesz le, mint az alakzatkönyvtár {{ui:shape.stepperMotor}} eleme – NEMA 17, 20, 34, 40, 48 vagy 60 mm hosszú testtel; a pereme, a csavarfuratai és a csatlakozója kinyúlhatnak, hogy átvágják a falat |
 | `layerling_create_folding_handle` | lehajtható hordfogantyút tesz le, mint az alakzatkönyvtár {{ui:shape.foldingHandle}} eleme: fülekkel és csapokkal egyben nyomtatva, egy felületen vagy saját tálcába süllyesztve |
-| `layerling_reference_image` | képből mintaképet ad hozzá, mint a {{ui:import.referenceImage}}, vagy egyet mozgat, forgat, kalibrál (a kép két pontja és valódi távolságuk), halványít vagy zárol - segédlet, amely sosem exportálódik és sosem nyomtatódik; a `trace` a sötét vagy világos részéből rajta álló vázlattestet készít |
+| `layerling_create_french_cleat` | French cleatet tesz le, mint az alakzatkönyvtár {{ui:shape.frenchCleat}} eleme: egy lécet a falra, egyet a tárgyra vagy mindkettőt, ferde éllel és süllyesztett csavarlyukakkal |
+| `layerling_create_energy_chain` | energialáncot tesz le, mint az alakzatkönyvtár {{ui:shape.energyChain}} eleme: a szemek spirálban, egyben nyomtatva, 10 × 15 vagy 15 × 20, kérésre végelemekkel és ajtókkal |
+| `layerling_reference_image` | képből mintaképet ad hozzá, mint a {{ui:import.referenceImage}}, vagy egyet mozgat, forgat, kalibrál (a kép két pontja és valódi távolságuk), halványít vagy zárol - segédlet, amely sosem exportálódik és sosem nyomtatódik; a `trace` a sötét vagy világos részéből rajta álló vázlattestet készít; a `paint` beállítással a képet a testekre festi |
 | `layerling_measure_section` | egy vágósíkon két, a körvonalhoz illeszkedő pont között mér – falvastagság, rések, illesztések |
 | `layerling_show_overhangs` | be- vagy kikapcsolja a túlnyúlások sraffozását, beállítja a szöget, és minden testnél megadja azt a területet, amelyhez támasz kellene |
 | `layerling_estimate_print` | megbecsüli a térfogatot, a tömeget és a filamentet a kijelöléshez vagy a teljes tervhez: tömör testre, és durva becslésként falakkal és kitöltéssel, mint az exportálási ablak |
-| `layerling_check_clearance` | nyomtatás előtt ellenőrzi, mely alkatrészek fedik át egymást, érnek össze vagy kerülnek közelebb egy minimális hézagnál, egy objektum különálló részeit is |
+| `layerling_check_clearance` | nyomtatás előtt ellenőrzi, mely alkatrészek fedik át egymást, érnek össze vagy kerülnek közelebb egy minimális hézagnál, egy objektum különálló részeit is, és azt is, mennyi hely van oldalt egy zárt fedél mellett |
 | `layerling_printer_play` | kiolvassa, beállítja vagy törli a nyomtató hézagát ({{ui:workspace.printerPlay}} a beállításokban), és elhelyezi az illesztési próbát, amely ezt méri |
+| `layerling_brick_fit_test` | {{ui:library.section.bricks}}: {{ui:workspace.fitTestMake}} |
 | `layerling_check_print` | nyomtatás előtt ellenőrzi, mi romlana el: a fúvókához túl vékony falak, lebegő alkatrészek, kevés érintkezés a tálcával, túlnyúlások és nyitott hálók |
 | `layerling_check_layers` | rétegekre bontja a nyomatot, és rétegenként felsorolja, mi menne rosszul: túlnyúlások, alátámasztás nélküli részek, hidak, vékony falak, kis szigetek, a tálcába lógó rész (Nyomtatáselemzés) |
 | `layerling_split_bolt` | egy csavart vagy menetes szárat hosszában a tengelyén át kettévág, és mindkét felét a vágott lapjára fekteti nyomtatáshoz, kérésre illesztőcsapokkal |
 | `layerling_add_reference_points` | referenciapontokat jelöl meg – objektumok középpontján, sarkain vagy élfelezőin, vagy pontos helyeken –, amelyekhez az alakzatok illeszkednek |
 | `layerling_list_reference_points` | felsorolja a referenciapontokat az azonosítójukkal és a helyzetükkel |
 | `layerling_remove_reference_points` | azonosító alapján vagy mindet törli a referenciapontokat |
+| `layerling_add_guide_lines` | szaggatott segédvonalakat ad a felső lap éleivel párhuzamosan (mm-es eltolással) vagy pontos koordináták közé |
+| `layerling_list_guide_lines` | kilistázza a segédvonalakat az azonosítóikkal és végpontjaikkal |
+| `layerling_remove_guide_lines` | törli a segédvonalakat azonosító alapján vagy az összeset egyszerre |
 | `layerling_list_notes` | kiolvassa a felhasználó jegyzeteit a szövegükkel, azzal a testtel, amelyhez tartoznak, és hogy kérés-e az MI-nek |
 | `layerling_wait_for_notes` | megvárja, amíg egy jegyzeten bejelölöd a(z) {{ui:note.forAi}} lehetőséget, és azonnal továbbadja a kérést |
 | `layerling_add_note` | jegyzetet tesz a modellre, objektumhoz rögzítve vagy szabadon a lapon |
 | `layerling_update_note` | módosít egy jegyzetet vagy válaszol rá; a válasz lezárja a kérést |
 | `layerling_remove_notes` | azonosító alapján töröl jegyzeteket |
 | `layerling_inspect_errors` | megmutatja az utolsó üzenetet és az utolsó hibát, valamint a munkamenet üzeneteit és hibáit |
-| `layerling_wrap_around_cylinder` | egy laposan fekvő testet, például egy SVG-t vagy szöveget egy henger köré teker, kifelé vagy befelé gravírozásként |
+| `layerling_wrap_around_cylinder` | egy laposan fekvő testet, például egy SVG-t vagy szöveget egy henger köré teker, kifelé vagy befelé gravírozásként; az `ids` több testet együtt, egy közös tengely köré |
 | `layerling_take_rotation_as_zero` | egy elforgatott háló jelenlegi helyzetét veszi 0-nak: a test a helyén marad, a szögei 0-k; egy egyszerű csoport ott, ahol áll, újra csoportosul, részei megtartják méreteiket; egy sík lap `point` és `normal` adataival ehelyett a keretet ahhoz a laphoz igazítja a test elmozdítása nélkül (0°-nál is) |
 | `layerling_texture_surface` | felületi mintázatot visz fel egy testre: hornyokat, recézést, méhsejtet vagy bütyköket, a jobb fogásért vagy a látványért, és később módosítja vagy eltávolítja |
 | `layerling_simplify_mesh` | csökkenti egy importált háló háromszögeinek számát, százalékos arányra vagy egy háromszögszámra |
 | `layerling_make_exact` | egy importált hálót pontos CAD-testté alakít: a síkok, hengerek, kúpok, gömbök és tóruszok valódi lapokká válnak, így az élek tisztán lekerekíthetők, és a STEP is viszi őket |
 | `layerling_save_custom_shape` | testeket őriz meg saját alakzatként, a szerveren vagy a böngészőben, hogy más tervekbe beilleszthetők legyenek |
-| `layerling_new_design_from_selection` | új tervet hoz létre csak a kijelölt testekből (vagy `ids`), a megnyitott tervet változatlanul hagyva |
+| `layerling_new_design_from_selection` | új tervet hoz létre csak a kijelölt testekből (vagy `ids`), az aktuális nézettel; az opcionális `remove: true` mentés után egy visszavonási lépésben eltávolítja a másolt testeket a megnyitott tervből |
 | `layerling_list_custom_shapes` | felsorolja a szerveren és a böngészőben lévő saját alakzatokat |
 | `layerling_insert_custom_shape` | beilleszt egy saját alakzatot a nyitott tervbe, ha kell, egy x/z helyre |
 | `layerling_delete_custom_shape` | eltávolít egy saját alakzatot; a beillesztett testek megmaradnak |
 | `layerling_show_workplane` | elrejti és megmutatja a tárgyasztalt a rácsával, például az alsó oldalról készülő képhez (csak a nézet) |
 | `layerling_focus_mode` | be- és kikapcsolja a fókusz módot: elrejti a címsort és a láblécet, hogy több hely legyen (csak a szerkesztő kerete) |
+| `layerling_view_mode` | be- és kikapcsolja az előnézetet (sávok és panelek el, a munkasík marad) vagy a bemutatót (csak a modell, teljes képernyő); egy fordulatot videóként vagy mozgó GIF-ként ment; saját hátteret ad a bemutatónak; szöveget mutat a modell mellett |
 | `layerling_detail_level` | kiolvassa vagy beállítja a szerkesztő vagy a vázlat részletességét: mennyi segédjelzés látszik a modell körül (csak a nézet) |
 | `layerling_set_section_view` | egy sík mentén felnyitja a nézetet, hogy belenézz (csak a nézet, semmi sem vágódik szét) |
 | `layerling_measurements` | megjeleníti vagy elrejti a mérőszalag méréseit, és felsorolja őket a hosszukkal, és elrejti vagy megjeleníti a kijelölés körüli méreteket, mint a [[Q]], és hosszt ír be az egyikhez, ami a végén lévő testet úgy mozdítja el, mint a számra kattintás |
 | `layerling_measure_angle` | szöget mér, mint a szögmérő: három pont csúcsánál, két sík lap között vagy egy vonalét a tengelyekhez képest, és megmutatja a nézetben |
 | `layerling_saved_view` | elmenti az aktuális nézetet a 7, 8, 9 vagy 0 billentyű alá, és visszaállítja, mint a Shift+billentyű és a billentyű (csak a nézet); az új tervek indulási nézetét is beállítja; a frame úgy nagyít, hogy a megadott vagy az összes látható objektum kitöltse a nézetet, mint az F |
-| `layerling_build_plates` | listázza, hozzáadja, elnevezi, sorba rendezi és eltávolítja a nyomtatótálcákat, objektumokat tesz egy tálcára és elrendezi őket a tálcákon, mint a tálcasáv |
+| `layerling_build_plates` | listázza, hozzáadja, elnevezi, sorba rendezi és eltávolítja a tárgyasztalokat, objektumokat tesz egy tárgyasztalra és elrendezi őket a tárgyasztalokon, mint a tárgyasztalsáv |
 | `layerling_clear_history` | véglegesen töröl minden visszavonási lépést, ahogy az előzménynézet „Előzmények törlése” gombja; `confirm: true` kell hozzá |
 | `layerling_delete_history_steps` | véglegesen töröl egyes állapotokat az előzményekből, a jelenlegit soha, mint a lépés melletti kuka az előzménynézet listájában; kell hozzá `steps` és `confirm: true` |
 | `layerling_list_backups` | felsorolja a megnyitott terv automatikus mentéseit (Korábbi változatok), `all: true` esetén a böngésző összes tervéét |

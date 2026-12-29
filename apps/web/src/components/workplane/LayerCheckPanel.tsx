@@ -8,13 +8,15 @@ import { EdgeModifierSlider } from "@/components/workplane/EdgeModifierPanel";
 import { findingKindName, findingLine, findingRemedy } from "@/components/workplane/findingText";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { formatPrintCheckArea } from "@/components/workplane/checkResultPlaces";
+import { comboLabel } from "@/lib/keyNames";
 import { pressedKey } from "@/lib/keyPressed";
 import { formatEstimateNumber } from "@/lib/editorBooleans";
 import { countFindings, filterFindings, type Finding, type FindingKind } from "@/lib/findings";
 import { t } from "@/lib/i18n";
+import { formatLengthWithUnit } from "@/lib/measurementUnits";
 import { LAYER_CHECK_LIMITS, layerCheckMinimumWall, type LayerCheckOptions, type LayerCheckResult } from "@/lib/layerCheck";
 import { useLanguage } from "@/lib/useLanguage";
-import type { WorkplaneWorkspaceSettings } from "@/types/layerling";
+import type { MeasurementAccuracy, WorkplaneWorkspaceSettings } from "@/types/layerling";
 import { capturePointer } from "@/lib/pointerCapture";
 
 /** The settings the panel offers: everything of the check but the printer's volume, which comes from the workspace. */
@@ -46,6 +48,7 @@ export type LayerCheckToolState = {
   stopped: boolean;
   error: string | null;
   checked: ReadonlyMap<string, unknown> | null;
+  checkedWorkspace?: string | null;
   scopeIds: readonly string[] | null;
   activeId: string | null;
   /** Counts the jumps to a finding: each brings the camera there. */
@@ -212,20 +215,42 @@ export function LayerCheckPanel({
   const shown = filterFindings(all, { kinds: state.filterKind ? [state.filterKind] : null, partId: state.filterPart || null });
   const counts = countFindings(all);
   const kinds = [...new Set(all.map((finding) => finding.kind))];
-  const parts = [...new Map(all.flatMap((finding) => finding.partIds.map((id) => [id, finding.partName] as const))).entries()];
+  const parts = (() => {
+    const namesById = new Map<string, string[]>();
+    const addName = (id: string, name?: string) => {
+      let names = namesById.get(id);
+      if (!names) {
+        names = [];
+        namesById.set(id, names);
+      }
+      if (name && !names.includes(name)) names.push(name);
+    };
+    for (const finding of all) {
+      const tokens = finding.partName ? finding.partName.split(" + ").filter(Boolean) : [];
+      if (finding.partIds.length > 1 && tokens.length === finding.partIds.length) {
+        finding.partIds.forEach((id, index) => addName(id, tokens[index]));
+      } else {
+        for (const id of finding.partIds) {
+          addName(id);
+          for (const name of tokens) addName(id, name);
+        }
+      }
+    }
+    return [...namesById.entries()].map(([id, names]) => [id, names.join(" + ")] as const);
+  })();
   const count = result?.layers.length ?? 0;
   const layerInfo = result?.layers[view.layer - 1];
   const active = all.find((finding) => finding.id === state.activeId) ?? null;
   const length = (mm: number) => formatClearanceLength(mm, workspace);
 
-  // Playing: a layer up at the speed chosen, until the top.
+  // Playing: a layer up at the speed chosen, until the top (paused when stale and the 3D layer view is closed).
   useEffect(() => {
-    if (!view.playing || !count) return;
+    if (!view.playing || !count || stale) return;
     const timer = window.setInterval(() => {
       onView({ layer: Math.min(count, view.layer + 1), ...(view.layer + 1 >= count ? { playing: false } : {}) });
     }, 1000 / Math.max(1, view.speed));
     return () => window.clearInterval(timer);
-  }, [count, onView, view.layer, view.playing, view.speed]);
+  }, [count, onView, stale, view.layer, view.playing, view.speed]);
 
   const key = (event: KeyboardEvent<HTMLElement>) => {
     // With Ctrl, Cmd or Alt the keys are the browser's (Ctrl+N, Ctrl+Page Up), not the layers'.
@@ -398,7 +423,7 @@ export function LayerCheckPanel({
         ) : result && !running && !all.length && !result.unchecked.length ? (
           <p className="layer-check-clear"><CircleCheck size={16} aria-hidden="true" /> {t("layerCheck.noFindingsLong")}</p>
         ) : null}
-        {result?.coarsened ? <span className="shell-openings-summary">{t("layerCheck.coarsened", { mm: formatEstimateNumber(result.layerHeight, 2) })}</span> : null}
+        {result?.coarsened ? <span className="shell-openings-summary">{t("layerCheck.coarsened", { mm: formatLengthWithUnit(result.layerHeight, { ...workspace, accuracy: Math.max(workspace.accuracy, 2) as MeasurementAccuracy }) })}</span> : null}
       </div>
 
       {result && count ? (
@@ -410,7 +435,7 @@ export function LayerCheckPanel({
               {view.open ? t("layerCheck.view.close") : t("layerCheck.view.open")}
             </button>
             <div className="layer-view-steps">
-              <button type="button" aria-label={t("layerCheck.view.previous")} title={`${t("layerCheck.view.previous")} (⇧N)`} disabled={!all.length} onClick={() => onStep(-1)}><ChevronDown size={16} /></button>
+              <button type="button" aria-label={t("layerCheck.view.previous")} title={`${t("layerCheck.view.previous")} (${comboLabel("Shift+N")})`} disabled={!all.length} onClick={() => onStep(-1)}><ChevronDown size={16} /></button>
               <button type="button" aria-label={t("layerCheck.view.next")} title={`${t("layerCheck.view.next")} (N)`} disabled={!all.length} onClick={() => onStep(1)}><ChevronUp size={16} /></button>
             </div>
           </div>

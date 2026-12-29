@@ -1,5 +1,14 @@
 import { t, tPlural } from "@/lib/i18n";
-import type { EdgeTreatmentFeature } from "@/types/layerling";
+import { formatLengthWithUnit, lengthDisplayUnit } from "@/lib/measurementUnits";
+import type { EdgeTreatmentFeature, MeasurementAccuracy, WorkplaneWorkspaceSettings } from "@/types/layerling";
+
+type LengthWorkspace = Pick<WorkplaneWorkspaceSettings, "units" | "scale" | "accuracy"> & { inchFormat?: WorkplaneWorkspaceSettings["inchFormat"] };
+
+const DEFAULT_EDGE_HISTORY_WORKSPACE: LengthWorkspace = {
+  units: "Metric (Default)",
+  scale: "1:1 (millimeters)",
+  accuracy: 2,
+};
 
 /** Kept apart from EdgeModifierPanel.tsx, which loads when the tool is opened: the inspector names features with it (Antigravity round 22). */
 export type EdgeHistoryOption = {
@@ -9,6 +18,8 @@ export type EdgeHistoryOption = {
   amount: number;
   /** Only for a variable fillet (#687): the radius at the edge's end. */
   endAmount?: number;
+  /** Only for an uneven fillet (Issue #198): its reach down the side faces. */
+  sideAmount?: number;
   /** Only for a concave fillet (#1160). */
   concave?: boolean;
   /** Only for an outward fillet or chamfer (Discussion #2775). */
@@ -28,10 +39,22 @@ export type EdgeHistoryOption = {
  * Der gespeicherte Text ist englisch - fuer die Tafel wird er neu gesetzt. Also names the feature in the inspector's
  * note on a body made from a shape (Discussion #2253).
  */
-export function edgeHistoryLabel(option: Pick<EdgeHistoryOption, "kind" | "amount" | "endAmount" | "concave" | "outward" | "edgeCount" | "faceCount">) {
+export function edgeHistoryLabel(
+  option: Pick<EdgeHistoryOption, "kind" | "amount" | "endAmount" | "sideAmount" | "concave" | "outward" | "edgeCount" | "faceCount">,
+  workspace: LengthWorkspace = DEFAULT_EDGE_HISTORY_WORKSPACE,
+) {
+  const effectiveWorkspace: LengthWorkspace = { ...workspace, accuracy: Math.max(workspace.accuracy, 2) as MeasurementAccuracy };
+  const withUnit = (value: number) => formatLengthWithUnit(value, effectiveWorkspace);
+  const unitSuffix = ` ${lengthDisplayUnit(effectiveWorkspace).label}`;
+  const withoutUnit = (value: number) => {
+    const text = withUnit(value);
+    return text.endsWith(unitSuffix) ? text.slice(0, -unitSuffix.length) : text;
+  };
   const size = option.endAmount !== undefined
-    ? `${Number(option.amount.toFixed(2))}–${Number(option.endAmount.toFixed(2))}`
-    : String(Number(option.amount.toFixed(2)));
+    ? `${withoutUnit(option.amount)}–${withUnit(option.endAmount)}`
+    : option.sideAmount !== undefined
+    ? `${withoutUnit(option.amount)} × ${withUnit(option.sideAmount)}`
+    : withUnit(option.amount);
   if (option.kind === "shell") return t("edge.revertShell", { size });
   if (option.kind === "offset") return t("edge.revertOffset", { size });
   if (option.kind === "surfaceTexture") return t("edge.revertSurfaceTexture", { size });

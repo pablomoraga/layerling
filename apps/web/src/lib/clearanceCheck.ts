@@ -1,7 +1,8 @@
 import type { ManifoldToplevel } from "manifold-3d";
 import * as THREE from "three";
 import { MeshBVH } from "three-mesh-bvh";
-import { disposeManifold, exportBodiesWithLooseHoles, shapeToManifoldSolid, visibleExportShapes } from "@/lib/editorBooleans";
+import { closedLidFit, closedLidLeastGap, isBoxOfLid, type ClosedLid } from "@/lib/closedLid";
+import { disposeManifold, exportBodiesWithLooseHoles, exportBundleScopeOf, shapeToManifoldSolid, visibleExportShapes, type ExportScopedShape } from "@/lib/editorBooleans";
 import { getManifoldRuntime, type MeshData } from "@/lib/editorMeshCore";
 import { t } from "@/lib/i18n";
 import type { ManifoldSolid } from "@/lib/manifoldSplit";
@@ -10,6 +11,7 @@ import { printerPlayStart } from "@/lib/printerPlay";
 import { displayShapeName } from "@/lib/shapeCatalog";
 import { supportRibHolds } from "@/lib/supportRibMark";
 import { isNonSolidShape } from "@/lib/workplaneShapes";
+import { noteManifoldFault } from "@/lib/manifoldHandle";
 import type { WorkplaneShape } from "@/types/layerling";
 
 /*
@@ -47,6 +49,15 @@ export type ClearanceOptions = {
   searchLength: number;
   /** At most this many triangles in a pair; a pair above it is not checked (see ClearanceResult.unchecked). */
   triangleLimit: number;
+  /**
+   * The middles of the build plates in the scene (x, z) when the design has more than one: parts on different plates
+   * print separately and are never compared against each other. Null or one: the design is one plate.
+   */
+  plateCenters?: Array<[number, number]> | null;
+  /** The box of a lid checked without it, and the other way round (closedLid.ts lidMates): only the lid's fit is measured on them. */
+  lidMates?: readonly WorkplaneShape[];
+  /** Less room than this (mm) beside a closed lid is too tight; without it the tightest fit Make lid offers. */
+  leastLidGap?: number;
 };
 
 export type ClearancePart = {
@@ -84,6 +95,8 @@ export type ClearanceResult = {
   /** Pairs with nothing closer than the search length (their boxes apart, or measured). */
   clearCount: number;
   unchecked: ClearanceUnchecked[];
+  /** Each lid made with Make lid, measured as it closes its box, wherever it lies. */
+  lids: ClosedLid[];
   /** Not enough to check: fewer than two parts. */
   tooFew: boolean;
 };
@@ -98,6 +111,9 @@ export function normalizeClearanceOptions(given: Partial<ClearanceOptions> = {})
     splitParts: given.splitParts !== false,
     searchLength: number(given.searchLength, CLEARANCE_SEARCH_MM, [0.1, 100]),
     triangleLimit: Math.round(number(given.triangleLimit, 250_000, [1_000, 10_000_000])),
+    plateCenters: Array.isArray(given.plateCenters) && given.plateCenters.length > 1
+      && given.plateCenters.every((center) => Array.isArray(center) && center.length === 2 && center.every((value) => typeof value === "number" && Number.isFinite(value)))
+      ? (given.plateCenters as Array<[number, number]>) : null,
   };
 }
 
@@ -146,23 +162,42 @@ export function sortClearanceResult(result: ClearanceResult): ClearanceResult {
  * of an overlap shown in the view, or several separate parts as one object (a flexi print imported as one STL).
  */
 export function clearanceMeshShape(id: string, name: string, color: string, positions: ArrayLike<number>): WorkplaneShape | null {
-  if (positions.length < 9) return null;
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < positions.length; i += 1) {
-    min[i % 3] = Math.min(min[i % 3], positions[i]);
-    max[i % 3] = Math.max(max[i % 3], positions[i]);
+  const len = positions.length;
+  if (len < 9) return null;
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  const full = len - (len % 3);
+  for (let i = 0; i < full; i += 3) {
+    const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
   }
-  const center = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
-  const local = Array.from(positions, (value, i) => value - center[i % 3]);
-  const width = Math.max(1e-3, max[0] - min[0]), height = Math.max(1e-3, max[1] - min[1]), depth = Math.max(1e-3, max[2] - min[2]);
+  for (let i = full; i < len; i += 1) {
+    const value = positions[i];
+    if (i % 3 === 0) { minX = Math.min(minX, value); maxX = Math.max(maxX, value); }
+    else if (i % 3 === 1) { minY = Math.min(minY, value); maxY = Math.max(maxY, value); }
+    else { minZ = Math.min(minZ, value); maxZ = Math.max(maxZ, value); }
+  }
+  const cx = (minX + maxX) / 2, cy = minY, cz = (minZ + maxZ) / 2;
+  const local = new Array<number>(len);
+  for (let i = 0; i < full; i += 3) {
+    local[i] = positions[i] - cx;
+    local[i + 1] = positions[i + 1] - cy;
+    local[i + 2] = positions[i + 2] - cz;
+  }
+  for (let i = full; i < len; i += 1) {
+    local[i] = positions[i] - (i % 3 === 0 ? cx : i % 3 === 1 ? cy : cz);
+  }
+  const width = Math.max(1e-3, maxX - minX), height = Math.max(1e-3, maxY - minY), depth = Math.max(1e-3, maxZ - minZ);
   return {
     id,
     name,
     kind: "mesh",
     color,
-    x: center[0],
-    z: center[2],
-    elevation: center[1],
+    x: cx,
+    z: cz,
+    elevation: cy,
     size: Math.max(width, depth),
     width,
     depth,
@@ -208,15 +243,17 @@ function cutBodyShape(shape: WorkplaneShape, mesh: MeshData): WorkplaneShape | n
   // The name as the checks show the body (a box keeps its translated name, not the mesh's).
   const made = clearanceMeshShape(shape.id, displayShapeName(shape), shape.color, positions);
   if (!made) return null;
+  const scope = exportBundleScopeOf(shape);
   return {
     ...made,
+    ...(scope ? { exportBundleScope: scope } : {}),
     ...(shape.supportRibFor ? { supportRibFor: shape.supportRibFor } : {}),
     ...(shape.breakawayBase ? { breakawayBase: shape.breakawayBase } : {}),
-  };
+  } as ExportScopedShape;
 }
 
 /** `geometry` is built the first time a pair near enough needs it: parts far from every other never get their tree. */
-type Part = ClearancePart & { solid: ManifoldSolid; geometry: THREE.BufferGeometry | null };
+type Part = ClearancePart & { solid: ManifoldSolid; geometry: THREE.BufferGeometry | null; plate: number; shape: WorkplaneShape };
 
 function partGeometry(part: Part) {
   return (part.geometry ??= closestPointGeometry(part.solid));
@@ -247,6 +284,7 @@ export function closestPointGeometry(solid: ManifoldSolid) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
     geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(mesh.triVerts), 1));
+    geometry.computeBoundingBox();
     geometry.boundsTree = new MeshBVH(geometry);
     return geometry;
   } finally {
@@ -254,32 +292,323 @@ export function closestPointGeometry(solid: ManifoldSolid) {
   }
 }
 
+function boxDistance(a: THREE.Box3, b: THREE.Box3) {
+  const dx = a.max.x < b.min.x ? b.min.x - a.max.x : b.max.x < a.min.x ? a.min.x - b.max.x : 0;
+  const dy = a.max.y < b.min.y ? b.min.y - a.max.y : b.max.y < a.min.y ? a.min.y - b.max.y : 0;
+  const dz = a.max.z < b.min.z ? b.min.z - a.max.z : b.max.z < a.min.z ? a.min.z - b.max.z : 0;
+  return Math.hypot(dx, dy, dz);
+}
+
+const _segD1 = new THREE.Vector3();
+const _segD2 = new THREE.Vector3();
+const _segR = new THREE.Vector3();
+
+/** Closest points on segments (p1, q1) and (p2, q2) (Ericson, Real-Time Collision Detection §5.1.9); returns squared distance. */
+function closestSegmentSegmentSq(
+  p1: THREE.Vector3,
+  q1: THREE.Vector3,
+  p2: THREE.Vector3,
+  q2: THREE.Vector3,
+  c1: THREE.Vector3,
+  c2: THREE.Vector3,
+) {
+  _segD1.subVectors(q1, p1);
+  _segD2.subVectors(q2, p2);
+  _segR.subVectors(p1, p2);
+  const a = _segD1.dot(_segD1);
+  const e = _segD2.dot(_segD2);
+  const f = _segD2.dot(_segR);
+  let s = 0;
+  let t = 0;
+  if (a <= 1e-18 && e <= 1e-18) {
+    c1.copy(p1);
+    c2.copy(p2);
+    return c1.distanceToSquared(c2);
+  }
+  if (a <= 1e-18) {
+    t = Math.min(1, Math.max(0, f / e));
+  } else {
+    const c = _segD1.dot(_segR);
+    if (e <= 1e-18) {
+      s = Math.min(1, Math.max(0, -c / a));
+    } else {
+      const b = _segD1.dot(_segD2);
+      const denom = a * e - b * b;
+      s = denom > 1e-18 ? Math.min(1, Math.max(0, (b * f - c * e) / denom)) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) {
+        t = 0;
+        s = Math.min(1, Math.max(0, -c / a));
+      } else if (t > 1) {
+        t = 1;
+        s = Math.min(1, Math.max(0, (b - c) / a));
+      }
+    }
+  }
+  c1.copy(p1).addScaledVector(_segD1, s);
+  c2.copy(p2).addScaledVector(_segD2, t);
+  return c1.distanceToSquared(c2);
+}
+
+const _triTmp = new THREE.Vector3();
+const _triC1 = new THREE.Vector3();
+const _triC2 = new THREE.Vector3();
+const _triE1 = new THREE.Vector3();
+const _triE2 = new THREE.Vector3();
+const _triN = new THREE.Vector3();
+const _triHit = new THREE.Vector3();
+
+function checkEdgePiercesTriangle(
+  p: THREE.Vector3,
+  q: THREE.Vector3,
+  tri: THREE.Triangle,
+  normal: THREE.Vector3,
+  outEdge: THREE.Vector3,
+  outTri: THREE.Vector3,
+  bestSq: number,
+) {
+  const dp = (p.x - tri.a.x) * normal.x + (p.y - tri.a.y) * normal.y + (p.z - tri.a.z) * normal.z;
+  const dq = (q.x - tri.a.x) * normal.x + (q.y - tri.a.y) * normal.y + (q.z - tri.a.z) * normal.z;
+  if (!((dp > 0 && dq < 0) || (dp < 0 && dq > 0))) return bestSq;
+  const t = dp / (dp - dq);
+  _triHit.set(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, p.z + (q.z - p.z) * t);
+  tri.closestPointToPoint(_triHit, _triTmp);
+  const dSq = _triHit.distanceToSquared(_triTmp);
+  if (dSq < bestSq) {
+    outEdge.copy(_triHit);
+    outTri.copy(_triTmp);
+    return dSq;
+  }
+  return bestSq;
+}
+
+/**
+ * Exact squared distance between two triangles in the same frame, returning actual closest points on each triangle.
+ * Unlike three-mesh-bvh's ExtendedTriangle.intersectsTriangle, every candidate point lies on its triangle and is
+ * measured directly, so disjoint nearly-coplanar triangles on rotated faces cannot falsely report distance 0.
+ */
+function triangleToTriangleDistanceSq(triA: THREE.Triangle, triB: THREE.Triangle, outA: THREE.Vector3, outB: THREE.Vector3) {
+  let bestSq = Infinity;
+  const vertsA = [triA.a, triA.b, triA.c] as const;
+  const vertsB = [triB.a, triB.b, triB.c] as const;
+
+  for (let i = 0; i < 3; i += 1) {
+    const vB = vertsB[i];
+    triA.closestPointToPoint(vB, _triTmp);
+    const dSq = vB.distanceToSquared(_triTmp);
+    if (dSq < bestSq) {
+      bestSq = dSq;
+      outA.copy(_triTmp);
+      outB.copy(vB);
+      if (bestSq === 0) return 0;
+    }
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const vA = vertsA[i];
+    triB.closestPointToPoint(vA, _triTmp);
+    const dSq = vA.distanceToSquared(_triTmp);
+    if (dSq < bestSq) {
+      bestSq = dSq;
+      outA.copy(vA);
+      outB.copy(_triTmp);
+      if (bestSq === 0) return 0;
+    }
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const p1 = vertsA[i];
+    const q1 = vertsA[(i + 1) % 3];
+    for (let j = 0; j < 3; j += 1) {
+      const p2 = vertsB[j];
+      const q2 = vertsB[(j + 1) % 3];
+      const dSq = closestSegmentSegmentSq(p1, q1, p2, q2, _triC1, _triC2);
+      if (dSq < bestSq) {
+        bestSq = dSq;
+        outA.copy(_triC1);
+        outB.copy(_triC2);
+        if (bestSq === 0) return 0;
+      }
+    }
+  }
+  if (bestSq > 1e-12) {
+    _triE1.subVectors(triA.b, triA.a);
+    _triE2.subVectors(triA.c, triA.a);
+    _triN.crossVectors(_triE1, _triE2);
+    if (_triN.lengthSq() > 1e-24) {
+      for (let j = 0; j < 3; j += 1) {
+        bestSq = checkEdgePiercesTriangle(vertsB[j], vertsB[(j + 1) % 3], triA, _triN, outB, outA, bestSq);
+        if (bestSq <= 1e-12) return bestSq;
+      }
+    }
+    _triE1.subVectors(triB.b, triB.a);
+    _triE2.subVectors(triB.c, triB.a);
+    _triN.crossVectors(_triE1, _triE2);
+    if (_triN.lengthSq() > 1e-24) {
+      for (let i = 0; i < 3; i += 1) {
+        bestSq = checkEdgePiercesTriangle(vertsA[i], vertsA[(i + 1) % 3], triB, _triN, outA, outB, bestSq);
+        if (bestSq <= 1e-12) return bestSq;
+      }
+    }
+  }
+  return bestSq;
+}
+
+function readTriangle(tri: THREE.Triangle, triIndex: number, index: THREE.BufferAttribute, pos: THREE.BufferAttribute) {
+  const base = triIndex * 3;
+  const i0 = index.getX(base);
+  const i1 = index.getX(base + 1);
+  const i2 = index.getX(base + 2);
+  tri.a.fromBufferAttribute(pos, i0);
+  tri.b.fromBufferAttribute(pos, i1);
+  tri.c.fromBufferAttribute(pos, i2);
+}
+
+/**
+ * Closest pair of points between two indexed BVH geometries in the same world frame, within `maxThreshold`
+ * (stopping early once a pair closer than `minThreshold` is found). Shared by clearanceCheck and printCheck.
+ */
+export function closestPointsBetweenGeometries(
+  geoA: THREE.BufferGeometry,
+  geoB: THREE.BufferGeometry,
+  minThreshold: number,
+  maxThreshold: number,
+): { distance: number; pointA: ClearanceVec3; pointB: ClearanceVec3 } | null {
+  const bvhA = geoA.boundsTree as MeshBVH | undefined;
+  const bvhB = geoB.boundsTree as MeshBVH | undefined;
+  const indexA = geoA.index;
+  const indexB = geoB.index;
+  const posA = geoA.attributes.position as THREE.BufferAttribute | undefined;
+  const posB = geoB.attributes.position as THREE.BufferAttribute | undefined;
+  if (!bvhA || !bvhB || !indexA || !indexB || !posA || !posB) return null;
+  if (!geoB.boundingBox) geoB.computeBoundingBox();
+  const boundsB = geoB.boundingBox;
+  if (!boundsB) return null;
+
+  let closestDistance = Infinity;
+  let found = false;
+  const bestA = new THREE.Vector3();
+  const bestB = new THREE.Vector3();
+  const candA = new THREE.Vector3();
+  const candB = new THREE.Vector3();
+  const leafBoxA = new THREE.Box3();
+  const triA = new THREE.Triangle();
+  const triB = new THREE.Triangle();
+
+  bvhA.shapecast({
+    boundsTraverseOrder: (box) => boxDistance(box, boundsB),
+    intersectsBounds: (box, isLeaf, score) => {
+      const dist = score ?? boxDistance(box, boundsB);
+      if (dist < closestDistance && dist <= maxThreshold) {
+        if (isLeaf) leafBoxA.copy(box);
+        return true;
+      }
+      return false;
+    },
+    intersectsRange: (offsetA, countA, _contained, _depth, _nodeIndex, leafBox) => {
+      // A root that is itself a leaf (10 triangles or fewer: a pyramid, a wedge) never passes intersectsBounds,
+      // so the leaf's box comes from here (cross-read gp19-10: a pyramid first found no contact at all).
+      if (leafBox) leafBoxA.copy(leafBox);
+      else if (geoA.boundingBox) leafBoxA.copy(geoA.boundingBox);
+      let stop = false;
+      bvhB.shapecast({
+        boundsTraverseOrder: (box) => boxDistance(leafBoxA, box),
+        intersectsBounds: (box, _isLeaf, score) => {
+          const dist = score ?? boxDistance(leafBoxA, box);
+          return dist < closestDistance && dist <= maxThreshold;
+        },
+        intersectsRange: (offsetB, countB) => {
+          for (let iB = offsetB, endB = offsetB + countB; iB < endB; iB += 1) {
+            readTriangle(triB, iB, indexB, posB);
+            for (let iA = offsetA, endA = offsetA + countA; iA < endA; iA += 1) {
+              readTriangle(triA, iA, indexA, posA);
+              const distSq = triangleToTriangleDistanceSq(triA, triB, candA, candB);
+              const dist = Math.sqrt(distSq);
+              if (dist < closestDistance && dist <= maxThreshold) {
+                closestDistance = dist;
+                bestA.copy(candA);
+                bestB.copy(candB);
+                found = true;
+                if (dist < minThreshold) {
+                  stop = true;
+                  return true;
+                }
+              }
+            }
+          }
+          return false;
+        },
+      });
+      return stop;
+    },
+  });
+
+  if (!found || closestDistance > maxThreshold) return null;
+  return {
+    distance: closestDistance,
+    pointA: [bestA.x, bestA.y, bestA.z],
+    pointB: [bestB.x, bestB.y, bestB.z],
+  };
+}
+
 /**
  * The body with its cavities cut back out. A cavity is a skin facing inward, but Manifold.compose leaves out a part of
  * negative volume: the body came back solid, and a ball printed in a cage overlapped the whole cage (round 31). Each
  * cavity is turned outward and taken off the body instead.
  */
-function bodyWithCavities(runtime: ManifoldToplevel, body: ManifoldSolid, cavities: readonly ManifoldSolid[], created: ManifoldSolid[]): ManifoldSolid {
+export function bodyWithCavities(runtime: ManifoldToplevel, body: ManifoldSolid, cavities: readonly ManifoldSolid[], created: ManifoldSolid[]): ManifoldSolid {
   let whole = body;
   for (const cavity of cavities) {
-    const mesh = cavity.getMesh();
-    let turned: ManifoldSolid;
-    try {
-      const triVerts = Uint32Array.from(mesh.triVerts);
-      for (let index = 0; index < triVerts.length; index += 3) {
-        const second = triVerts[index + 1];
-        triVerts[index + 1] = triVerts[index + 2];
-        triVerts[index + 2] = second;
-      }
-      turned = new runtime.Manifold(new runtime.Mesh({ numProp: mesh.numProp, vertProperties: mesh.vertProperties, triVerts }));
-    } finally {
-      disposeManifold(mesh);
-    }
+    const turned = turnedInsideOut(runtime, cavity);
     created.push(turned);
     whole = whole.subtract(turned);
     created.push(whole);
   }
   return whole;
+}
+
+/** The same surface facing the other way. */
+function turnedInsideOut(runtime: ManifoldToplevel, solid: ManifoldSolid): ManifoldSolid {
+  const mesh = solid.getMesh();
+  try {
+    const triVerts = Uint32Array.from(mesh.triVerts);
+    for (let index = 0; index < triVerts.length; index += 3) {
+      const second = triVerts[index + 1];
+      triVerts[index + 1] = triVerts[index + 2];
+      triVerts[index + 2] = second;
+    }
+    return new runtime.Manifold(new runtime.Mesh({ numProp: mesh.numProp, vertProperties: mesh.vertProperties, triVerts }));
+  } finally {
+    disposeManifold(mesh);
+  }
+}
+
+/**
+ * A mesh that is inside out as a whole, turned the right way round: its overlap with a neighbour was not found, and one
+ * with two or more cavities came apart into those, with gaps to the cavities. It is one when it holds less than nothing
+ * and whatever faces outward lies in a skin that faces inward; a loose shell turned inside out beside sound bodies
+ * leaves the mesh as it is, also when they stand in a recess of it. The print check asks for the same.
+ */
+export function rightWayRound(runtime: ManifoldToplevel, solid: ManifoldSolid, created: ManifoldSolid[]): ManifoldSolid {
+  if (!(solid.volume() < 0)) return solid;
+  const components = solid.decompose();
+  let inward: Array<{ skin: ManifoldSolid; outer: ReturnType<typeof boxOf>; mesh: SolidMesh | null }> = [];
+  try {
+    const pieces = components.filter(hasThickness);
+    inward = pieces.filter((piece) => piece.volume() < 0).map((skin) => ({ skin, outer: boxOf(skin), mesh: null }));
+    const inSkin = pieces.every((piece) => {
+      if (piece.volume() < 0) return true;
+      const box = boxOf(piece);
+      const around = inward.filter(({ outer }) => [0, 1, 2].every((k) => outer.min[k] <= box.min[k] + 1e-9 && outer.max[k] >= box.max[k] - 1e-9));
+      const corner = around.length ? firstCorner(piece) : null;
+      return corner !== null && around.some((entry) => pointInsideMesh((entry.mesh ??= entry.skin.getMesh()), corner));
+    });
+    if (!inSkin) return solid;
+  } finally {
+    for (const { mesh } of inward) if (mesh) disposeManifold(mesh);
+    components.forEach(disposeManifold);
+  }
+  const turned = turnedInsideOut(runtime, solid);
+  created.push(turned);
+  return turned.status() === "NoError" ? turned : solid;
 }
 
 /** A corner of a solid's mesh, or null when it has none. */
@@ -293,35 +622,32 @@ function firstCorner(solid: ManifoldSolid): [number, number, number] | null {
   }
 }
 
-/** Whether `point` lies inside the closed solid, by the crossings of a ray along a slightly skewed direction. */
-function pointInsideSolid(solid: ManifoldSolid, point: readonly [number, number, number]) {
-  const mesh = solid.getMesh();
-  try {
-    const props = mesh.vertProperties;
-    const stride = mesh.numProp;
-    const tris = mesh.triVerts;
-    // Skewed off the axes so the ray does not run along an edge or through a corner of an axis-aligned mesh.
-    const dir = [0.8726, 0.3412, 0.3496];
-    let crossings = 0;
-    for (let t = 0; t < tris.length; t += 3) {
-      const a = tris[t] * stride, b = tris[t + 1] * stride, c = tris[t + 2] * stride;
-      const e1 = [props[b] - props[a], props[b + 1] - props[a + 1], props[b + 2] - props[a + 2]];
-      const e2 = [props[c] - props[a], props[c + 1] - props[a + 1], props[c + 2] - props[a + 2]];
-      const p = [dir[1] * e2[2] - dir[2] * e2[1], dir[2] * e2[0] - dir[0] * e2[2], dir[0] * e2[1] - dir[1] * e2[0]];
-      const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
-      if (Math.abs(det) < 1e-12) continue;
-      const s = [point[0] - props[a], point[1] - props[a + 1], point[2] - props[a + 2]];
-      const u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
-      if (u < 0 || u > 1) continue;
-      const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
-      const v = (dir[0] * q[0] + dir[1] * q[1] + dir[2] * q[2]) / det;
-      if (v < 0 || u + v > 1) continue;
-      if ((e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 1e-9) crossings += 1;
-    }
-    return crossings % 2 === 1;
-  } finally {
-    disposeManifold(mesh);
+type SolidMesh = ReturnType<ManifoldSolid["getMesh"]>;
+
+/** Whether `point` lies inside the closed solid of this mesh, by the crossings of a ray along a slightly skewed direction. */
+function pointInsideMesh(mesh: SolidMesh, point: readonly [number, number, number]) {
+  const props = mesh.vertProperties;
+  const stride = mesh.numProp;
+  const tris = mesh.triVerts;
+  // Skewed off the axes so the ray does not run along an edge or through a corner of an axis-aligned mesh.
+  const dir = [0.8726, 0.3412, 0.3496];
+  let crossings = 0;
+  for (let t = 0; t < tris.length; t += 3) {
+    const a = tris[t] * stride, b = tris[t + 1] * stride, c = tris[t + 2] * stride;
+    const e1 = [props[b] - props[a], props[b + 1] - props[a + 1], props[b + 2] - props[a + 2]];
+    const e2 = [props[c] - props[a], props[c + 1] - props[a + 1], props[c + 2] - props[a + 2]];
+    const p = [dir[1] * e2[2] - dir[2] * e2[1], dir[2] * e2[0] - dir[0] * e2[2], dir[0] * e2[1] - dir[1] * e2[0]];
+    const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+    if (Math.abs(det) < 1e-12) continue;
+    const s = [point[0] - props[a], point[1] - props[a + 1], point[2] - props[a + 2]];
+    const u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+    if (u < 0 || u > 1) continue;
+    const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
+    const v = (dir[0] * q[0] + dir[1] * q[1] + dir[2] * q[2]) / det;
+    if (v < 0 || u + v > 1) continue;
+    if ((e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 1e-9) crossings += 1;
   }
+  return crossings % 2 === 1;
 }
 
 /**
@@ -344,29 +670,44 @@ export function separateParts(runtime: ManifoldToplevel, solid: ManifoldSolid, c
     return [bodyWithCavities(runtime, bodies[0], cavities, created)];
   }
   if (!cavities.length) return bodies;
-  const holes = new Map<ManifoldSolid, ManifoldSolid[]>();
-  for (const cavity of cavities) {
-    const box = cavity.boundingBox();
-    // The smallest skin round the cavity's box holds it; where the boxes of several skins hold it (an L-shaped body
-    // beside a hollow box), the smallest one a corner of the cavity lies in.
-    const candidates = bodies
-      .filter((body) => {
-        const outer = body.boundingBox();
-        return [0, 1, 2].every((k) => outer.min[k] <= box.min[k] + 1e-9 && outer.max[k] >= box.max[k] - 1e-9);
-      })
-      .sort((p, q) => p.volume() - q.volume());
-    let holder = candidates[0];
-    if (candidates.length > 1) {
-      const corner = firstCorner(cavity);
-      if (corner) holder = candidates.find((body) => pointInsideSolid(body, corner)) ?? holder;
-    }
-    if (holder) holes.set(holder, [...(holes.get(holder) ?? []), cavity]);
-  }
+  const holes = cavitiesOf(bodies, cavities);
   return bodies.map((body) => {
     const inside = holes.get(body);
     if (!inside) return body;
     return bodyWithCavities(runtime, body, inside, created);
   });
+}
+
+/** Which of the `cavities` (skins turned inside out) lie inside which of the outer skins `bodies`. */
+export function cavitiesOf(bodies: readonly ManifoldSolid[], cavities: readonly ManifoldSolid[]) {
+  const holes = new Map<ManifoldSolid, ManifoldSolid[]>();
+  // Read from the kernel once for each body, not again for every cavity: 200 hollow parts asked 40,000 times for a box.
+  const skins = bodies.map((body) => ({ body, box: body.boundingBox(), volume: body.volume(), mesh: null as SolidMesh | null }));
+  try {
+    for (const cavity of cavities) {
+      const box = cavity.boundingBox();
+      // The smallest skin round the cavity's box holds it; where the boxes of several skins hold it (an L-shaped body
+      // beside a hollow box), the smallest one a corner of the cavity lies in.
+      const candidates = skins
+        .filter(({ box: outer }) => {
+          for (let k = 0; k < 3; k += 1) if (!(outer.min[k] <= box.min[k] + 1e-9 && outer.max[k] >= box.max[k] - 1e-9)) return false;
+          return true;
+        })
+        .sort((p, q) => p.volume - q.volume);
+      let holder = candidates[0];
+      if (candidates.length > 1) {
+        const corner = firstCorner(cavity);
+        if (corner) holder = candidates.find((skin) => pointInsideMesh((skin.mesh ??= skin.body.getMesh()), corner)) ?? holder;
+      }
+      if (!holder) continue;
+      const inside = holes.get(holder.body);
+      if (inside) inside.push(cavity);
+      else holes.set(holder.body, [cavity]);
+    }
+  } finally {
+    for (const skin of skins) if (skin.mesh) disposeManifold(skin.mesh);
+  }
+  return holes;
 }
 
 /**
@@ -377,11 +718,12 @@ export function separateParts(runtime: ManifoldToplevel, solid: ManifoldSolid, c
 export async function checkClearance(source: readonly WorkplaneShape[], given: Partial<ClearanceOptions> = {}, partLabel: (n: number) => string = (n) => t("clearance.part", { number: n })): Promise<ClearanceResult> {
   const options = normalizeClearanceOptions(given);
   const shapes = await clearanceCheckShapes(source);
-  const empty: ClearanceResult = { parts: [], overlaps: [], touching: [], tight: [], fine: [], clearCount: 0, unchecked: [], tooFew: true };
+  const empty: ClearanceResult = { parts: [], overlaps: [], touching: [], tight: [], fine: [], clearCount: 0, unchecked: [], lids: [], tooFew: true };
   if (!shapes.length) return empty;
   const runtime = await getManifoldRuntime();
   const created: ManifoldSolid[] = [];
   const parts: Part[] = [];
+  const wholes = new Map<string, ManifoldSolid>();
   try {
     for (const shape of shapes) {
       // An open mesh too large to cap is refused as "Not manifold" (#1711, as in checkPrint): skip that body like
@@ -389,36 +731,54 @@ export async function checkClearance(source: readonly WorkplaneShape[], given: P
       let solid: ManifoldSolid | null = null;
       try {
         solid = shapeToManifoldSolid(runtime, shape, created);
-      } catch {
+      } catch (error) {
+        // Left out without a word, this body and every one after it would count as clear of the others.
+        if (noteManifoldFault(error)) throw error;
         solid = null;
       }
       if (!solid) continue;
       created.push(solid);
       if (solid.status() !== "NoError" || solid.numTri() === 0) continue;
+      solid = rightWayRound(runtime, solid, created);
+      wholes.set(lidEndKey(shape), solid);
+      const centers = options.plateCenters;
+      let plate = 0;
+      if (centers && centers.length > 1) {
+        const wholeBox = boxOf(solid);
+        const x = (wholeBox.min[0] + wholeBox.max[0]) / 2;
+        const z = (wholeBox.min[2] + wholeBox.max[2]) / 2;
+        centers.forEach(([cx, cz], index) => {
+          if (Math.hypot(x - cx, z - cz) < Math.hypot(x - centers[plate][0], z - centers[plate][1])) plate = index;
+        });
+      }
+      const ownerId = exportBundleScopeOf(shape) ?? shape.id;
       const pieces = options.splitParts ? separateParts(runtime, solid, created) : [solid];
       pieces.forEach((piece, index) => {
         const part = pieces.length > 1 ? index + 1 : null;
         parts.push({
           key: part === null ? shape.id : `${shape.id}#${part}`,
-          id: shape.id,
+          id: ownerId,
           name: clearancePartName(displayShapeName(shape), part, partLabel),
           part,
           box: boxOf(piece),
           triangles: piece.numTri(),
           solid: piece,
           geometry: null,
+          plate,
+          shape,
         });
       });
     }
-    const result: ClearanceResult = { ...empty, parts: parts.map(({ solid: _solid, geometry: _geometry, ...part }) => part), tooFew: parts.length < 2 };
-    const identity = new THREE.Matrix4();
-    const shapeOf = new Map(shapes.map((shape) => [shape.id, shape]));
+    const perPlate = new Map<number, number>();
+    for (const part of parts) perPlate.set(part.plate, (perPlate.get(part.plate) ?? 0) + 1);
+    const hasSamePlatePair = [...perPlate.values()].some((count) => count >= 2);
+    const result: ClearanceResult = { ...empty, parts: parts.map(({ solid: _solid, geometry: _geometry, plate: _plate, shape: _shape, ...part }) => part), tooFew: !hasSamePlatePair };
     for (let i = 0; i < parts.length; i += 1) {
       for (let j = i + 1; j < parts.length; j += 1) {
         const a = parts[i], b = parts[j];
+        if (a.plate !== b.plate) continue;
         // A support rib and the part it holds (Discussion #1385): its bridges reach into the part on purpose.
-        const shapeA = shapeOf.get(a.id), shapeB = shapeOf.get(b.id);
-        if (shapeA && shapeB && supportRibHolds(shapeA, shapeB)) continue;
+        if (supportRibHolds(a.shape, b.shape)) continue;
         if (!clearanceBoxesNear(a.box, b.box, options.searchLength)) {
           result.clearCount += 1;
           continue;
@@ -450,25 +810,24 @@ export async function checkClearance(source: readonly WorkplaneShape[], given: P
             });
             continue;
           }
-          const hitA = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
-          const hitB = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
-          const bvh = partGeometry(a).boundsTree as MeshBVH;
-          const found = bvh.closestPointToGeometry(partGeometry(b), identity, hitA, hitB, 1e-9, options.searchLength);
-          if ((!found || hitA.distance > options.searchLength) && volume <= 0) {
+          const found = closestPointsBetweenGeometries(partGeometry(a), partGeometry(b), 1e-9, options.searchLength);
+          if ((!found || found.distance > options.searchLength) && volume <= 0) {
             result.clearCount += 1;
             continue;
           }
-          const pointA: ClearanceVec3 = [hitA.point.x, hitA.point.y, hitA.point.z];
-          const pointB: ClearanceVec3 = [hitB.point.x, hitB.point.y, hitB.point.z];
-          const gap = found ? hitA.distance : 0;
+          const pointA: ClearanceVec3 = found ? found.pointA : [0, 0, 0];
+          const pointB: ClearanceVec3 = found ? found.pointB : [0, 0, 0];
+          const gap = found ? found.distance : 0;
           const kind = volume > 0 ? "touching" : classifyClearanceGap(gap, options.threshold);
           if (kind === "touching") result.touching.push({ a: a.key, b: b.key, point: found ? pointA : null });
           else (kind === "tight" ? result.tight : result.fine).push({ a: a.key, b: b.key, gapMm: gap, pointA, pointB, direction: clearanceDirection(pointA, pointB) });
-        } catch {
+        } catch (error) {
+          if (noteManifoldFault(error)) throw error;
           result.unchecked.push({ a: a.key, b: b.key, reason: "failed" });
         }
       }
     }
+    result.lids = await closedLids(runtime, visibleExportShapes([...source, ...(given.lidMates ?? [])]).visible, wholes, { ...options, leastGap: given.leastLidGap ?? closedLidLeastGap(null) }, created);
     return sortClearanceResult(result);
   } finally {
     for (const part of parts) {
@@ -485,6 +844,42 @@ export async function checkClearance(source: readonly WorkplaneShape[], given: P
       }
     }
   }
+}
+
+/** What a lid and its box are found by: their ids, which only within one bundle are sure to be one object's. */
+const lidEndKey = (shape: WorkplaneShape) => `${exportBundleScopeOf(shape) ?? ""}\u0000${shape.id}`;
+
+/** The fit of every lid among `shapes` whose box is there too. `wholes` are the bodies the check has already, holes cut. */
+async function closedLids(runtime: ManifoldToplevel, shapes: readonly WorkplaneShape[], wholes: Map<string, ManifoldSolid>, options: ClearanceOptions & { leastGap: number }, created: ManifoldSolid[]): Promise<ClosedLid[]> {
+  const solidOf = (shape: WorkplaneShape) => {
+    const have = wholes.get(lidEndKey(shape));
+    if (have) return have;
+    const solid = shapeToManifoldSolid(runtime, shape, created);
+    if (solid) created.push(solid);
+    return solid && solid.status() === "NoError" && solid.numTri() > 0 ? rightWayRound(runtime, solid, created) : null;
+  };
+  const lids: ClosedLid[] = [];
+  for (const lid of shapes) {
+    if (!lid.lidFor || lid.hole) continue;
+    const boxes = shapes.filter((shape) => !shape.hole && exportBundleScopeOf(shape) === exportBundleScopeOf(lid) && isBoxOfLid(shape, lid));
+    const body = boxes.find((shape) => shape.id === lid.lidFor!.body) ?? boxes[0];
+    if (!body) continue;
+    const row = {
+      key: `lid\u0000${lidEndKey(lid)}`,
+      lid: exportBundleScopeOf(lid) ?? lid.id, body: exportBundleScopeOf(body) ?? body.id, lidName: displayShapeName(lid), bodyName: displayShapeName(body),
+      unchecked: null, gapMm: null, tight: false, pointLid: null, pointBody: null, overlap: null,
+    };
+    try {
+      const [lidSolid, bodySolid] = [solidOf(lid), solidOf(body)];
+      if (!lidSolid || !bodySolid) lids.push({ ...row, unchecked: "failed" });
+      else if (lidSolid.numTri() + bodySolid.numTri() > options.triangleLimit) lids.push({ ...row, unchecked: "triangles" });
+      else lids.push({ ...row, ...(await closedLidFit(runtime, { lid, body }, lidSolid, bodySolid, options.leastGap, created)) });
+    } catch (error) {
+      if (noteManifoldFault(error)) throw error;
+      lids.push({ ...row, unchecked: "failed" });
+    }
+  }
+  return lids;
 }
 
 /**
@@ -513,7 +908,7 @@ export function clearanceStartThreshold(play: number | null) {
 
 function storedClearanceSettings(storage: Storage): Partial<ClearanceOptions> {
   const stored: unknown = JSON.parse(storage.getItem(CLEARANCE_SETTINGS_KEY) ?? "{}");
-  return stored && typeof stored === "object" ? stored as Partial<ClearanceOptions> : {};
+  return stored && typeof stored === "object" && !Array.isArray(stored) ? stored as Partial<ClearanceOptions> : {};
 }
 
 /**
@@ -525,7 +920,11 @@ export function readClearanceSettings(play: number | null = null, storage: Stora
   try {
     if (!storage) throw new Error("no storage");
     const stored = storedClearanceSettings(storage);
-    const { threshold, splitParts } = normalizeClearanceOptions({ threshold: start, ...stored });
+    const hasThreshold = typeof stored.threshold === "number" && Number.isFinite(stored.threshold);
+    const { threshold, splitParts } = normalizeClearanceOptions({
+      ...stored,
+      threshold: hasThreshold ? stored.threshold : start,
+    });
     return { threshold, splitParts };
   } catch {
     return { threshold: start, splitParts: true };

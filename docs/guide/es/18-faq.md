@@ -64,7 +64,7 @@ Más información: [La ventana de ajustes](chapter:view-and-workplane#la-ventana
 
 ### ¿Cómo reutilizo piezas en otros diseños?
 
-Una pieza que quieras usar en muchos diseños va a {{ui:myShapes.title}}: selecciónala, abre la biblioteca de formas y haz clic en {{ui:myShapes.saveSelection}}. Después la insertas en cualquier diseño con un clic o arrastrándola. Si las piezas seleccionadas deben ser más bien un diseño propio del que partir, usa {{ui:newFromSelection.command}}; el diseño abierto queda como está.
+Una pieza que quieras usar en muchos diseños va a {{ui:myShapes.title}}: selecciónala, abre la biblioteca de formas y haz clic en {{ui:myShapes.saveSelection}}. Después la insertas en cualquier diseño con un clic o arrastrándola. Si las piezas seleccionadas deben ser más bien un diseño propio del que partir, usa {{ui:newFromSelection.command}} (o [[Mayús]]/[[Ctrl]]+clic en el botón más); puedes dejar el diseño abierto sin cambios, quitar las piezas copiadas de él o abrir el nuevo diseño de inmediato.
 
 Más información: [Formas personalizadas](chapter:shapes#formas-personalizadas), [Nuevo diseño desde la selección](chapter:shapes#nuevo-diseno-desde-la-seleccion)
 
@@ -76,9 +76,9 @@ Más información: [Mirar atrás: la vista del historial](chapter:select-and-arr
 
 ### ¿Pueden ir el STL y el 3MF directamente a la carpeta de mi proyecto? ¿Y cómo vuelvo a tener una descarga?
 
-En Chrome y Edge, la primera exportación de un diseño pregunta dónde guardar, y las siguientes escriben en ese mismo archivo sin preguntar. Firefox y Safari siempre descargan. Si quieres una descarga cada vez, activa {{ui:workspace.stlAsDownload}} en los ajustes.
+En Chrome y Edge, la primera exportación de un diseño pregunta dónde guardar, y las siguientes escriben en ese mismo archivo sin preguntar. El propio diseño (LYL) funciona igual, y [[Ctrl]]+[[S]] vuelve a guardar en su archivo. Firefox y Safari siempre descargan; en los ajustes del navegador puedes hacer que pregunte dónde guardar cada archivo. Si quieres una descarga cada vez, activa en los ajustes {{ui:workspace.stlAsDownload}} para STL y 3MF, y {{ui:workspace.lylAsDownload}} para el diseño.
 
-Más información: [Exportar](chapter:files-and-saving#exportar)
+Más información: [Exportar](chapter:files-and-saving#exportar) y [Hacer copias de seguridad y compartir](chapter:files-and-saving#hacer-copias-de-seguridad-y-compartir)
 
 ### El cuadro de guardado se ha cerrado y no hay ningún archivo. ¿Por qué?
 
@@ -90,7 +90,7 @@ Más información: [Hacer copias de seguridad y compartir](chapter:files-and-sav
 
 ### ¿Hay una aplicación para descargar?
 
-layerling se instala desde el navegador: entonces tiene su propio icono y su propia ventana y arranca sin red. No hay ningún instalador para descargar, y tampoco lo habrá para Windows, macOS, iOS, iPadOS, Linux ni ningún otro sistema: la versión del navegador ya funciona en casi todas las plataformas, habría que volver a compilar una versión para cada sistema con cada actualización, cuesta dinero y las aplicaciones para dispositivos Apple solo se pueden compilar en dispositivos Apple. Esas versiones no aportarían ninguna ventaja en rendimiento, seguridad ni en nada más; más bien lo contrario: traerían lastre adicional, porque cada una tendría que incluir su propio servidor web. El original solo está en layerling.com. **No descargues ni ejecutes un instalador de "layerling" para ningún sistema desde ningún otro sitio:** no procede de layerling y puede contener software malicioso. Para estar seguro, obtén layerling siempre solo en layerling.com. Para tener tu propia copia hay un inicio rápido para Windows y una imagen de Docker.
+layerling se instala desde el navegador: entonces tiene su propio icono y su propia ventana y arranca sin red. No hay ningún instalador para descargar, y tampoco lo habrá para Windows, macOS, iOS, iPadOS, Linux ni ningún otro sistema: la versión del navegador ya funciona en casi todas las plataformas, habría que volver a compilar una versión para cada sistema con cada actualización, cuesta dinero y las aplicaciones para dispositivos Apple solo se pueden compilar en dispositivos Apple. Esas versiones no aportarían ninguna ventaja en rendimiento, seguridad ni en nada más; más bien lo contrario: traerían lastre adicional, porque cada una tendría que incluir su propio servidor web. El original solo está en layerling.com. **No descargues ni ejecutes un instalador de "layerling" para ningún sistema desde ningún otro sitio:** no procede de layerling y puede contener software malicioso. Para estar seguro, obtén layerling siempre solo en layerling.com. Para tener tu propia copia hay un inicio rápido para Windows, uno para Mac y una imagen de Docker.
 
 Más información: [Instalar como aplicación](chapter:offline-and-install#instalar-como-aplicacion) y [Alojarlo tú mismo](chapter:offline-and-install#alojarlo-tu-mismo)
 
@@ -120,7 +120,13 @@ Más información: [La barra de vista](chapter:view-and-workplane#the-view-bar)
 
 ### Mi ratón 3D no se detecta o gira al revés. ¿Qué puedo hacer?
 
-En Chrome o Edge, abre los ajustes, haz clic dentro de {{ui:workspace.controls}} en {{ui:workspace.spaceMouseConnect}} y elige el dispositivo; solo hace falta una vez. A algunos ratones 3D el navegador también los encuentra como un mando de juego: layerling usa entonces el ratón en cuanto mueves la tapa, sin ese clic. Una dirección que va al revés se marca debajo del botón; cada una de las dos formas guarda sus marcas por separado. Los botones adicionales del ratón no se usan.
+En Chrome o Edge, abre los ajustes, haz clic dentro de {{ui:workspace.controls}} en {{ui:workspace.spaceMouseConnect}} y elige el dispositivo; solo hace falta una vez. A algunos ratones 3D el navegador también los encuentra como un mando de juego: layerling usa entonces el ratón en cuanto mueves la tapa, sin ese clic. Una dirección que va al revés se marca debajo del botón; cada una de las dos formas guarda sus marcas por separado. Los botones adicionales del ratón no se usan. En Firefox y Safari, o con 3DxWare, el controlador de 3Dconnexion, marca en su lugar {{ui:workspace.spaceMouse3dx}}: 3DxWare mueve entonces la vista en cualquier navegador, y los botones del ratón pueden ejecutar comandos de layerling, asignados en los ajustes de 3DxWare.
+
+Más información: [Moverse por la escena](chapter:view-and-workplane#moving-around)
+
+### Al mover la vista, mi diseño se cierra y aparece la página de inicio. ¿Por qué?
+
+Un ratón con rueda basculante puede enviar «Atrás» al navegador si pulsas la rueda un poco de lado. Mientras mantienes pulsado el botón central, layerling ignora Atrás. Si una inclinación o un botón lateral aún te saca, abre los ajustes y en {{ui:workspace.controls}} desactiva {{ui:workspace.browserBackLeaves}}.
 
 Más información: [Moverse por la escena](chapter:view-and-workplane#moving-around)
 
@@ -130,11 +136,29 @@ Superior siempre gira la vista para que el frente de la placa quede abajo. Si an
 
 Más información: [Aspecto: la vista](chapter:view-and-workplane#appearance-the-view)
 
+### Al hacer clic en una cara del cubo de vista la vista queda bloqueada. ¿Cómo la giro libremente?
+
+Con {{ui:workspace.viewCubeLocksSideView}} activado (por defecto está desactivado), un clic en una cara del cubo de vista o las teclas [[1]] a [[6]] mantienen la vista plana en ese lado hasta que la sueltas con [[Esc]], el candado del cubo o la misma cara otra vez. Si prefieres girar la vista libremente de inmediato, abre los ajustes y bajo {{ui:workspace.appearance}} desactiva {{ui:workspace.viewCubeLocksSideView}}. Vale para todos los diseños de este navegador.
+
+Más información: [Aspecto: la vista](chapter:view-and-workplane#appearance-the-view)
+
+### ¿Por qué parpadean dos caras enrasadas o cómo veo si dos caras están enrasadas?
+
+Abre los ajustes y busca {{ui:workspace.flushFaces}} en {{ui:workspace.appearance}}. De forma predeterminada está en {{ui:workspace.flushFacesHatch}}, que evita el parpadeo de las caras enrasadas y resalta con un rayado diagonal tranquilo las caras planas superpuestas de los cuerpos seleccionados frente a todos los demás cuerpos visibles (se omiten las mallas muy finas de más de 20.000 triángulos). Elige {{ui:workspace.flushFacesCalm}} si prefieres una vista estable sin ninguna marca, o {{ui:workspace.flushFacesFlicker}} para recuperar el parpadeo anterior (que varía según la tarjeta gráfica y el navegador).
+
+Más información: [Aspecto: flechas de ejes y líneas de arista](chapter:view-and-workplane#appearance-axis-arrows-and-edge-lines)
+
 ### Las cotas o los tiradores tapan mi pieza pequeña. ¿Cómo los oculto?
 
 [[Q]] oculta las medidas y [[Mayús+Q]] los tiradores alrededor de la selección; la misma tecla los devuelve. Las flechas y el arrastre siguen funcionando, y si mantienes [[V]] se ve todo un momento. Para quitar más cosas, como la cuadrícula o las líneas guía, usa {{ui:detail.title}} en la barra de vista.
 
 Más información: [Nivel de detalle](chapter:view-and-workplane#nivel-de-detalle)
+
+### ¿Puedo mover los paneles de herramientas o los menús a un segundo monitor?
+
+No. Como layerling funciona en el navegador y no como una aplicación de escritorio nativa, los navegadores no permiten arrastrar paneles fuera de la ventana del navegador hacia otra pantalla y restringen las ventanas emergentes o separadas porque suelen usarse de forma abusiva, además de que cada navegador las gestiona de manera distinta. Llevar los menús interactivos a ventanas aparte también impediría arrastrar formas al plano de trabajo, quitaría el foco del teclado a los atajos y generaría errores propios de cada navegador. Para trabajar con dos monitores, usa {{ui:camera.secondView}} en la barra de vista para abrir una segunda vista 3D del diseño en su propia ventana; dentro de la ventana principal puedes mover o plegar los paneles libremente para dejar espacio al plano de trabajo.
+
+Más información: [Una segunda vista en su propia ventana](chapter:view-and-workplane#una-segunda-vista-en-su-propia-ventana)
 
 ## IA
 
@@ -202,13 +226,13 @@ Más información: [Tus diseños, tu copia de seguridad](chapter:files-and-savin
 
 ### El diseño no se guarda, aunque el almacenamiento está casi vacío. ¿Y ahora qué?
 
-Entonces el almacenamiento del navegador para layerling.com está dañado: rechaza cualquier escritura aunque haya sitio, y no sirve ni eliminar diseños ni actualizar. Pon primero tus diseños a salvo: este exportando como .lyl, los demás con {{ui:dashboard.backupAll}} en la página de inicio. Después elimina los datos del sitio layerling.com en la configuración del navegador (en Chrome en `chrome://settings/content/all`; esto incluye la app instalada), abre layerling de nuevo y recupéralo todo con {{ui:dashboard.restoreBackup}}. Si el mensaje vuelve, comprueba cuánto espacio libre queda en el disco. El aviso rojo se puede plegar a una tira pequeña con la flecha de arriba a la derecha y mover desde su barra de título.
+A menudo el navegador está configurado para borrar los datos de sitios al cerrar: entonces solo da a layerling.com unos 300 MB aunque indique mucho más espacio libre, rechaza guardar en cuanto se llena y también puede borrar tus diseños al cerrar todas las ventanas. Pon primero tus diseños a salvo: este exportando como .lyl, los demás con {{ui:dashboard.backupAll}} en la página de inicio. Después permite a los sitios guardar datos en tu dispositivo (en Chrome en `chrome://settings/content/siteData`; esto incluye la app instalada). Solo si esa no era la causa, elimina los datos del sitio layerling.com en la configuración del navegador (en Chrome en `chrome://settings/content/all`), abre layerling de nuevo y recupéralo todo con {{ui:dashboard.restoreBackup}}. Si el mensaje vuelve, comprueba cuánto espacio libre queda en el disco. El aviso rojo se puede plegar a una tira pequeña con la flecha de arriba a la derecha y mover desde su barra de título.
 
 Más información: [Tus diseños, tu copia de seguridad](chapter:files-and-saving#tus-disenos-tu-copia-de-seguridad)
 
 ### ¿Qué tamaño puede tener un diseño?
 
-No hay un único número; depende de dónde se guarde el diseño. En el navegador, el límite lo pone el navegador, no layerling: Chrome y Edge dejan a un sitio usar hasta el 60 % del disco, normalmente muchos gigabytes para todos tus diseños juntos. Un diseño, como .lyl o guardado de una pieza, puede ocupar hasta 512 MB comprimido y 1 GB descomprimido, y una malla importada hasta unos 3,3 millones de triángulos. Con almacenamiento en tu propio servidor, también 512 MB por diseño. Lo que más agranda un diseño suele ser su historial, porque cada paso guarda sus mallas.
+No hay un único número; depende de dónde se guarde el diseño. En el navegador, el límite lo pone el navegador, no layerling: Chrome y Edge dejan a un sitio usar hasta el 60 % del disco, normalmente muchos gigabytes para todos tus diseños juntos. Un diseño, como .lyl o guardado de una pieza, puede ocupar hasta 512 MB comprimido y 1 GB descomprimido, y una malla importada hasta unos 3,3 millones de triángulos. Con almacenamiento en tu propio servidor, también 512 MB por diseño. Lo que más agranda un diseño suele ser su historial, porque cada paso guarda sus mallas. La pequeña barra de abajo, en el centro de la ventana, muestra lo cerca que está tu diseño: se llena del verde al rojo pasando por el amarillo y el naranja; al señalarla muestra el tamaño del historial y lo lleno que está el almacenamiento del navegador, y un clic abre los pasos del historial con su tamaño.
 
 Más información: [Hacer copias de seguridad y compartir](chapter:files-and-saving#hacer-copias-de-seguridad-y-compartir)
 
@@ -242,6 +266,12 @@ Primero espera. Los cortes, los grupos y el trabajo con aristas se calculan en s
 
 Más información: [Cuando layerling va lento](chapter:view-and-workplane#cuando-layerling-va-lento)
 
+### layerling dice que no se ha podido cargar una parte. ¿Y ahora qué?
+
+Un archivo del programa no ha llegado, o su copia en tu ordenador está dañada. Tus diseños guardados no se ven afectados. Con conexión a internet, vuelve a la página de inicio y abre el diseño otra vez: layerling descarga entonces por sí mismo el archivo dañado desde el servidor. Si el mensaje sigue ahí, cierra layerling por completo y ábrelo de nuevo unos minutos después. No borres los datos del navegador por esto: también se eliminarían tus diseños.
+
+Más información: [Actualizaciones](chapter:offline-and-install#actualizaciones)
+
 ### La vista 3D se queda vacía, o un mensaje dice que no ha podido iniciarse. ¿Y ahora qué?
 
 El navegador no ha podido iniciar WebGL, que es lo que dibuja la vista 3D. La causa está en el navegador o en el controlador gráfico, no en tu diseño, y tus diseños guardados no se eliminan. Cierra otras pestañas con contenido 3D y reinicia el navegador, activa la aceleración por hardware, permite WebGL si un ajuste de privacidad o una extensión lo bloquea, y actualiza el navegador y el controlador gráfico. Probar con otro navegador es una comprobación rápida.
@@ -256,6 +286,14 @@ Más información: [Cuando layerling va lento](chapter:view-and-workplane#cuando
 
 Más información: [Simplificar una malla importada](chapter:files-and-saving#simplificar-una-malla-importada) y [Hacer exacta una malla importada](chapter:files-and-saving#hacer-exacta-una-malla-importada)
 
+### Mi malla tiene demasiados triángulos para cortarla. ¿Es un límite fijo?
+
+No. Los 250.000 triángulos son solo el valor predeterminado para cortar mallas importadas, para que los ordenadores más lentos no se bloqueen. Guarda tu diseño y pulsa en el mensaje el botón que sube el límite; después de agrupar, vuelve a agrupar enseguida. También puedes ajustar {{ui:workspace.booleanTriangleLimit}} tú mismo, en los ajustes, en {{ui:workspace.appearance}}, hasta 5 millones. En un ordenador rápido, un agujero en una malla de 600.000 triángulos tarda unos segundos; con 2 millones pueden ser 20 segundos o más y varios GB de memoria. Si es demasiado para tu ordenador, reduce antes la malla con {{ui:editor.tool.simplify}}.
+
+A menudo no hace falta agrupar: un orificio que dejas sin agrupar se resta de cada cuerpo por separado al exportar. Es más rápido, y un modelo de varios colores, como una litofanía, conserva sus capas de color, que al agrupar se unirían en un solo cuerpo. Si la exportación sigue tardando mucho y los cuerpos solo se tocan, marca {{ui:export.keepOverlaps}} en la ventana de exportación.
+
+Más información: [Simplificar una malla importada](chapter:files-and-saving#simplificar-una-malla-importada)
+
 ### ¿Por qué falla un corte, o por qué mi malla «no es estanca»?
 
 Un cuerpo solo se puede cortar si su superficie está cerrada. Si una malla importada tiene huecos, layerling nombra la pieza y el número de aristas abiertas y la deja fuera. Los agujeros pequeños los cierra él mismo; los más grandes hay que repararlos en el programa del que procede el modelo o en una herramienta de reparación de mallas. La comprobación de impresión muestra qué cuerpo está abierto.
@@ -264,7 +302,7 @@ Más información: [Comprobar la impresión](chapter:printing#comprobar-la-impre
 
 ### ¿Cómo importo bien un SVG?
 
-Un SVG entra como cuerpo de boceto, de 4 mm de alto, y sus puntos se pueden cambiar en el modo de boceto. Escribe la anchura en milímetros en la ventana de importación antes de importar; sin un número, conserva su propio tamaño. Los contornos que se cruzan consigo mismos no pueden convertirse en un sólido: se dejan fuera y se cuentan. Une en el programa de dibujo las partes que se solapan, cierra los contornos y vuelve a importar. Si los contornos no se pueden construir como un cuerpo exacto, el SVG entra como malla y el editor lo dice: una malla no tiene ajustes de relleno ni {{ui:nameTag.makeLayers}}. Convierte antes el texto en trazados en el programa de dibujo: las letras que siguen siendo texto no se leen.
+Un SVG entra como cuerpo de boceto, de 4 mm de alto, y sus puntos se pueden cambiar en el modo de boceto. Escribe la anchura en milímetros en la ventana de importación antes de importar; sin un número, conserva su propio tamaño. Un contorno que se cruza consigo mismo entra con un hueco donde se solapa, como el centro de una estrella de cinco puntas dibujada de un solo trazo; una forma que no se puede convertir en un sólido se deja fuera y se cuenta. En ese caso, une las partes y cierra los contornos en el programa de dibujo y vuelve a importar. Si los contornos no se pueden construir como un cuerpo exacto, el SVG entra como malla y el editor lo dice: una malla no tiene ajustes de relleno ni {{ui:nameTag.makeLayers}}. Convierte antes el texto en trazados en el programa de dibujo: las letras que siguen siendo texto no se leen.
 
 Más información: [Importar](chapter:files-and-saving#importar)
 
@@ -272,19 +310,25 @@ Más información: [Importar](chapter:files-and-saving#importar)
 
 Un SVG de varios colores entra como un cuerpo por color, así que su relleno no se puede ajustar para todos a la vez. Selecciona todas sus partes y haz clic en {{ui:camera.sketchFromOutline}} en la barra de vista: su contorno conjunto visto desde arriba se convierte en un boceto nuevo, y {{ui:sketch.finishSketch}} lo convierte en un cuerpo. En sus propiedades, {{ui:prop.sketchSilhouette}} deja fuera los agujeros y {{ui:prop.sketchFill}} {{ui:prop.sketchFill.outside}} lo convierte en una línea exterior. Las partes de color se quedan como están.
 
-Más información: [Importar](chapter:files-and-saving#importar)
+Más información: [Relleno y silueta](chapter:sketches#fill-and-silhouette)
 
 ### ¿Cómo hago macizo un modelo importado hueco?
 
-Un modelo exportado con pared e interior vacío consta de dos superficies: la cáscara exterior y la interior. Selecciónalo y haz clic en {{ui:inspector.separateParts}} (también está en el menú del clic derecho): la cáscara interior se convierte en un cuerpo propio. Selecciónala y bórrala, y la cáscara exterior queda como cuerpo macizo. No hace falta cortar.
+Un modelo exportado con pared e interior vacío consta de dos superficies: la cáscara exterior y la interior. Forman un solo cuerpo, así que {{ui:inspector.separateParts}} no las separa. Pon dentro del modelo una forma simple, como una caja o una esfera, que cubra todo el interior vacío sin sobresalir de la pared, selecciona ambos y haz clic en {{ui:editor.tool.group}}: el modelo queda entonces macizo.
 
-Más información: [Separar piezas](chapter:solids-and-holes#separar-piezas)
+Más información: [Agrupar](chapter:solids-and-holes#agrupar)
+
+### ¿Puedo suavizar una malla o mover puntos sueltos?
+
+No. layerling está hecho para cuerpos exactos, por eso no hay ninguna herramienta para suavizar o esculpir una superficie ni para arrastrar puntos sueltos. Suaviza un escaneo o una figura en MeshLab o Blender antes de importarlo. Aun así, aquí puedes reparar una zona de una pieza: {{ui:editor.tool.deleteFace}} quita un bulto o un redondeo de un cuerpo con caras exactas, {{ui:faceTool.title}} empuja una cara plana hacia fuera o hacia dentro, y {{ui:editor.tool.hull}} sobre dos cajas pequeñas, una a cada lado de un escalón, rellena el escalón. Lo que sobresale se corta con una forma puesta en {{ui:inspector.hole}}.
+
+Más información: [Eliminar caras](chapter:edges-and-hollowing#eliminar-caras) y [Empujar una cara hacia fuera o hacia dentro](chapter:select-and-arrange#empujar-una-cara-hacia-fuera-o-hacia-dentro)
 
 ## Redondeos y chaflanes
 
 ### ¿Cómo redondeo las esquinas de una caja o una placa?
 
-Para una pieza nueva, toma {{ui:shape.roundedBox}} de {{ui:library.section.basic}} en lugar de {{ui:shape.box}}. {{ui:prop.cornerFillet}} en sus propiedades, o el punto sobre el modelo, fija el radio de las cuatro esquinas verticales, y siguen redondas cuando cambias el tamaño. {{ui:prop.topBottomFillet}} redondea también las aristas de arriba y de abajo; déjalo en 0 para una placa plana. En un cuerpo que ya existe, selecciónalo, haz clic en {{ui:editor.tool.fillet}}, luego en {{ui:edge.verticalEdges}}, ajusta el tamaño y haz clic en {{ui:edge.apply}}.
+Para una pieza nueva, toma {{ui:shape.roundedBox}} de {{ui:library.section.basic}}, o una {{ui:shape.box}}, que pasa a serlo en cuanto la redondeas. {{ui:prop.cornerFillet}} en sus propiedades, o el punto sobre el modelo, fija el radio de las cuatro esquinas verticales, y siguen redondas cuando cambias el tamaño. {{ui:prop.topBottomFillet}} redondea también las aristas de arriba y de abajo; déjalo en 0 para una placa plana. En un cuerpo que ya existe, selecciónalo, haz clic en {{ui:editor.tool.fillet}}, luego en {{ui:edge.verticalEdges}}, ajusta el tamaño y haz clic en {{ui:edge.apply}}.
 
 Más información: [Achaflanar y redondear aristas](chapter:edges-and-hollowing#achaflanar-y-redondear-aristas)
 
@@ -298,7 +342,7 @@ Más información: [Achaflanar y redondear aristas](chapter:edges-and-hollowing#
 
 ### ¿Por qué han desaparecido mis redondeos después de cambiar el boceto?
 
-Después de {{ui:inspector.editSketch}}, el cuerpo se construye de nuevo y tiene aristas nuevas. layerling vuelve a poner los redondeos y chaflanes en las aristas que están donde estaban las antiguas, siempre que el cuerpo tenga tantas aristas como antes. Con una esquina más o menos se dejan fuera, y el mensaje dice cuántos. Deshacer lo recupera todo.
+Si cambias el boceto con {{ui:inspector.editSketch}}, el cuerpo se construye de nuevo y tiene aristas nuevas. layerling vuelve a poner los redondeos y chaflanes en las aristas que están donde estaban las antiguas, siempre que el cuerpo tenga tantas aristas como antes. Con una esquina más o menos se dejan fuera, y el mensaje dice cuántos. Deshacer lo recupera todo.
 
 Más información: [Convertirlo en un cuerpo](chapter:sketches#convertirlo-en-un-cuerpo)
 
@@ -310,7 +354,7 @@ Más información: [Hacer exacta una malla importada](chapter:files-and-saving#h
 
 ### ¿Cómo achaflano o redondeo aberturas en un cuerpo con textura de superficie o una malla densa?
 
-{{ui:inspector.surfaceTexture}} convierte una forma en una malla densa que supera el límite de 4.000 triángulos de {{ui:editor.tool.chamfer}} y {{ui:editor.tool.fillet}}, y reducirla con {{ui:editor.tool.simplify}} hasta 4.000 triángulos arruinaría las ranuras o motivos finos. Aplica la textura al final: desagrupa, pulsa {{ui:inspector.surfaceRemove}} ([[Alt+X]]) para recuperar la forma exacta lisa, agrúpala con los huecos, aplica {{ui:editor.tool.chamfer}} o {{ui:editor.tool.fillet}} en los bordes y vuelve a poner {{ui:inspector.surfaceTexture}} como último paso (deja {{ui:inspector.surfaceInside}} desactivado o usa {{ui:inspector.surfaceFacesPick}} para limitar el patrón a las paredes exteriores). En una malla STL importada, coloca un {{ui:shape.cylinder}} como hueco a ras de la abertura con la altura del chaflán, activa {{ui:inspector.keepProportions}} en {{ui:inspector.taper}}, haz {{ui:prop.topWidth}} mayor que {{ui:prop.bottomWidth}} en el doble del chaflán y agrupa para cortar un bisel de 45° directamente en la malla.
+{{ui:inspector.surfaceTexture}} convierte una forma en una malla densa que supera el límite de 4.000 triángulos de {{ui:editor.tool.chamfer}} y {{ui:editor.tool.fillet}}, y reducirla con {{ui:editor.tool.simplify}} hasta 4.000 triángulos arruinaría las ranuras o patrones finos. Aplica la textura al final: desagrupa, pulsa {{ui:inspector.surfaceRemove}} ([[Alt+X]]) para recuperar la forma exacta lisa, agrúpala con los huecos, aplica {{ui:editor.tool.chamfer}} o {{ui:editor.tool.fillet}} en los bordes y vuelve a poner {{ui:inspector.surfaceTexture}} como último paso (deja {{ui:inspector.surfaceInside}} desactivado o usa {{ui:inspector.surfaceFacesPick}} para limitar el patrón a las paredes exteriores). En una malla STL importada, coloca un {{ui:shape.cylinder}} como orificio a ras de la abertura con la altura del chaflán, activa {{ui:inspector.keepProportions}} en {{ui:inspector.taper}}, haz {{ui:prop.topWidth}} mayor que {{ui:prop.bottomWidth}} en el doble del chaflán y agrupa para cortar un bisel de 45° directamente en la malla.
 
 Más información: [Una textura de superficie](chapter:shapes#una-textura-de-superficie) y [Achaflanar y redondear aristas](chapter:edges-and-hollowing#achaflanar-y-redondear-aristas)
 
@@ -356,7 +400,7 @@ Más información: [Editar un grupo](chapter:solids-and-holes#editar-un-grupo)
 
 ### ¿Puedo enlazar copias para que al cambiar una cambien todas?
 
-No, y es a propósito. layerling funciona como Tinkercad: lo que ves es lo que tienes, y cambiar una pieza nunca cambia otra a tus espaldas. layerling no es un programa CAD paramétrico ni quiere serlo. Los enlaces entre piezas plantearían preguntas en casi todas las herramientas (agujeros en grupos, reflejar, redondear solo una copia, exportar), harían layerling más difícil de usar, sobre todo para principiantes, y supondrían muchísimo trabajo de programar y mantener. Para cambiar muchas copias a la vez, selecciónalas todas: una medida que escribas en sus ajustes se aplica a cada una, y cada una se queda donde está.
+No, y es a propósito. En layerling trabajas directamente con los cuerpos: lo que ves es lo que tienes, y cambiar una pieza nunca cambia otra a tus espaldas. layerling no es un programa CAD paramétrico ni quiere serlo. Los enlaces entre piezas plantearían preguntas en casi todas las herramientas (agujeros en grupos, reflejar, redondear solo una copia, exportar), harían layerling más difícil de usar, sobre todo para principiantes, y supondrían muchísimo trabajo de programar y mantener. Para cambiar muchas copias a la vez, selecciónalas todas: una medida que escribas en sus ajustes se aplica a cada una, y cada una se queda donde está.
 
 Más información: [Cambiar varias piezas a la vez](chapter:select-and-arrange#cambiar-varias-piezas-a-la-vez)
 
@@ -372,6 +416,12 @@ Abre la vista del historial, mueve el control deslizante al estado que todavía 
 
 Más información: [Mirar atrás: la vista del historial](chapter:select-and-arrange#mirar-atras-la-vista-del-historial)
 
+### ¿Cómo relleno un orificio que ya no necesito?
+
+Si el orificio sigue formando parte de un grupo, sepáralo con {{ui:editor.tool.ungroup}}, elimina el cuerpo que hace el orificio y vuelve a agrupar el resto. Si pertenece al propio cuerpo, selecciona el cuerpo, haz clic en {{ui:editor.tool.deleteFace}}, mantén pulsada [[Mayús]] y haz clic dentro del orificio para seleccionar toda su pared, y luego pulsa [[Supr]]: las caras de alrededor cierran el hueco. En un orificio con esquinas, haz clic en cada pared, y en uno con fondo, también en el fondo. Un archivo STL, OBJ o 3MF importado necesita antes {{ui:editor.tool.makeExact}}. Si layerling dice que el hueco no se puede cerrar, coloca un sólido propio dentro del orificio y agrupa ambos.
+
+Más información: [Eliminar caras](chapter:edges-and-hollowing#eliminar-caras)
+
 ### ¿Cómo pongo un agujero en el centro de un triángulo?
 
 {{ui:editor.tool.align}} ya centra un {{ui:shape.polygon}} de tres lados en su centro geométrico natural, el punto que está a la misma distancia de las tres esquinas, donde va un eje o un tornillo. Centra el agujero con {{ui:editor.tool.align}} de izquierda a derecha y de delante atrás, y quedará justo en el centro sin necesidad de ningún desplazamiento adicional. Los tres lados de un {{ui:shape.polygon}} son iguales cuando {{ui:prop.length}} es {{ui:prop.width}} por 0,866: con 30 mm de ancho, la longitud es 25,98 mm.
@@ -386,7 +436,7 @@ Más información: [Líneas de construcción](chapter:sketches#lineas-de-constru
 
 ### ¿Qué altura tiene un cuerpo hecho a partir de un boceto y cómo la cambio?
 
-No hay un paso aparte para estirar el contorno hacia arriba. {{ui:sketch.extrude}} solo indica en qué se convertirá el contorno, y {{ui:sketch.finishSketch}} crea entonces el cuerpo con 10 mm de altura. Selecciónalo y cambia {{ui:prop.height}} en sus propiedades, como con cualquier otra forma.
+Indica {{ui:sketch.extrudeHeight}} directamente en la barra superior del boceto (10 mm por defecto) antes de hacer clic en {{ui:sketch.finishSketch}}. Después también puedes seleccionar el cuerpo y cambiar {{ui:prop.height}} en sus propiedades, como en cualquier otra forma.
 
 Más información: [Convertirlo en un cuerpo](chapter:sketches#convertirlo-en-un-cuerpo)
 
@@ -404,19 +454,19 @@ Más información: [Espaciado igual](chapter:select-and-arrange#espaciado-igual)
 
 ### ¿Cómo hago que el fondo de un cuerpo vaciado sea más grueso que sus paredes?
 
-{{ui:editor.tool.hollow}} da a las paredes y al fondo el mismo grosor. Primero vacía el cuerpo, luego selecciónalo y abre {{ui:faceTool.title}} en el grupo {{ui:editor.section.mirrorPattern}}, haz clic en el interior del fondo, elige {{ui:faceTool.direction.out}}, deja {{ui:faceTool.inset}} en 0 y pon {{ui:faceTool.depth}} en el grosor adicional, por ejemplo 2 mm para un fondo de 4 mm bajo paredes de 2 mm. Después haz clic en {{ui:faceTool.apply}}. El tamaño exterior se mantiene como estaba.
+En la ventana {{ui:editor.tool.hollow}}, activa {{ui:shell.floorOwn}} y ajusta {{ui:shell.floorThickness}}, por ejemplo 4 mm bajo paredes de 2 mm. Si el cuerpo ya está vaciado, selecciónalo y abre {{ui:faceTool.title}} en el grupo {{ui:editor.section.mirrorPattern}}, haz clic en el interior del fondo, elige {{ui:faceTool.direction.out}}, deja {{ui:faceTool.inset}} en 0 y pon {{ui:faceTool.depth}} en el grosor adicional, por ejemplo 2 mm para un fondo de 4 mm bajo paredes de 2 mm. Después haz clic en {{ui:faceTool.apply}}. El tamaño exterior se mantiene como estaba.
 
 Más información: [Empujar una cara hacia fuera o hacia dentro](chapter:select-and-arrange#empujar-una-cara-hacia-fuera-o-hacia-dentro)
 
 ### ¿Por qué las copias de un patrón circular quedan tan separadas?
 
-Un patrón circular gira las copias alrededor de un centro, y la distancia de la pieza a ese centro es el radio. Si no fijas un punto de giro, el centro es el medio de la placa. Una pieza alejada del medio obtiene por eso un círculo grande. Para un anillo ajustado pon {{ui:array.centerX}} y {{ui:array.centerY}} del patrón en la posición de la propia pieza, o haz clic en una cara de la pieza con {{ui:editor.tool.rotationPivot}} antes de abrir el patrón.
+Un patrón circular gira las copias alrededor de un centro, y la distancia de la pieza a ese centro es el radio. Si no fijas un punto de giro, el centro es el medio de la placa. Una pieza alejada del medio obtiene por eso un círculo grande. Para un anillo ajustado pon {{ui:array.centerX}} y {{ui:array.centerY}} del patrón en la posición de un punto al lado de la pieza, tan alejado de ella como el radio que deba tener el anillo, o haz clic en una cara cercana a ese punto con {{ui:editor.tool.rotationPivot}} antes de abrir el patrón.
 
 Más: [Patrones: fila y círculo](chapter:select-and-arrange#patrones-fila-y-circulo)
 
 ### ¿Cómo elijo qué mitad de una división lleva las espigas?
 
-Con {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} y {{ui:split.connectors.dovetail}}, las espigas, el labio o la lengüeta van siempre en la mitad detrás de la flecha del plano de corte (la mitad menos), y los orificios, el rebaje o la ranura en la mitad a la que apunta la flecha (la mitad más). Haz clic en {{ui:split.swapSides}} en la ventana {{ui:split.title}} para girar el plano 180° en su sitio: ambas mitades intercambian sus papeles sin mover el corte. Una cola de milano los intercambia por sí sola en un corte donde la mitad con el menos tiene sitio para más ranuras que la mitad con el más, como en una pieza engrosada a un solo lado del corte; así cada corte conserva sus lengüetas.
+Con {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} y {{ui:split.connectors.snaps}}, los tetones, el labio, la lengüeta o las aletas van siempre en la mitad detrás de la flecha del plano de corte (la mitad menos), y los orificios, el rebaje, la ranura o la hendidura en la mitad a la que apunta la flecha (la mitad más). Haz clic en {{ui:split.swapSides}} en la ventana {{ui:split.title}} para girar el plano 180° en su sitio: ambas mitades intercambian sus papeles sin mover el corte. Una cola de milano los intercambia por sí sola en un corte donde la mitad con el menos tiene sitio para más ranuras que la mitad con el más, como en una pieza engrosada a un solo lado del corte; así cada corte conserva sus lengüetas.
 
 Más información: [Dividir](chapter:solids-and-holes#dividir)
 
@@ -440,9 +490,39 @@ Más información: [La lista de objetos](chapter:select-and-arrange#the-object-l
 
 ### ¿Cómo escribo una unidad o un porcentaje en un campo de medida?
 
-Cualquier campo de longitud acepta una unidad detrás del número (`mm`, `cm`, `m`, `in` o `"`, `ft` o `'`, `stud`) y la convierte a la unidad del campo, incluidas fracciones de pulgada (`1 5/8 in`), varias unidades (`1 ft 2 in`) y sumas (`1 in + 3 mm`). Un porcentaje se aplica al valor actual: `50%` lo reduce a la mitad, `110%` añade una décima parte y `(40+10)%` también funciona. Una suma con signo de porcentaje como `10+10%` se deja sin leer porque podría significar 10,1 u 11: escribe `110%` o `10*1.1`.
+Cualquier campo de longitud acepta una unidad detrás del número (`mm`, `cm`, `m`, `in` o `"`, `ft` o `'`, `stud`) y la convierte a la unidad del campo, incluidas fracciones de pulgada (`1 5/8 in`), varias unidades (`1 ft 2 in`) y sumas (`1 in + 3 mm`). En la anchura, la longitud, la altura y el diámetro, un porcentaje se aplica al valor actual: `50%` lo reduce a la mitad, `110%` añade una décima parte y `(40+10)%` también funciona. Una suma con signo de porcentaje como `10+10%` se deja sin leer porque podría significar 10,1 u 11: escribe `110%` o `10*1.1`.
 
 Más información: [Formas](chapter:shapes#los-ajustes-de-la-forma)
+
+### ¿Cómo pongo un texto o una pieza encima de otra pieza?
+
+Selecciónala y pulsa [[C]], o haz clic derecho en ella y elige {{ui:contextMenu.carry}}. Entonces sigue al puntero del ratón y se posa sobre la cara que tenga debajo, también el fondo de una caja o una cara inclinada, como Cruise en Tinkercad. Un clic la deja ahí y [[Esc]] la deja donde estaba. {{ui:editor.tool.layFlat}} hace otra cosa: gira una pieza para que la cara en la que haces clic quede sobre el plano de trabajo.
+
+Más información: [Apoyar sobre una cara](chapter:select-and-arrange#apoyar-sobre-una-cara)
+
+### ¿Cómo embuto un texto a ras en otra pieza?
+
+Coloca el texto de modo que entre en la pieza tanto como quieras que quede embutido y su cara superior quede a ras de la superficie. Selecciona el texto y la pieza, haz clic en {{ui:editor.tool.cutOut}}, deja {{ui:cutOut.clearance}} en 0 y haz clic en {{ui:cutOut.apply}}: la pieza recibe un hueco con la forma de las letras y el texto queda dentro, a ras, como un cuerpo propio al que puedes dar otro color o imprimir con otro filamento. Un logotipo o cualquier otro sólido funciona igual.
+
+Más información: [Recortar un cuerpo de otro](chapter:solids-and-holes#cutting-one-body-out-of-another)
+
+### ¿Cómo rebajo un logotipo hasta una profundidad determinada en una pieza?
+
+Coloca el logotipo, por ejemplo un boceto o un SVG importado, delante de la cara en la que debe entrar, sobre una tapa por ejemplo; no hace falta que se toquen. Selecciona primero el logotipo, luego la pieza y haz clic en {{ui:editor.tool.punch}}. Elige {{ui:punch.depthLimit}}, ajusta {{ui:punch.depth}}, por ejemplo 1 mm, y haz clic en {{ui:punch.apply}}: la pieza recibe una cavidad de fondo plano con la forma del logotipo. El logotipo se queda donde está; bórralo u ocúltalo si ya no lo necesitas. Si una pieza de otro color va a ir dentro de la cavidad, ajusta una {{ui:punch.clearance}} para que encaje.
+
+Más información: [Troquelar un contorno a través de un cuerpo](chapter:solids-and-holes#troquelar-un-contorno-a-traves-de-un-cuerpo)
+
+### ¿Cómo construyo el casco de un barco o el fuselaje de un avión a partir de sus secciones transversales?
+
+Dibuja cada sección transversal (cuaderna) como un boceto propio o impórtala como SVG, cada una con un contorno. Apílalas tumbadas en plano, cada una a la altura que le corresponde a lo largo del casco, selecciona todas, hasta doce, y haz clic en {{ui:editor.tool.loftSketches}}. {{ui:inspector.loftSmooth}} en los ajustes guía las paredes en una sola curva a través de todas ellas. Después gira el cuerpo terminado para tumbar el casco. Si más adelante quieres cambiar una sección transversal, abre el cuerpo con {{ui:group.edit}}.
+
+Más información: [{{ui:editor.tool.loftSketches}}](chapter:solids-and-holes#interseccion)
+
+### ¿Puedo imprimir la biblioteca de formas?
+
+Sí. La sección [Todas las formas de un vistazo](chapter:shapes#todas-las-formas-de-un-vistazo) muestra todas las formas de la biblioteca en sus secciones con su imagen y su nombre. El botón que está encima imprime la hoja por separado o la guarda como PDF, con una línea debajo de cada forma para tus propias notas.
+
+Más información: [Todas las formas de un vistazo](chapter:shapes#todas-las-formas-de-un-vistazo)
 
 ## Impresión y exportación
 
@@ -458,9 +538,9 @@ Un archivo STL no lleva unidad, solo números. layerling los escribe en milímet
 
 Más información: [Exportar](chapter:files-and-saving#exportar)
 
-### Mi 3MF se abre en una sola placa en el slicer. ¿Cómo consigo una placa por pieza?
+### Mi 3MF se abre en una sola placa en el laminador. ¿Cómo consigo una placa por pieza?
 
-El 3MF de layerling no lleva placas propias: Bambu Studio y OrcaSlicer solo leen las placas de un 3MF junto con los ajustes del proyecto, y estos sustituirían tus propios perfiles de impresora, filamento y proceso, por eso la exportación los omite. Tras abrir el archivo pulsa **Arrange** (A) en el slicer: las piezas que ocupan casi toda la cama van una por placa. O elige {{ui:export.platesEach}} en {{ui:export.plates}} al exportar: obtienes un ZIP con un 3MF por placa.
+El 3MF de layerling no lleva placas propias: Bambu Studio y OrcaSlicer solo leen las placas de un 3MF junto con los ajustes del proyecto, y estos sustituirían tus propios perfiles de impresora, filamento y proceso, por eso la exportación los omite. Tras abrir el archivo pulsa **Arrange** (A) en el laminador: las piezas que ocupan casi toda la cama van una por placa. O elige {{ui:export.platesEach}} en {{ui:export.plates}} al exportar: obtienes un ZIP con un 3MF por placa, o con {{ui:export.saveToShared}} los archivos sueltos en la carpeta del servidor.
 
 Más información: [Exportar](chapter:files-and-saving#exportar)
 
@@ -474,11 +554,41 @@ Si tu laminador, por ejemplo Creality Print, no toma los colores de cuerpos sepa
 
 Más información: [Pintar en varios colores](chapter:shapes#pintar-en-varios-colores)
 
+### ¿Cómo imprimo dos materiales, como TPU y PETG, para que queden bien unidos?
+
+Activa el **beam interlocking** (entrelazado de vigas) en el laminador: donde se tocan los dos filamentos, imprime vigas de cada uno dentro del otro y cambia su dirección cada pocas capas. Lo tienen OrcaSlicer, Bambu Studio y PrusaSlicer 2.9; de fábrica está desactivado. De layerling necesita dos cuerpos que se toquen sin hueco: corta la pieza con {{ui:editor.tool.split}}, con {{ui:split.connectors}} en {{ui:split.connectors.none}}, da a cada mitad su propio color y exporta en 3MF. En el laminador, mantén las dos como partes de un mismo objeto. Si quieres que el propio modelo también las sujete, elige {{ui:split.connectors.dovetail}}, pon {{ui:split.connectorClearance}} a 0 y desactiva {{ui:split.dovetailChamfers}}. Imprime antes una pequeña pieza de prueba, porque no todos los pares de materiales se unen igual de bien.
+
+Más información: [Dividir](chapter:solids-and-holes#dividir)
+
 ### Mis piezas no encajan entre sí. ¿Cuánta holgura necesitan?
 
 Normalmente de 0,2 a 0,4 mm, según la impresora. La prueba de ajuste la mide: imprime la placa pequeña con siete orificios, busca el orificio más estrecho en el que la espiga todavía gira e introduce ese valor como holgura de tu impresora. A partir de entonces, las nuevas tapas, colas de milano y roscas parten de él.
 
 Más información: [La holgura de tu impresora: la prueba de ajuste](chapter:printing#la-holgura-de-tu-impresora-la-prueba-de-ajuste)
+
+### Mis bloques de construcción encajan demasiado apretados o demasiado flojos. ¿Cómo encuentro el ajuste correcto?
+
+Selecciona un bloque y haz clic en {{ui:workspace.fitTestMake}} en sus ajustes. Se ponen doce bloques pequeños en la placa, cada uno con un ajuste distinto y su número en la parte delantera. Imprímelos y pruébalos en bloques que tengas. Escribe el número del que mejor sujete en {{ui:brick.play}} de un bloque y haz clic en {{ui:brick.playForAll}}: todos los bloques del diseño reciben este ajuste y los nuevos empiezan con él. Los bloques bloqueados y los que están en grupos conservan el suyo. Si por debajo sujeta mejor otro número, activa {{ui:brick.playUnderOwn}} y escríbelo en {{ui:brick.playTubes}} / {{ui:brick.playPins}}. Si los bloques se sueltan donde solo su borde se apoya en espigas, sube {{ui:brick.wall}}.
+
+Más información: [Bloques de construcción](chapter:shapes#bloques-de-construccion)
+
+### Mi tornillo entra en la tuerca impresa, pero no en el agujero roscado. ¿Por qué?
+
+Un {{ui:thread.bore}} se corta igual que una {{ui:thread.nut}}, pero tiene sus propios ajustes y no toma los de tu tuerca. Lo más fácil: duplica la tuerca que encaja, pon {{ui:inspector.threadRole}} en {{ui:thread.bore}}, así conserva {{ui:prop.clearance}} y la holgura axial, y ajusta la longitud. Después usa {{ui:editor.tool.ungroup}} en la pieza, cambia la rosca antigua por esta y vuelve a {{ui:editor.tool.group}}. Una rosca a través de una pieza gruesa es más larga que en una tuerca y gira más dura; si sigue atascándose, añade 0,1 mm de {{ui:prop.clearance}}.
+
+Más información: [Roscas para impresión 3D](chapter:threads-and-mechanics#roscas-para-impresion-3d)
+
+### ¿Puedo comprobar las piezas móviles antes de imprimirlas?
+
+layerling no simula movimientos, articulaciones ni flujos, pero puedes comprobar las piezas posición por posición. {{ui:editor.tool.clearance}} muestra para cada par si las piezas se solapan, se tocan o están demasiado juntas. En una pieza que gira, coloca el punto de giro sobre el eje con {{ui:editor.tool.rotationPivot}}, escribe un ángulo en {{ui:inspector.rotation}} y vuelve a comprobar. Así solo encuentras colisiones en las posiciones que pruebas.
+
+Más información: [Comprobar la holgura](chapter:measuring-and-notes#comprobar-la-holgura), [Girar y fijar el punto de giro](chapter:select-and-arrange#girar-y-fijar-el-punto-de-giro)
+
+### ¿Cómo compruebo antes de imprimir si una tapa encaja en su caja?
+
+Selecciona la tapa o su caja y haz clic en {{ui:editor.tool.clearance}}. Una tapa hecha con {{ui:editor.tool.lid}} recibe su propia fila, incluso si está al lado de la caja: la comprobación la coloca mentalmente cerrada sobre la caja y muestra el hueco más estrecho en el lateral. Si la tapa no entra, lo que estorba aparece en rojo. Si el hueco es demasiado justo, vuelve a hacer la tapa con un valor mayor en {{ui:lid.gap}}. Las tapas de rosca, de bayoneta, de corredera, con bisagra, con cierres, con correa o divididas figuran como {{ui:clearance.kind.unchecked}} en la lista; para esas, imprime un pequeño par de prueba.
+
+Más información: [Comprobar la holgura](chapter:measuring-and-notes#comprobar-la-holgura)
 
 ### ¿Por qué dice layerling que una pieza no cabe en la impresora?
 
@@ -488,7 +598,7 @@ Más información: [Cuando algo no cabe](chapter:printing#cuando-algo-no-cabe)
 
 ### ¿Por qué se descuelgan por arriba los agujeros laterales al imprimir?
 
-Un agujero tumbado tiene que puentearse por arriba, y ahí el filamento se descuelga. Un agujero con punta arriba lo evita, porque cada capa se apoya en la de abajo. Para un solo agujero, añade la forma {{ui:shape.teardrop}}, conviértela en agujero y agrúpala con la pieza. Para muchos, abre {{ui:holePattern.title}} y elige {{ui:holePattern.form.teardrop}} en {{ui:holePattern.form}}.
+Un agujero tumbado tiene que puentearse por arriba, y ahí el filamento se descuelga. Un agujero con punta arriba lo evita, porque cada capa se apoya en la de abajo. Para un solo agujero, añade la forma {{ui:shape.teardrop}}, conviértela en orificio y agrúpala con la pieza. Para muchos, abre {{ui:holePattern.title}} y elige {{ui:holePattern.form.teardrop}} en {{ui:holePattern.form}}.
 
 Más información: [Orificio en lágrima](chapter:threads-and-mechanics#orificio-en-lagrima)
 
@@ -525,6 +635,6 @@ Más información: [Informar de un error](chapter:files-and-saving#informar-de-u
 
 ### ¿Dónde puedo descargar el logotipo de layerling?
 
-El símbolo, el logotipo con el nombre para fondos claros y oscuros y el icono de la aplicación están disponibles como SVG, PNG transparente y en un único archivo ZIP en la [página de logotipos](/logos.html?lang=es). Puedes usarlos en vídeos, tutoriales, artículos o mensajes de foros sobre layerling.
+El símbolo, el logotipo con el nombre para fondos claros y oscuros y el icono de la aplicación están disponibles como SVG, PNG transparente y en un único archivo ZIP en la [página de logotipos](/logos.html?lang=es). Puedes usarlos en vídeos, tutoriales, artículos o mensajes de foros sobre layerling. En la misma página hay también banners de perfil, por ejemplo para MakerWorld, e insignias «Made in layerling.com» para la esquina de las fotos de tus modelos.
 
 Más información: [Ayuda y comentarios](chapter:offline-and-install#ayuda-y-comentarios)

@@ -1,11 +1,19 @@
 import type { ManifoldToplevel, Mat4 } from "manifold-3d";
-import { paddedCutterShape, shapeToManifoldSolid, disposeManifold } from "@/lib/editorBooleans";
+import { disposeManifold, targetsToManifoldSolid } from "@/lib/editorBooleans";
 import { getManifoldRuntime, type ManifoldSolid } from "@/lib/editorMeshCore";
-import { numberLocale, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { formatLengthWithUnit } from "@/lib/measurementUnits";
+import { isProgramLoadErrorMessage } from "@/lib/programLoadError";
+import { localizedErrorDetail } from "@/lib/userErrors";
 import { createLocalId } from "@/lib/localIds";
 import { splitShapeFromWorldPositions } from "@/lib/modelSplit";
+import { displayShapeName } from "@/lib/shapeCatalog";
 import { canonicalizeShape, isNonSolidShape } from "@/lib/workplaneShapes";
-import type { WorkplaneShape } from "@/types/layerling";
+import { noteManifoldFault } from "@/lib/manifoldHandle";
+import type { WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
+
+export type FlexiLengthWorkspace = Pick<WorkplaneWorkspaceSettings, "units" | "scale" | "accuracy"> & { inchFormat?: WorkplaneWorkspaceSettings["inchFormat"] };
+const DEFAULT_FLEXI_WORKSPACE: FlexiLengthWorkspace = { units: "Metric (Default)", scale: "1:1 (millimeters)", accuracy: 1 };
 
 /**
  * Flexi joints: a body lying flat on the plate is cut across its length into links, and every cut gets a joint printed
@@ -283,7 +291,16 @@ function jointSite(runtime: ManifoldToplevel, alongUp: ManifoldSolid, u: number,
  * The joints for a body in the joint frame, sized to its cross-section at each cut and checked that the socket's ring
  * lies in the body there; or why they do not fit (joints counted from 1).
  */
-function planJoints(runtime: ManifoldToplevel, body: ManifoldSolid, positions: readonly number[], options: FlexiOptions, created: { delete?: () => void }[]): FlexiJointPlan[] | FlexiError {
+function planJoints(
+  runtime: ManifoldToplevel,
+  body: ManifoldSolid,
+  positions: readonly number[],
+  options: FlexiOptions,
+  low: number,
+  high: number,
+  far: number,
+  created: { delete?: () => void }[],
+): FlexiJointPlan[] | FlexiError {
   const alongUp = body.transform(ALONG_UP);
   created.push(alongUp);
   const plans: FlexiJointPlan[] = [];
@@ -298,6 +315,7 @@ function planJoints(runtime: ManifoldToplevel, body: ManifoldSolid, positions: r
     let knuckle = Math.min(options.size !== undefined ? options.size / 2 : AUTO_KNUCKLE, fits);
     if (knuckle < MIN_KNUCKLE) return { code: "tooThin", joint: index + 1, value: 2 * site.halfWidth };
     let plan: FlexiJointPlan | null = null;
+    let splitLink0 = false;
     while (knuckle >= MIN_KNUCKLE) {
       const { bulge, foot } = flexiKnuckleProfile(knuckle, height);
       if (bulge < MIN_BULGE) return { code: "tooFlat", joint: index + 1, value: height };
@@ -314,12 +332,36 @@ function planJoints(runtime: ManifoldToplevel, body: ManifoldSolid, positions: r
       created.push(inside);
       const neck = flexiNeck(knuckle, foot, options.clearance, options.swing);
       if (inside.volume() >= 0.97 * probe.volume() && neck) {
-        plan = { u, v: site.v, bottom: site.bottom, top: site.top, knuckle, foot, bulge, ring, neck: neck.neck, opening: neck.opening, swing: neck.swing, halfWidth: site.halfWidth };
+        const candidate: FlexiJointPlan = { u, v: site.v, bottom: site.bottom, top: site.top, knuckle, foot, bulge, ring, neck: neck.neck, opening: neck.opening, swing: neck.swing, halfWidth: site.halfWidth };
+        // For the first joint, verify the actual cut keeps link 0 in one piece: if the socket's clearance circle slices
+        // past the start of link 0 and disconnects the neck from its side wings, try a smaller knuckle. Negative-volume
+        // shells are internal cavities inside link 0, not disconnected solid pieces.
+        if (index === 0) {
+          const sideA = jointSideA(runtime, candidate, options.clearance, low, high, far, created);
+          const link0 = body.intersect(sideA);
+          created.push(link0);
+          const pieces = link0.decompose();
+          created.push(...pieces);
+          const bodies = pieces.filter((piece) => piece.volume() > 0);
+          if (bodies.length > 1) {
+            const beforeCut = body.trimByPlane([-1, 0, 0], -(candidate.u + candidate.knuckle));
+            created.push(beforeCut);
+            const baseParts = beforeCut.decompose();
+            created.push(...baseParts);
+            const baseBodies = baseParts.filter((piece) => piece.volume() > 0).length;
+            if (bodies.length > baseBodies) {
+              splitLink0 = true;
+              knuckle *= 0.85;
+              continue;
+            }
+          }
+        }
+        plan = candidate;
         break;
       }
       knuckle *= 0.85;
     }
-    if (!plan) return { code: "tooThin", joint: index + 1, value: 2 * site.halfWidth };
+    if (!plan) return splitLink0 ? { code: "tooShort" } : { code: "tooThin", joint: index + 1, value: 2 * site.halfWidth };
     const previous = plans[plans.length - 1];
     if (previous && plan.u - previous.u < flexiMinimumSpacing(previous, plan, options.clearance)) {
       return { code: "tooClose", joint: index + 1, value: flexiMinimumSpacing(previous, plan, options.clearance) };
@@ -365,6 +407,29 @@ function knuckleColumn(runtime: ManifoldToplevel, plan: FlexiJointPlan, grow: nu
   return solid;
 }
 
+/** The A side of a joint (towards -u): its side of the V beyond the socket's ring, the knuckle and the neck. */
+function jointSideA(runtime: ManifoldToplevel, plan: FlexiJointPlan, clearance: number, low: number, high: number, far: number, created: { delete?: () => void }[]) {
+  const track = <T extends { delete?: () => void }>(value: T) => {
+    created.push(value);
+    return value;
+  };
+  const half = Math.PI / 2 - plan.swing / 2;
+  // Each side's edges lie half the clearance off the V's rays, so the apex moves along the axis.
+  const shift = clearance / 2 / Math.sin(half);
+  const ray = (from: [number, number], angle: number, length: number): [number, number] => [from[0] + length * Math.cos(angle), from[1] + length * Math.sin(angle)];
+  const sector = (apex: [number, number], middle: number, spread: number, length: number) => prism(runtime, [apex, ray(apex, middle - spread, length), ray(apex, middle, length), ray(apex, middle + spread, length)], low, high, created);
+
+  const sideA = sector([plan.u - shift, plan.v], Math.PI, half, far);
+  const clear = track(runtime.CrossSection.circle(plan.ring + clearance, 96));
+  const clearRaised = track(clear.extrude(high - low));
+  const clearColumn = track(clearRaised.translate([plan.u, plan.v, low]));
+  const outerA = track(sideA.subtract(clearColumn));
+  const knuckle = knuckleColumn(runtime, plan, 0, low, high, created);
+  const reach = plan.ring + clearance + 0.5;
+  const neck = prism(runtime, [[plan.u - reach, plan.v - plan.neck], [plan.u, plan.v - plan.neck], [plan.u, plan.v + plan.neck], [plan.u - reach, plan.v + plan.neck]], low, high, created);
+  return track(runtime.Manifold.union([outerA, knuckle, neck]));
+}
+
 /**
  * The two sides of a joint: what the link before it (A, towards -u) and the link after it (B) may have there. A has its
  * side of the V beyond the socket's ring, the knuckle and the neck; B its side of the V, the ring round the socket open
@@ -377,21 +442,12 @@ function jointSides(runtime: ManifoldToplevel, plan: FlexiJointPlan, clearance: 
     return value;
   };
   const half = Math.PI / 2 - plan.swing / 2;
-  // Each side's edges lie half the clearance off the V's rays, so the apex moves along the axis.
   const shift = clearance / 2 / Math.sin(half);
   const ray = (from: [number, number], angle: number, length: number): [number, number] => [from[0] + length * Math.cos(angle), from[1] + length * Math.sin(angle)];
   const sector = (apex: [number, number], middle: number, spread: number, length: number) => prism(runtime, [apex, ray(apex, middle - spread, length), ray(apex, middle, length), ray(apex, middle + spread, length)], low, high, created);
   const pivot: [number, number] = [plan.u, plan.v];
 
-  const sideA = sector([plan.u - shift, plan.v], Math.PI, half, far);
-  const clear = track(runtime.CrossSection.circle(plan.ring + clearance, 96));
-  const clearRaised = track(clear.extrude(high - low));
-  const clearColumn = track(clearRaised.translate([plan.u, plan.v, low]));
-  const outerA = track(sideA.subtract(clearColumn));
-  const knuckle = knuckleColumn(runtime, plan, 0, low, high, created);
-  const reach = plan.ring + clearance + 0.5;
-  const neck = prism(runtime, [[plan.u - reach, plan.v - plan.neck], [plan.u, plan.v - plan.neck], [plan.u, plan.v + plan.neck], [plan.u - reach, plan.v + plan.neck]], low, high, created);
-  const a = track(runtime.Manifold.union([outerA, knuckle, neck]));
+  const a = jointSideA(runtime, plan, clearance, low, high, far, created);
 
   const sideB = sector([plan.u + shift, plan.v], 0, half, far);
   const disc = track(runtime.CrossSection.circle(plan.ring, 96));
@@ -611,9 +667,14 @@ export function automaticFlexiJoints(length: number, width: number, clearance = 
   return clamp(Math.floor(length / spacing) - 1, 1, 15);
 }
 
-/** How many folding hinges a body `length` long gets when none are asked for: bands about 11 mm wide, as on a flexi keychain. */
-export function automaticFoldJoints(length: number) {
-  return clamp(Math.round(length / 11) - 1, 1, 15);
+/** How many folding hinges a body `length` long gets when none are asked for: bands about 11 mm wide, as on a flexi keychain, and no closer than `height` allows. */
+export function automaticFoldJoints(length: number, height?: number, clearance = FLEXI_DEFAULTS.clearance, swing = DEFAULT_FLEXI_FOLD) {
+  const byBand = Math.round(length / 11) - 1;
+  if (height === undefined || !(height > 0)) return clamp(byBand, 1, 15);
+  const radians = (swing * Math.PI) / 180;
+  const radius = FOLD_RADIUS * height;
+  const spacing = 2 * radius + 2 * clearance + 0.5 + height * Math.tan(radians / 2);
+  return clamp(Math.min(byBand, Math.floor((length - 1e-6) / spacing) - 1), 1, 15);
 }
 
 /**
@@ -647,8 +708,8 @@ export function articulateSolid(runtime: ManifoldToplevel, body: ManifoldSolid, 
       if (positions.some((u) => u <= bounds.min[0] + 1 || u >= bounds.max[0] - 1) || positions.some((u, index) => index > 0 && u <= positions[index - 1])) {
         return { error: { code: "tooShort" } };
       }
-      plans = fold ? planFolds(runtime, local, positions, options, created) : planJoints(runtime, local, positions, options, created);
-      if (!("code" in plans) || plans.code !== "tooClose" || options.joints !== undefined || count <= 1) break;
+      plans = fold ? planFolds(runtime, local, positions, options, created) : planJoints(runtime, local, positions, options, low, high, far, created);
+      if (!("code" in plans) || (plans.code !== "tooClose" && !(fold && plans.code === "tooShort")) || options.joints !== undefined || count <= 1) break;
       count -= 1;
     }
     if ("code" in plans) return { error: plans };
@@ -672,38 +733,36 @@ export function articulateSolid(runtime: ManifoldToplevel, body: ManifoldSolid, 
     handedOver = true;
     return fold ? { links, plans: [], folds: plans as FlexiFoldPlan[] } : { links, plans: plans as FlexiJointPlan[], folds: [] };
   } catch (error) {
+    noteManifoldFault(error);
     return { error: { code: "kernel", message: error instanceof Error ? error.message : String(error ?? "") } };
   } finally {
     Array.from(new Set(handedOver ? created : [...created, ...links])).forEach(disposeManifold);
   }
 }
 
-/** A size in mm as the interface's language writes it, to one decimal. */
-function millimetres(value = 0) {
-  return value.toLocaleString(numberLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
-
 /** The message for why the joints could not be made. */
-export function flexiErrorMessage(error: FlexiError) {
+export function flexiErrorMessage(error: FlexiError, workspace: FlexiLengthWorkspace = DEFAULT_FLEXI_WORKSPACE) {
+  const length = (value = 0) => formatLengthWithUnit(value, workspace);
   switch (error.code) {
     case "notClosed":
       return t("flexi.error.notClosed");
     case "tooShort":
       return t("flexi.error.tooShort");
     case "tooThin":
-      return t("flexi.error.tooThin", { joint: error.joint, size: millimetres(error.value) });
+      return t("flexi.error.tooThin", { joint: error.joint, size: length(error.value) });
     case "foldTooThin":
-      return t("flexi.error.foldTooThin", { joint: error.joint, size: millimetres(error.value), need: millimetres(error.need) });
+      return t("flexi.error.foldTooThin", { joint: error.joint, size: length(error.value), need: length(error.need) });
     case "foldTwoParts":
       return t("flexi.error.foldTwoParts", { joint: error.joint });
     case "tooFlat":
-      return t("flexi.error.tooFlat", { joint: error.joint, size: millimetres(error.value) });
+      return t("flexi.error.tooFlat", { joint: error.joint, size: length(error.value) });
     case "tooClose":
-      return t("flexi.error.tooClose", { joint: error.joint, size: millimetres(error.value) });
+      return t("flexi.error.tooClose", { joint: error.joint, size: length(error.value) });
     case "empty":
       return t("flexi.error.empty", { link: error.joint });
     default:
-      return error.message ? t("flexi.error.kernel", { message: error.message }) : t("flexi.error.kernelUnknown");
+      if (error.message && isProgramLoadErrorMessage(error.message)) return localizedErrorDetail(error.message);
+      return error.message ? t("flexi.error.kernel", { message: localizedErrorDetail(error.message) }) : t("flexi.error.kernelUnknown");
   }
 }
 
@@ -724,40 +783,27 @@ export type FlexiShapesResult =
  * The selected bodies made into links: the solids joined, the holes among them cut away, then cut into links with joints
  * between them. The links are meshes named after the first body and keep its colour.
  */
-export async function articulateShapes(targets: readonly WorkplaneShape[], given: FlexiOptions): Promise<FlexiShapesResult> {
+export async function articulateShapes(targets: readonly WorkplaneShape[], given: FlexiOptions, workspace?: FlexiLengthWorkspace): Promise<FlexiShapesResult> {
   // A hidden body is left out, as the export leaves it out; holes stick out a hair, as the mould and the lid cut them
   // (Antigravity, rounds 34 and 35), so one flush with a face leaves no skin over it.
   const shown = targets.filter((shape) => !shape.hidden);
   const solids = shown.filter((shape) => !shape.hole && !isNonSolidShape(shape));
-  const holes = shown.filter((shape) => shape.hole).map(paddedCutterShape);
   if (!solids.length) return { links: null, error: t("flexi.error.needsBody") };
   const created: ManifoldSolid[] = [];
   try {
     const runtime = await getManifoldRuntime();
-    const closed = (part: ManifoldSolid | null): part is ManifoldSolid => Boolean(part && part.status() === "NoError" && part.numTri() > 0);
-    const builtParts = solids.map((shape) => shapeToManifoldSolid(runtime, shape, created));
-    const builtCutters = holes.map((shape) => shapeToManifoldSolid(runtime, shape, created));
-    const parts = builtParts.filter(closed);
-    const cutters = builtCutters.filter(closed);
-    if (parts.length !== builtParts.length || cutters.length !== builtCutters.length) {
-      return { links: null, error: flexiErrorMessage({ code: "notClosed" }) };
-    }
-    let body = parts.length === 1 ? parts[0] : runtime.Manifold.union(parts);
-    created.push(body);
-    if (cutters.length) {
-      const cut = runtime.Manifold.union(cutters);
-      created.push(cut);
-      body = body.subtract(cut);
-      created.push(body);
+    const body = targetsToManifoldSolid(runtime, shown, created);
+    if (!body) {
+      return { links: null, error: flexiErrorMessage({ code: "notClosed" }, workspace) };
     }
     const result = articulateSolid(runtime, body, given);
-    if ("error" in result) return { links: null, error: flexiErrorMessage(result.error) };
+    if ("error" in result) return { links: null, error: flexiErrorMessage(result.error, workspace) };
     created.push(...result.links);
     const source = solids[0];
     const links: WorkplaneShape[] = [];
     for (const [index, link] of result.links.entries()) {
       const mesh = link.getMesh();
-      const shape = splitShapeFromWorldPositions(source, positionsOf(mesh), createLocalId(`${source.id}-flexi-${index + 1}`), t("flexi.linkName", { name: source.name, number: index + 1 }));
+      const shape = splitShapeFromWorldPositions(source, positionsOf(mesh), createLocalId(`${source.id}-flexi-${index + 1}`), t("flexi.linkName", { name: displayShapeName(source), number: index + 1 }));
       if (!shape) return { links: null, error: flexiErrorMessage({ code: "empty", joint: index + 1 }) };
       links.push(canonicalizeShape({ ...shape, hidden: false }));
     }
@@ -766,6 +812,7 @@ export async function articulateShapes(targets: readonly WorkplaneShape[], given
     const axis = given.axis ?? (box.max[0] - box.min[0] >= box.max[2] - box.min[2] ? "x" : "z");
     return { links, joints: result.plans.length + result.folds.length, swing: Math.round(swing), axis, bend: given.bend ?? "side" };
   } catch (error) {
+    noteManifoldFault(error);
     return { links: null, error: flexiErrorMessage({ code: "kernel", message: error instanceof Error ? error.message : String(error ?? "") }) };
   } finally {
     Array.from(new Set(created)).forEach(disposeManifold);

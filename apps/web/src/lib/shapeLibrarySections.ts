@@ -5,23 +5,18 @@
  */
 import { SHAPE_KEYWORDS } from "@/lib/commandKeywords";
 import { searchCommands } from "@/lib/commandSearch";
-import type { MessageKey } from "@/lib/messages.en";
 import { mergedLibraryId } from "@/lib/favoriteTools";
+import {
+  SHAPE_LIBRARY_SECTIONS,
+  SHAPE_LIBRARY_SECTION_LABELS,
+  type ShapeLibrarySectionId,
+} from "@/lib/shapeLibraryData";
 
-export type ShapeLibrarySectionId =
-  | "basic"
-  | "vessels"
-  | "holes"
-  | "connections"
-  | "enclosure"
-  | "mechanics"
-  | "systems"
-  | "wallSystem"
-  | "lettering"
-  | "decorative"
-  | "helpers"
-  | "architecture"
-  | "other";
+export {
+  SHAPE_LIBRARY_SECTIONS,
+  SHAPE_LIBRARY_SECTION_LABELS,
+  type ShapeLibrarySectionId,
+};
 
 /** Extra top-of-library sections that can be hidden or folded alongside the library sections (Discussion #2809). */
 export type ShapeLibraryExtraSectionId = "custom" | "recent" | "favorites";
@@ -32,44 +27,6 @@ export type ShapeLibraryFoldableSectionId = "recent" | "favorites" | ShapeLibrar
 
 /** Library entries that open a tool on the selected body instead of adding a shape, so they cannot be favourites. */
 export const LIBRARY_TOOL_IDS: ReadonlySet<string> = new Set(["threadInsert", "magnetPocket"]);
-
-/**
- * The sections and their shapes, in the order they are listed. A shape belongs to one section only; words that would
- * put it into another one too (a tube is also a washer) are search words, not a second place. A shape of the library
- * that no section names lands in "other", at the end, so a new shape is never missing from the library.
- */
-export const SHAPE_LIBRARY_SECTIONS: readonly { id: Exclude<ShapeLibrarySectionId, "other">; shapes: readonly string[] }[] = [
-  { id: "basic", shapes: ["box", "roundedBox", "cylinder", "slot", "ellipse", "polygon", "wedge", "cove", "sphere", "cone", "curvedCone", "pyramid", "trapezohedron", "roof", "round-roof", "half-sphere", "paraboloid", "head", "torus", "sector"] },
-  { id: "vessels", shapes: ["loft", "tube", "bentTube", "vase", "planter", "lampshade"] },
-  { id: "holes", shapes: ["counterbore", "countersink", "teardrop", "port", "keyhole", "threadInsert", "magnetPocket"] },
-  { id: "connections", shapes: ["thread", "washer", "finishingWasher", "hinge", "foldingHandle", "dovetail", "pipeClamp"] },
-  { id: "enclosure", shapes: ["screwBoss", "snapFit", "latch", "rib"] },
-  { id: "mechanics", shapes: ["spring", "gear", "wormGearSet", "hirth", "pulley", "ropePulley"] },
-  { id: "systems", shapes: ["gridfinity", "toolInsert", "sbcBoard", "fan", "vesaPlate75"] },
-  // The hook, the box, the cup and the board for pegboards with 5 × 15 mm slots, the slot back with its peg for walls
-  // on a 25 mm grid, openGrid's board, snap and connector, and the T-Clip with its seat: one kind (`skadis`), one section.
-  { id: "wallSystem", shapes: ["skadis", "skadisBin", "skadisCup", "skadisBoard", "skadisRail", "skadisRailPeg", "skadisOpenGrid", "skadisOpenGridSnap", "skadisOpenGridConnector", "skadisTClip", "skadisTClipSeat", "skadisJoiner", "skadisEdgeJoiner"] },
-  { id: "lettering", shapes: ["text", "nameTag", "iconTag", "qrCode"] },
-  { id: "decorative", shapes: ["star", "heart", "crescent", "knurl", "patties", "pictureFrame"] },
-  { id: "helpers", shapes: ["ruler"] },
-  { id: "architecture", shapes: ["archPart-cottage", "archPart-brick", "archPart-victorian", "archPart-industrial", "archPart-western", "archPart-gothic", "archPart-signs", "archPart", "archPart-roof", "windowFrame", "cagedLadder", "entryStairs", "gratingPlatform"] },
-];
-
-export const SHAPE_LIBRARY_SECTION_LABELS: Record<ShapeLibrarySectionId, MessageKey> = {
-  basic: "library.section.basic",
-  vessels: "library.section.vessels",
-  holes: "library.section.holes",
-  connections: "library.section.connections",
-  enclosure: "library.section.enclosure",
-  mechanics: "library.section.mechanics",
-  systems: "library.section.systems",
-  wallSystem: "library.section.wallSystem",
-  lettering: "library.section.lettering",
-  decorative: "library.section.decorative",
-  helpers: "library.section.helpers",
-  architecture: "library.section.architecture",
-  other: "library.section.other",
-};
 
 export type LibraryShape = { id: string; name: string };
 export type ShapeLibrarySection<T extends LibraryShape> = { id: ShapeLibrarySectionId; shapes: T[] };

@@ -1,5 +1,6 @@
-import { MAX_BORE_CLEARANCE, MAX_BORE_TEETH, MIN_BORE_TEETH } from "@/lib/shaftBore";
-import { MAX_LETTER_SIZE } from "@/lib/letterSizeLimits";
+import { sliceStartSafe } from "@/lib/exportNames";
+import { MAX_BORE_CLEARANCE, MAX_BORE_TEETH, MIN_BORE_TEETH, normalizeBoreRotation } from "@/lib/shaftBore";
+import { MAX_LETTER_SIZE, MAX_TEXT_RADIUS, MIN_TEXT_RADIUS } from "@/lib/letterSizeLimits";
 import { DEFAULT_OVERHANG_ANGLE, normalizeOverhangAngle } from "@/lib/overhangLimits";
 import { latchShapeMeasures, MAX_LID_LATCH_GRIP as MAX_LATCH_GRIP, MAX_LID_LATCH_WIDTH as MAX_LATCH_WIDTH, MIN_LID_LATCH_GRIP as MIN_LATCH_GRIP, MIN_LID_LATCH_WIDTH as MIN_LATCH_WIDTH } from "@/lib/lidLatch";
 import {
@@ -48,6 +49,16 @@ import {
   MIN_HIRTH_STEEP_FLANK,
   MIN_HIRTH_TEETH,
   MIN_HIRTH_TOOTH_HEIGHT,
+  MIN_BEARING_BORE,
+  MAX_BEARING_BORE,
+  MIN_BEARING_OUTER_DIAMETER,
+  MAX_BEARING_OUTER_DIAMETER,
+  MIN_BEARING_WIDTH,
+  MAX_BEARING_WIDTH,
+  MIN_BEARING_CLEARANCE,
+  MAX_BEARING_CLEARANCE,
+  MIN_BEARING_RIDGE_DEPTH,
+  MAX_BEARING_RIDGE_DEPTH,
   MIN_PULLEY_BELT_WIDTH,
   MIN_PULLEY_DIAMETER,
   MIN_PULLEY_FLANGE_RISE,
@@ -65,30 +76,83 @@ import {
   MIN_SKADIS_FORK_GAP,
   MIN_SKADIS_LABEL,
   MIN_SKADIS_LABEL_THICKNESS,
-  MIN_SKADIS_NOTCH_DEPTH, MAX_SKADIS_SLOT_CHAMFER, MAX_SKADIS_SPLIT_BED, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING, MIN_SKADIS_SCREW_SIZE, MAX_SKADIS_SCREW_SIZE, MAX_SKADIS_DIVIDERS, MIN_SKADIS_DIVIDER_THICKNESS, MAX_SKADIS_DIVIDER_THICKNESS, MIN_SKADIS_DIVIDER_HEIGHT,
+  MIN_SKADIS_NOTCH_DEPTH, MAX_SKADIS_SLOT_CHAMFER, MAX_SKADIS_SPLIT_BED, MIN_SKADIS_SCREW_SPACING, MAX_SKADIS_SCREW_SPACING, MIN_SKADIS_SCREW_SIZE, MAX_SKADIS_SCREW_SIZE, MIN_SKADIS_PATTERN_RIB, MAX_SKADIS_PATTERN_RIB, MAX_SKADIS_DIVIDERS, MIN_SKADIS_DIVIDER_THICKNESS, MAX_SKADIS_DIVIDER_THICKNESS, MIN_SKADIS_DIVIDER_HEIGHT,
   MIN_SKADIS_NOTCH_WIDTH,
   MIN_SKADIS_OPENING,
   MIN_SLOT_END_RATIO,
   PORT_PROFILES,
   MAX_T_CLIP_SEAT_WALL,
   T_CLIP_SEAT_THICKNESS,
+  normalizeSkadisHookMarks,
+  normalizeSkadisHookCount,
+  ratchetDirectionOf,
+  normalizeGridfinityLabelOutsideLength,
+  normalizeGridfinityLabelOutsideWidth,
 } from "@/lib/shapeSettingLimits";
-import type { CustomSnapGrid, CustomSnapGridSize, GridSize, HistoryRetentionLimit, MeasurementAccuracy, ShapeCustomization, ShapeCustomizationMap, ShapeKind, WorkplaneWorkspaceSettings, MouseScheme } from "@/types/layerling";
+import { MAX_EGG_CRACK_AT, MAX_EGG_CRACK_DEPTH, MAX_EGG_CRACK_WIDTH, MAX_EGG_TEETH, MAX_EGG_TOOTH_HEIGHT, MIN_EGG_CRACK_AT, MIN_EGG_CRACK_DEPTH, MIN_EGG_CRACK_WIDTH, MIN_EGG_TEETH, MIN_EGG_TOOTH_HEIGHT } from "@/lib/eggCrack";
+import { isShapedBottomMode, MAX_SHAPED_BULGE, MAX_SHAPED_RIM, MAX_SHAPED_WALL, MAX_SHAPED_WIDEST, MIN_SHAPED_WIDEST, normalizeShapedWall } from "@/lib/shapedCylinderSettings";
+import {
+  isTurningKnobHexSize,
+  isTurningKnobInsertSize,
+  normalizeTurningKnobCenter,
+  normalizeTurningKnobGrip,
+  normalizeTurningKnobPocketSide,
+  TURNING_KNOB_MAX_DIAMETER,
+  TURNING_KNOB_MAX_FLUTES,
+  TURNING_KNOB_MAX_HEIGHT,
+  TURNING_KNOB_MAX_LOBES,
+  TURNING_KNOB_MAX_POCKET_DEPTH,
+  TURNING_KNOB_MAX_POCKET_ROOM,
+  TURNING_KNOB_MIN_FLUTE_DEPTH,
+  TURNING_KNOB_MIN_FLUTES,
+  TURNING_KNOB_MIN_LOBES,
+  TURNING_KNOB_MIN_TIP_RADIUS,
+} from "@/lib/turningKnobSettings";
+import {
+  SHELF_CONNECTOR_MAX_ARM_LENGTH,
+  SHELF_CONNECTOR_MAX_BASE,
+  SHELF_CONNECTOR_MAX_BOARD,
+  SHELF_CONNECTOR_MAX_CLEARANCE,
+  SHELF_CONNECTOR_MAX_GRIP_DEPTH,
+  SHELF_CONNECTOR_MAX_SCREW_HEAD,
+  SHELF_CONNECTOR_MAX_SCREW_HOLE,
+  SHELF_CONNECTOR_MAX_WALL,
+  SHELF_CONNECTOR_MIN_ARM_LENGTH,
+  SHELF_CONNECTOR_MIN_BASE,
+  SHELF_CONNECTOR_MIN_BOARD,
+  SHELF_CONNECTOR_MIN_BRACE_SIZE,
+  SHELF_CONNECTOR_MIN_CLEARANCE,
+  SHELF_CONNECTOR_MIN_GRIP_DEPTH,
+  SHELF_CONNECTOR_MIN_SCREW_HOLE,
+  SHELF_CONNECTOR_MIN_WALL,
+  normalizeShelfConnectorAlign,
+  normalizeShelfConnectorBrace,
+  normalizeShelfConnectorType,
+} from "@/lib/shelfConnectorSettings";
+import { isEggParts, MAX_EGG_BASE, MAX_EGG_BEAD, MAX_EGG_GAP, MAX_EGG_HOLE, MAX_EGG_NECK, MAX_EGG_PITCH, MAX_EGG_SIDES, MAX_EGG_SIZE, MAX_EGG_WALL, MAX_EGG_WIDEST, MIN_EGG_BEAD, MIN_EGG_GAP, MIN_EGG_NECK, MIN_EGG_PITCH, MIN_EGG_SIDES, MIN_EGG_SIZE, MIN_EGG_WALL, MIN_EGG_WIDEST, normalizeEggSides } from "@/lib/eggPlan";
+import type { CustomSnapGrid, CustomSnapGridSize, FlushFacesMode, GridSize, HistoryRetentionLimit, HoleColorMode, MeasurementAccuracy, ShapeCustomization, ShapeCustomizationMap, ShapeKind, WorkplaneWorkspaceSettings, MouseScheme } from "@/types/layerling";
 import { normalizeScaleForUnits } from "@/lib/measurementUnits";
 import { DEFAULT_IMPERIAL_GRID_BLOCK_PRESET, DEFAULT_METRIC_GRID_BLOCK_PRESET, DEFAULT_EDGE_LINE_COLOR, DEFAULT_LIGHT_AZIMUTH, DEFAULT_LIGHT_ELEVATION, DEFAULT_SKETCH_BACKGROUND, DEFAULT_SKETCH_GRID_COLOR, DEFAULT_SKETCH_PLATE_COLOR, DEFAULT_WORKPLANE_BACKGROUND, DEFAULT_WORKPLANE_GRID_COLOR, DEFAULT_WORKPLANE_SURFACE_COLOR, inchGridPresetMm } from "@/lib/workplaneGrid";
 import { isThreadProfile } from "@/lib/threadProfiles";
+import { isTextFontName } from "@/lib/textFontNames";
 import { MAX_TEXT_LENGTH } from "@/lib/textLength";
 import { normalizeHexColor } from "@/lib/coloredImport";
+import { DEFAULT_WHEEL_DRAG_STEP, DEFAULT_WHEEL_TURN_STEP, normalizeWheelStep } from "@/lib/wheelValueStep";
 import { normalizePlateNames, normalizePlatesPerRow } from "@/lib/buildPlateNames";
 import { normalizeFilamentNumbers } from "@/lib/filamentNumbers";
 import { TORUS_MAX_TUBE_RATIO, TORUS_MIN_TUBE_RATIO } from "@/lib/torusShape";
 import { pattiesSettingsInput, normalizePatties } from "@/lib/pattiesSettings";
 import { CAGED_LADDER_KEYS, CAGED_LADDER_LIMITS } from "@/lib/cagedLadder";
+import { isMarbleTrackChoice, MARBLE_TRACK_CHOICES, MARBLE_TRACK_KEYS, MARBLE_TRACK_LIMITS } from "@/lib/marbleTrack";
+import { HOUSE_ROOF_KEYS, HOUSE_ROOF_LIMITS, HOUSE_ROOF_TYPES } from "@/lib/houseRoof";
 import { ENTRY_STAIRS_KEYS, ENTRY_STAIRS_LIMITS, ENTRY_STAIRS_RAILINGS, ENTRY_STAIRS_STYLES } from "@/lib/entryStairs";
 import { GRATING_PLATFORM_BARS_ALONG, GRATING_PLATFORM_GRATINGS, GRATING_PLATFORM_KEYS, GRATING_PLATFORM_LIMITS, GRATING_PLATFORM_OPENINGS, GRATING_PLATFORM_SWITCHES, type GratingPlatformNumberKey, type GratingPlatformSwitchKey } from "@/lib/gratingPlatform";
+import { BRICK_ALL_TYPES, BRICK_KEYS, BRICK_LIMITS, BRICK_PITCH_LIMITS, BRICK_SCALE_CHOICES, BRICK_STUDS, BRICK_WALL_LIMITS, type BrickNumberKey } from "@/lib/brick";
+import { BRAILLE_KEYS, BRAILLE_LIMITS, BRAILLE_PLATE_MAX_SIZE, normalizeBraillePlateSize, normalizeBrailleText, type BrailleNumberKey } from "@/lib/braille";
+import { readViewHabits, viewHabitsIn, type ViewHabits } from "@/lib/viewHabits";
 import { WINDOW_FRAME_MAX_BAR, WINDOW_FRAME_MAX_CELLS, WINDOW_FRAME_MIN_BAR } from "@/lib/windowFrameLayout";
 import { normalizeTextEdge } from "@/lib/textEdge";
-import { isPipeClampScrewSize, MAX_PIPE_CLAMP_SPACER_THICKNESS, MIN_PIPE_CLAMP_SPACER_THICKNESS, MAX_PIPE_CLAMP_DIAMETER, MAX_PIPE_CLAMP_SLOT_DEPTH, MAX_PIPE_CLAMP_SLOT_PITCH, MAX_PIPE_CLAMP_SLOT_WIDTH, MIN_PIPE_CLAMP_SLOT_DEPTH, MIN_PIPE_CLAMP_SLOT_PITCH, MIN_PIPE_CLAMP_SLOT_WIDTH, MAX_PIPE_CLAMP_GAP, MAX_PIPE_CLAMP_PLAY, MAX_PIPE_CLAMP_SCREW_ROWS, MIN_PIPE_CLAMP_SCREW_ROWS, MAX_PIPE_CLAMP_WALL, MIN_PIPE_CLAMP_DIAMETER, MIN_PIPE_CLAMP_GAP, MIN_PIPE_CLAMP_PLAY, MIN_PIPE_CLAMP_WALL } from "@/lib/pipeClampPlan";
+import { isPipeClampScrewSize, MAX_PIPE_CLAMP_EAR_LENGTH, MAX_PIPE_CLAMP_SPACER_THICKNESS, MIN_PIPE_CLAMP_SPACER_THICKNESS, MAX_PIPE_CLAMP_DIAMETER, MAX_PIPE_CLAMP_SLOT_DEPTH, MAX_PIPE_CLAMP_SLOT_PITCH, MAX_PIPE_CLAMP_SLOT_WIDTH, MIN_PIPE_CLAMP_SLOT_DEPTH, MIN_PIPE_CLAMP_SLOT_PITCH, MIN_PIPE_CLAMP_SLOT_WIDTH, MAX_PIPE_CLAMP_GAP, MAX_PIPE_CLAMP_PLAY, MAX_PIPE_CLAMP_SCREW_ROWS, MIN_PIPE_CLAMP_SCREW_ROWS, MAX_PIPE_CLAMP_WALL, MIN_PIPE_CLAMP_DIAMETER, MIN_PIPE_CLAMP_GAP, MIN_PIPE_CLAMP_PLAY, MIN_PIPE_CLAMP_WALL } from "@/lib/pipeClampPlan";
 import type { PortProfile } from "@/types/layerling";
 
 export const DEFAULT_SNAP_GRID: GridSize = "1.0 mm";
@@ -99,6 +163,10 @@ export const KEYBOARD_NUDGE_FALLBACK_STEP = 0.01;
 // Shift has always moved five times as far as a plain arrow press.
 export const KEYBOARD_NUDGE_COARSE_FACTOR = 5;
 export const KEYBOARD_NUDGE_FINE_DIVISOR = 5;
+export const MIN_WORKSPACE_SIZE = 60;
+export const MAX_WORKSPACE_SIZE = 5000;
+export const MIN_GRID_BLOCK_SIZE = 1;
+export const MAX_GRID_BLOCK_SIZE = 200;
 export const MIN_CUSTOM_SHAPE_DIMENSION = 0.01;
 export const MAX_CUSTOM_SHAPE_DIMENSION = 2000;
 export const MAX_HIGH_RESOLUTION_SIDES = 512;
@@ -136,6 +204,9 @@ export function effectiveHoleOpacity(workspace: Pick<WorkplaneWorkspaceSettings,
   return workspace.holeOpacity || (workspace.strongHoles ? HOLE_OPACITY_AUTO_STRONG : HOLE_OPACITY_AUTO);
 }
 
+/** The colour of holes with a colour of one's own (#3074) until one is chosen; far from the grey, so the choice shows at once. */
+export const DEFAULT_HOLE_COLOR = "#dc5252";
+
 export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   width: 200,
   depth: 200,
@@ -148,6 +219,7 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   gridMajorColor: "",
   background: DEFAULT_WORKPLANE_BACKGROUND,
   surfaceColor: DEFAULT_WORKPLANE_SURFACE_COLOR,
+  surfaceOpacityBelow: 100,
   showAxes: true,
   showPlateLabels: true,
   warnBedOverhang: true,
@@ -156,6 +228,9 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   edgeColor: DEFAULT_EDGE_LINE_COLOR,
   strongHoles: false,
   holeOpacity: 0,
+  holeColorMode: "grey",
+  holeColor: DEFAULT_HOLE_COLOR,
+  flushFaces: "hatch",
   showShadows: true,
   cameraInertia: true,
   fastMode: false,
@@ -181,6 +256,7 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   doubleClickOpensGroup: true,
   doubleClickCentersView: true,
   objectSnap: true,
+  snapHighlight: false,
   stlAsDownload: false,
   lylAsDownload: false,
   confirmTabClose: false,
@@ -191,11 +267,17 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   showSlideArrows: true,
   showHoverHints: true,
   hoverHintsOffOnWorkplaneOnly: false,
+  showToolCards: true,
   startWithScrollbars: false,
   viewBarOpensOnHover: false,
   showStepNotices: true,
   viewCubeKeepsTurn: false,
+  viewCubeSideLock: false,
+  viewCentredOnOpenArea: true,
   zoomSpeed: 5,
+  wheelFieldStep: 0,
+  wheelDragStep: DEFAULT_WHEEL_DRAG_STEP,
+  wheelTurnStep: DEFAULT_WHEEL_TURN_STEP,
   panSpeed: 5,
   mouseScheme: "layerling",
   units: "Metric (Default)",
@@ -208,7 +290,7 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   shapeCustomizations: {},
 };
 
-const ZOOM_SPEED_SLIDER_MIN = 1;
+export const ZOOM_SPEED_SLIDER_MIN = 1;
 /** The slider's top. Up to 10 it is the range it always had; the steps above go on at the same rate (#331). */
 export const ZOOM_SPEED_SLIDER_MAX = 14;
 const ZOOM_SPEED_STEPS_TO_FAST = 9;
@@ -241,7 +323,33 @@ export function normalizeMouseScheme(value: unknown, fallback: MouseScheme): Mou
   return MOUSE_SCHEMES.find((scheme) => scheme === value) ?? fallback;
 }
 
-const PAN_SPEED_SLIDER_MIN = 1;
+export const HOLE_COLOR_MODES = ["grey", "body", "custom"] as const satisfies readonly HoleColorMode[];
+
+/** The colour holes are drawn in (#3074); anything unknown is the fallback. */
+export function normalizeHoleColorMode(value: unknown, fallback: HoleColorMode = "grey"): HoleColorMode {
+  return HOLE_COLOR_MODES.find((mode) => mode === value) ?? fallback;
+}
+
+export const FLUSH_FACES_MODES = ["calm", "flicker", "hatch"] as const satisfies readonly FlushFacesMode[];
+
+/**
+ * How flush faces between two bodies are drawn (#2902). Reads legacy pre-release `flushHatch` / `flushFlicker`
+ * booleans when `flushFaces` is absent so saved test designs migrate cleanly; old fields are never written back.
+ */
+export function normalizeFlushFaces(
+  value: unknown,
+  legacyFlicker?: unknown,
+  legacyHatch?: unknown,
+  fallback: FlushFacesMode = "hatch",
+): FlushFacesMode {
+  const known = FLUSH_FACES_MODES.find((mode) => mode === value);
+  if (known) return known;
+  if (legacyHatch === true) return "hatch";
+  if (legacyFlicker === true) return "flicker";
+  return fallback;
+}
+
+export const PAN_SPEED_SLIDER_MIN = 1;
 export const PAN_SPEED_SLIDER_MAX = 9;
 /** Each pan slider step changes the rate by this factor: the left end is half the middle, the right end twice. */
 const PAN_SPEED_STEP = 2 ** (1 / 4);
@@ -320,7 +428,7 @@ export function normalizeCustomSnapGrids(value: unknown, fallback: CustomSnapGri
     const { name, size } = entry as { name?: unknown; size?: unknown };
     if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) continue;
     grids.push({
-      name: typeof name === "string" ? name.trim().slice(0, MAX_CUSTOM_SNAP_GRID_NAME) : "",
+      name: typeof name === "string" ? sliceStartSafe(name.trim(), MAX_CUSTOM_SNAP_GRID_NAME) : "",
       size: cleanCustomSnapSize(size),
       ...((entry as { wholeOnly?: unknown }).wholeOnly === true ? { wholeOnly: true } : {}),
     });
@@ -422,6 +530,11 @@ export function gridBlockForUnits(units: string, preset: string, size: number): 
  */
 export function workspaceForUnits<T extends Pick<WorkplaneWorkspaceSettings, "units" | "gridBlockPreset" | "gridBlockSize" | "scale"> & { gridBlockOtherUnits?: string }>(workspace: T, units: string): T {
   if (units === workspace.units) return workspace;
+  // Metric and Bricks share the millimetre grid: between them only the system and its scale change, so the inch grid remembered from before survives (Issue #2884, AG round 1).
+  if ((workspace.units === "Imperial") === (units === "Imperial")) {
+    const next = { ...workspace, units };
+    return { ...next, scale: normalizeScaleForUnits(next.units, next.scale) };
+  }
   const remembered = workspace.gridBlockOtherUnits;
   const arrivingInInches = units === "Imperial";
   const rememberedFits = remembered !== undefined && remembered !== "Custom" && (inchGridPresetMm(remembered) !== null) === arrivingInInches;
@@ -443,7 +556,7 @@ export function snapGridForUnits(units: string, snap: GridSize): GridSize {
 }
 const customizableShapeKinds: ShapeKind[] = [
   "box", "roundedBox", "cylinder", "slot", "ellipse", "sphere", "sketch", "scribble", "cone", "pyramid", "trapezohedron", "roof", "text", "roundRoof",
-  "halfSphere", "paraboloid", "curvedCone", "head", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "patties", "honeycomb", "hinge", "knurl", "dovetail", "skadis", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "keyhole", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "archPart", "pictureFrame", "windowFrame", "vesaPlate", "pipeClamp", "cagedLadder", "entryStairs", "gratingPlatform", "polygon", "icosahedron", "ruler", "mesh",
+  "halfSphere", "paraboloid", "curvedCone", "shapedCylinder", "head", "egg", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "bearing", "patties", "honeycomb", "hinge", "knurl", "dovetail", "skadis", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "turningKnob", "shelfConnector", "teardrop", "keyhole", "arrow", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "profileBar", "corrugatedSheet", "gemstone", "archPart", "pictureFrame", "windowFrame", "vesaPlate", "pipeClamp", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "brick", "braille", "polygon", "icosahedron", "ruler", "mesh",
 ];
 
 function numberOrDefault(value: unknown, fallback: number) {
@@ -546,6 +659,10 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
         entry.topWidth = optionalShapeNumber(source.topWidth, fallbackEntry?.topWidth, 0, MAX_CUSTOM_SHAPE_DIMENSION);
         entry.topDepth = optionalShapeNumber(source.topDepth, fallbackEntry?.topDepth, 0, MAX_CUSTOM_SHAPE_DIMENSION);
       }
+      if (kind === "trapezohedron") {
+        entry.trapezohedronTopFlat = optionalShapeNumber(source.trapezohedronTopFlat, fallbackEntry?.trapezohedronTopFlat, 0, 100);
+        entry.trapezohedronBottomFlat = optionalShapeNumber(source.trapezohedronBottomFlat, fallbackEntry?.trapezohedronBottomFlat, 0, 100);
+      }
     } else if (kind === "roundRoof") {
       entry.sides = optionalShapeNumber(source.sides, fallbackEntry?.sides, 4, MAX_HIGH_RESOLUTION_SIDES, true);
     }
@@ -553,6 +670,16 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.topRadius = optionalShapeNumber(source.topRadius, fallbackEntry?.topRadius, 0, MAX_CUSTOM_SHAPE_DIMENSION / 2);
       // 0 is a cone on its tip (MCP, scripts): raised to 0.01 its top radius was read as 1000 times the base's.
       entry.baseRadius = optionalShapeNumber(source.baseRadius, fallbackEntry?.baseRadius, 0, MAX_CUSTOM_SHAPE_DIMENSION / 2);
+    }
+    if (kind === "arrow") {
+      const style = source.arrowStyle ?? fallbackEntry?.arrowStyle;
+      entry.arrowStyle = style === "curved" || style === "straight" ? style : undefined;
+      entry.arrowShaft = optionalShapeNumber(source.arrowShaft, fallbackEntry?.arrowShaft, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.arrowHead = optionalShapeNumber(source.arrowHead, fallbackEntry?.arrowHead, 0.5, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.arrowHeadWidth = optionalShapeNumber(source.arrowHeadWidth, fallbackEntry?.arrowHeadWidth, 0.2, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.arrowAngle = optionalShapeNumber(source.arrowAngle, fallbackEntry?.arrowAngle, 10, 340);
+      entry.arrowDouble = typeof source.arrowDouble === "boolean" ? source.arrowDouble : fallbackEntry?.arrowDouble;
+      entry.arrowReverse = typeof source.arrowReverse === "boolean" ? source.arrowReverse : fallbackEntry?.arrowReverse;
     }
     if (kind === "keyhole") {
       entry.keyholeShank = optionalShapeNumber(source.keyholeShank, fallbackEntry?.keyholeShank, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
@@ -563,13 +690,78 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.headJaw = optionalShapeNumber(source.headJaw, fallbackEntry?.headJaw, 0.3, 1);
       entry.headNeck = optionalShapeNumber(source.headNeck, fallbackEntry?.headNeck, 0.2, 1);
       entry.headTop = optionalShapeNumber(source.headTop, fallbackEntry?.headTop, 0, 0.9);
+      entry.headNeckStraight = typeof source.headNeckStraight === "boolean" ? source.headNeckStraight : fallbackEntry?.headNeckStraight;
     }
     if (kind === "curvedCone") {
       entry.curvedConeTop = optionalShapeNumber(source.curvedConeTop, fallbackEntry?.curvedConeTop, 0, 1);
       entry.curvedConeBend = optionalShapeNumber(source.curvedConeBend, fallbackEntry?.curvedConeBend, -1, 1);
     }
+    if (kind === "shapedCylinder") {
+      entry.shapedTop = optionalShapeNumber(source.shapedTop, fallbackEntry?.shapedTop, -MAX_SHAPED_BULGE, MAX_SHAPED_BULGE);
+      entry.shapedBottom = optionalShapeNumber(source.shapedBottom, fallbackEntry?.shapedBottom, -MAX_SHAPED_BULGE, MAX_SHAPED_BULGE);
+      entry.shapedBottomMode = isShapedBottomMode(source.shapedBottomMode) ? source.shapedBottomMode : fallbackEntry?.shapedBottomMode;
+      entry.shapedTopRim = optionalShapeNumber(source.shapedTopRim, fallbackEntry?.shapedTopRim, 0, MAX_SHAPED_RIM);
+      entry.shapedBottomRim = optionalShapeNumber(source.shapedBottomRim, fallbackEntry?.shapedBottomRim, 0, MAX_SHAPED_RIM);
+      const shapedWall = optionalShapeNumber(source.shapedWall, fallbackEntry?.shapedWall, 0, MAX_SHAPED_WALL);
+      entry.shapedWall = shapedWall === undefined ? undefined : (normalizeShapedWall(shapedWall) ?? 0);
+      entry.shapedSide = optionalShapeNumber(source.shapedSide, fallbackEntry?.shapedSide, -100, 100);
+      entry.shapedWidest = optionalShapeNumber(source.shapedWidest, fallbackEntry?.shapedWidest, MIN_SHAPED_WIDEST, MAX_SHAPED_WIDEST);
+      entry.shapedFullness = optionalShapeNumber(source.shapedFullness, fallbackEntry?.shapedFullness, 0, 100);
+    }
+    if (kind === "turningKnob") {
+      entry.turningKnobGrip = source.turningKnobGrip !== undefined ? normalizeTurningKnobGrip(source.turningKnobGrip) : fallbackEntry?.turningKnobGrip;
+      entry.turningKnobDiameter = optionalShapeNumber(source.turningKnobDiameter, fallbackEntry?.turningKnobDiameter, 10, TURNING_KNOB_MAX_DIAMETER);
+      entry.turningKnobLobes = optionalShapeNumber(source.turningKnobLobes, fallbackEntry?.turningKnobLobes, TURNING_KNOB_MIN_LOBES, TURNING_KNOB_MAX_LOBES, true);
+      entry.turningKnobNotchDepth = optionalShapeNumber(source.turningKnobNotchDepth, fallbackEntry?.turningKnobNotchDepth, 0.5, TURNING_KNOB_MAX_DIAMETER / 2);
+      entry.turningKnobTipRadius = optionalShapeNumber(source.turningKnobTipRadius, fallbackEntry?.turningKnobTipRadius, TURNING_KNOB_MIN_TIP_RADIUS, TURNING_KNOB_MAX_DIAMETER / 2);
+      entry.turningKnobLength = optionalShapeNumber(source.turningKnobLength, fallbackEntry?.turningKnobLength, 10, TURNING_KNOB_MAX_DIAMETER);
+      entry.turningKnobHubDiameter = optionalShapeNumber(source.turningKnobHubDiameter, fallbackEntry?.turningKnobHubDiameter, 6, TURNING_KNOB_MAX_DIAMETER);
+      entry.turningKnobArmWidth = optionalShapeNumber(source.turningKnobArmWidth, fallbackEntry?.turningKnobArmWidth, 2, TURNING_KNOB_MAX_DIAMETER);
+      entry.turningKnobArmTipWidth = optionalShapeNumber(source.turningKnobArmTipWidth, fallbackEntry?.turningKnobArmTipWidth, 2, TURNING_KNOB_MAX_DIAMETER);
+      entry.turningKnobFlutes = optionalShapeNumber(source.turningKnobFlutes, fallbackEntry?.turningKnobFlutes, TURNING_KNOB_MIN_FLUTES, TURNING_KNOB_MAX_FLUTES, true);
+      entry.turningKnobFluteDepth = optionalShapeNumber(source.turningKnobFluteDepth, fallbackEntry?.turningKnobFluteDepth, TURNING_KNOB_MIN_FLUTE_DEPTH, TURNING_KNOB_MAX_DIAMETER / 2);
+      entry.turningKnobCollarHeight = optionalShapeNumber(source.turningKnobCollarHeight, fallbackEntry?.turningKnobCollarHeight, 0, 80);
+      entry.turningKnobCollarDiameter = optionalShapeNumber(source.turningKnobCollarDiameter, fallbackEntry?.turningKnobCollarDiameter, 4, TURNING_KNOB_MAX_DIAMETER);
+      entry.turningKnobChamfer = optionalShapeNumber(source.turningKnobChamfer, fallbackEntry?.turningKnobChamfer, 0, TURNING_KNOB_MAX_HEIGHT / 2);
+      entry.turningKnobCenter = source.turningKnobCenter !== undefined ? normalizeTurningKnobCenter(source.turningKnobCenter) : fallbackEntry?.turningKnobCenter;
+      entry.turningKnobHexSize = isTurningKnobHexSize(source.turningKnobHexSize) ? source.turningKnobHexSize : fallbackEntry?.turningKnobHexSize;
+      entry.turningKnobHexAcrossFlats = optionalShapeNumber(source.turningKnobHexAcrossFlats, fallbackEntry?.turningKnobHexAcrossFlats, 2, 100);
+      entry.turningKnobHexHoleDiameter = optionalShapeNumber(source.turningKnobHexHoleDiameter, fallbackEntry?.turningKnobHexHoleDiameter, 0.5, 99);
+      entry.turningKnobPocketDepth = optionalShapeNumber(source.turningKnobPocketDepth, fallbackEntry?.turningKnobPocketDepth, 1, TURNING_KNOB_MAX_POCKET_DEPTH);
+      entry.turningKnobPocketSide = source.turningKnobPocketSide !== undefined ? normalizeTurningKnobPocketSide(source.turningKnobPocketSide) : fallbackEntry?.turningKnobPocketSide;
+      entry.turningKnobPocketRoom = optionalShapeNumber(source.turningKnobPocketRoom, fallbackEntry?.turningKnobPocketRoom, 0, TURNING_KNOB_MAX_POCKET_ROOM);
+      entry.turningKnobInsertSize = isTurningKnobInsertSize(source.turningKnobInsertSize) ? (source.turningKnobInsertSize as string) : fallbackEntry?.turningKnobInsertSize;
+      entry.turningKnobInsertDiameter = optionalShapeNumber(source.turningKnobInsertDiameter, fallbackEntry?.turningKnobInsertDiameter, 1, 60);
+      entry.turningKnobInsertLength = optionalShapeNumber(source.turningKnobInsertLength, fallbackEntry?.turningKnobInsertLength, 1, 100);
+      entry.turningKnobHoleDepth = optionalShapeNumber(source.turningKnobHoleDepth, fallbackEntry?.turningKnobHoleDepth, 0, TURNING_KNOB_MAX_POCKET_DEPTH);
+      entry.centerHoleSize = optionalShapeNumber(source.centerHoleSize, fallbackEntry?.centerHoleSize, 1, 100);
+    }
+    if (kind === "shelfConnector") {
+      entry.shelfConnectorType = source.shelfConnectorType !== undefined ? normalizeShelfConnectorType(source.shelfConnectorType) : fallbackEntry?.shelfConnectorType;
+      entry.shelfConnectorBoardThickness = optionalShapeNumber(source.shelfConnectorBoardThickness, fallbackEntry?.shelfConnectorBoardThickness, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorPerArm = typeof source.shelfConnectorPerArm === "boolean" ? source.shelfConnectorPerArm : fallbackEntry?.shelfConnectorPerArm;
+      entry.shelfConnectorBoardRight = optionalShapeNumber(source.shelfConnectorBoardRight, fallbackEntry?.shelfConnectorBoardRight, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorBoardLeft = optionalShapeNumber(source.shelfConnectorBoardLeft, fallbackEntry?.shelfConnectorBoardLeft, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorBoardFront = optionalShapeNumber(source.shelfConnectorBoardFront, fallbackEntry?.shelfConnectorBoardFront, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorBoardBack = optionalShapeNumber(source.shelfConnectorBoardBack, fallbackEntry?.shelfConnectorBoardBack, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorBoardBottom = optionalShapeNumber(source.shelfConnectorBoardBottom, fallbackEntry?.shelfConnectorBoardBottom, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorBoardSide = optionalShapeNumber(source.shelfConnectorBoardSide, fallbackEntry?.shelfConnectorBoardSide, SHELF_CONNECTOR_MIN_BOARD, SHELF_CONNECTOR_MAX_BOARD);
+      entry.shelfConnectorAlign = source.shelfConnectorAlign !== undefined ? normalizeShelfConnectorAlign(source.shelfConnectorAlign) : fallbackEntry?.shelfConnectorAlign;
+      entry.shelfConnectorClearance = optionalShapeNumber(source.shelfConnectorClearance, fallbackEntry?.shelfConnectorClearance, SHELF_CONNECTOR_MIN_CLEARANCE, SHELF_CONNECTOR_MAX_CLEARANCE);
+      entry.shelfConnectorArmLength = optionalShapeNumber(source.shelfConnectorArmLength, fallbackEntry?.shelfConnectorArmLength, SHELF_CONNECTOR_MIN_ARM_LENGTH, SHELF_CONNECTOR_MAX_ARM_LENGTH);
+      entry.shelfConnectorGripDepth = optionalShapeNumber(source.shelfConnectorGripDepth, fallbackEntry?.shelfConnectorGripDepth, SHELF_CONNECTOR_MIN_GRIP_DEPTH, SHELF_CONNECTOR_MAX_GRIP_DEPTH);
+      entry.shelfConnectorWall = optionalShapeNumber(source.shelfConnectorWall, fallbackEntry?.shelfConnectorWall, SHELF_CONNECTOR_MIN_WALL, SHELF_CONNECTOR_MAX_WALL);
+      entry.shelfConnectorBase = optionalShapeNumber(source.shelfConnectorBase, fallbackEntry?.shelfConnectorBase, SHELF_CONNECTOR_MIN_BASE, SHELF_CONNECTOR_MAX_BASE);
+      entry.shelfConnectorBrace = source.shelfConnectorBrace !== undefined ? normalizeShelfConnectorBrace(source.shelfConnectorBrace) : fallbackEntry?.shelfConnectorBrace;
+      entry.shelfConnectorBraceSize = optionalShapeNumber(source.shelfConnectorBraceSize, fallbackEntry?.shelfConnectorBraceSize, SHELF_CONNECTOR_MIN_BRACE_SIZE, SHELF_CONNECTOR_MAX_ARM_LENGTH);
+      entry.shelfConnectorBaseScrews = typeof source.shelfConnectorBaseScrews === "boolean" ? source.shelfConnectorBaseScrews : fallbackEntry?.shelfConnectorBaseScrews;
+      entry.shelfConnectorSideScrews = typeof source.shelfConnectorSideScrews === "boolean" ? source.shelfConnectorSideScrews : fallbackEntry?.shelfConnectorSideScrews;
+      entry.shelfConnectorScrewHole = optionalShapeNumber(source.shelfConnectorScrewHole, fallbackEntry?.shelfConnectorScrewHole, SHELF_CONNECTOR_MIN_SCREW_HOLE, SHELF_CONNECTOR_MAX_SCREW_HOLE);
+      entry.shelfConnectorScrewHead = optionalShapeNumber(source.shelfConnectorScrewHead, fallbackEntry?.shelfConnectorScrewHead, SHELF_CONNECTOR_MIN_SCREW_HOLE, SHELF_CONNECTOR_MAX_SCREW_HEAD);
+      entry.shelfConnectorStandOnCorner = typeof source.shelfConnectorStandOnCorner === "boolean" ? source.shelfConnectorStandOnCorner : fallbackEntry?.shelfConnectorStandOnCorner;
+    }
     if (kind === "tube" || kind === "ring") {
-      entry.bevel = optionalShapeNumber(source.bevel, fallbackEntry?.bevel, 0.2, 250);
+      entry.bevel = optionalShapeNumber(source.bevel, fallbackEntry?.bevel, 0.1, 250);
       const profiles = ["round", "square", "hexagon", "octagon"];
       entry.bentTubeProfile = source.bentTubeProfile === undefined
         ? fallbackEntry?.bentTubeProfile
@@ -605,6 +797,33 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       // In mm; makeShapeFromAsset fits them to the sides the new strip gets.
       entry.coveRadius = optionalShapeNumber(source.coveRadius, fallbackEntry?.coveRadius, 0, MAX_CUSTOM_SHAPE_DIMENSION);
       entry.coveLand = optionalShapeNumber(source.coveLand, fallbackEntry?.coveLand, 0, MAX_CUSTOM_SHAPE_DIMENSION);
+    }
+    if (kind === "corrugatedSheet") {
+      // In mm; the sheet is built with what its section takes (lib/corrugatedSheet, not imported here for the same reason as the bar's).
+      const type = [source.corrugatedType, fallbackEntry?.corrugatedType].find((value) => value === "wave" || value === "trapezoid" || value === "rib" || value === "rPanel" || value === "agPanel" || value === "seam");
+      entry.corrugatedType = type as ShapeCustomization["corrugatedType"];
+      entry.corrugatedThickness = optionalShapeNumber(source.corrugatedThickness, fallbackEntry?.corrugatedThickness, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.corrugatedPitch = optionalShapeNumber(source.corrugatedPitch, fallbackEntry?.corrugatedPitch, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
+    }
+    if (kind === "gemstone") {
+      const cut = [source.gemCut, fallbackEntry?.gemCut].find((value) => value === "round" || value === "emerald" || value === "princess" || value === "pear" || value === "marquise" || value === "cabochon");
+      entry.gemCut = cut as ShapeCustomization["gemCut"];
+      entry.gemTable = optionalShapeNumber(source.gemTable, fallbackEntry?.gemTable, 0.25, 0.75);
+      entry.gemCrown = optionalShapeNumber(source.gemCrown, fallbackEntry?.gemCrown, 0.15, 0.6);
+      entry.gemGirdle = optionalShapeNumber(source.gemGirdle, fallbackEntry?.gemGirdle, 0.2, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.gemFlatBack = typeof source.gemFlatBack === "boolean" ? source.gemFlatBack : fallbackEntry?.gemFlatBack;
+    }
+    if (kind === "profileBar") {
+      // In mm; the bar is built with what its section takes (lib/profileBar, which pulls in three.js and so is not imported here).
+      const type = [source.profileBarType, fallbackEntry?.profileBarType].find((value) => value === "i" || value === "t" || value === "u" || value === "c" || value === "z" || value === "l" || value === "omega" || value === "slotted" || value === "insert");
+      entry.profileBarType = type as ShapeCustomization["profileBarType"];
+      entry.profileBarWeb = optionalShapeNumber(source.profileBarWeb, fallbackEntry?.profileBarWeb, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.profileBarFlange = optionalShapeNumber(source.profileBarFlange, fallbackEntry?.profileBarFlange, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.profileBarRadius = optionalShapeNumber(source.profileBarRadius, fallbackEntry?.profileBarRadius, 0, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.profileBarSlot = optionalShapeNumber(source.profileBarSlot, fallbackEntry?.profileBarSlot, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.profileBarBore = optionalShapeNumber(source.profileBarBore, fallbackEntry?.profileBarBore, 0, MAX_CUSTOM_SHAPE_DIMENSION);
+      entry.profileBarDouble = typeof source.profileBarDouble === "boolean" ? source.profileBarDouble : fallbackEntry?.profileBarDouble;
+      entry.profileBarClearance = optionalShapeNumber(source.profileBarClearance, fallbackEntry?.profileBarClearance, 0, 2);
     }
     if (kind === "sector") {
       entry.sectorAngle = optionalShapeNumber(source.sectorAngle, fallbackEntry?.sectorAngle, 1, 360);
@@ -647,12 +866,27 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
         else entry[key] = optionalShapeNumber(source[key], fallbackEntry?.[key], CAGED_LADDER_LIMITS[key].min, CAGED_LADDER_LIMITS[key].max, CAGED_LADDER_LIMITS[key].whole);
       }
     }
+    if (kind === "houseRoof") {
+      // Discussion #2924: each number within its limits (lib/houseRoof), a type it knows.
+      for (const key of HOUSE_ROOF_KEYS) {
+        if (key === "houseRoofType") entry.houseRoofType = HOUSE_ROOF_TYPES.includes(source.houseRoofType as never) ? source.houseRoofType : fallbackEntry?.houseRoofType;
+        else entry[key] = optionalShapeNumber(source[key], fallbackEntry?.[key], HOUSE_ROOF_LIMITS[key].min, HOUSE_ROOF_LIMITS[key].max);
+      }
+    }
     if (kind === "entryStairs") {
       // Discussion #2602: each measure within its limits (lib/entryStairs), a style and a railing it knows.
       for (const key of ENTRY_STAIRS_KEYS) {
         if (key === "stairsStyle") entry.stairsStyle = ENTRY_STAIRS_STYLES.includes(source.stairsStyle as never) ? source.stairsStyle : fallbackEntry?.stairsStyle;
         else if (key === "stairsRailing") entry.stairsRailing = ENTRY_STAIRS_RAILINGS.includes(source.stairsRailing as never) ? source.stairsRailing : fallbackEntry?.stairsRailing;
         else entry[key] = optionalShapeNumber(source[key], fallbackEntry?.[key], ENTRY_STAIRS_LIMITS[key].min, ENTRY_STAIRS_LIMITS[key].max, ENTRY_STAIRS_LIMITS[key].whole);
+      }
+    }
+    if (kind === "marbleTrack") {
+      // Discussion #2919: each measure within its limits (lib/marbleTrack), the choices it knows, solid or not.
+      for (const key of MARBLE_TRACK_KEYS) {
+        if (isMarbleTrackChoice(key)) Object.assign(entry, { [key]: (MARBLE_TRACK_CHOICES[key] as readonly unknown[]).includes(source[key]) ? source[key] : fallbackEntry?.[key] });
+        else if (key === "marbleTrackSolid") entry[key] = typeof source[key] === "boolean" ? source[key] : fallbackEntry?.[key];
+        else entry[key] = optionalShapeNumber(source[key], fallbackEntry?.[key], MARBLE_TRACK_LIMITS[key].min, MARBLE_TRACK_LIMITS[key].max);
       }
     }
     if (kind === "gratingPlatform") {
@@ -670,11 +904,50 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
         }
       }
     }
+    if (kind === "brick") {
+      // A building brick (lib/brick): each number within its limits (whole where it counts studs or plates), a type, studs and scale it knows.
+      for (const key of BRICK_KEYS) {
+        if (key === "brickType") entry.brickType = BRICK_ALL_TYPES.includes(source.brickType as never) ? source.brickType : fallbackEntry?.brickType;
+        else if (key === "brickStuds") entry.brickStuds = BRICK_STUDS.includes(source.brickStuds as never) ? source.brickStuds : fallbackEntry?.brickStuds;
+        else if (key === "brickScale") entry.brickScale = BRICK_SCALE_CHOICES.includes(source.brickScale as never) ? source.brickScale : fallbackEntry?.brickScale;
+        else if (key === "brickHollow") entry.brickHollow = typeof source.brickHollow === "boolean" ? source.brickHollow : fallbackEntry?.brickHollow;
+        else {
+          const name = key as BrickNumberKey;
+          entry[name] = optionalShapeNumber(source[name], fallbackEntry?.[name], BRICK_LIMITS[name].min, BRICK_LIMITS[name].max, BRICK_LIMITS[name].whole);
+        }
+      }
+      // The free scale's distance between studs (Discussion #3095); the other scales leave it out when they are built.
+      entry.brickPitch = optionalShapeNumber(source.brickPitch, fallbackEntry?.brickPitch, BRICK_PITCH_LIMITS.min, BRICK_PITCH_LIMITS.max);
+      // The turn of a gear's cross hole (Discussion #2891); the other types leave it out when they are built (brickSettings).
+      const turned = typeof source.boreRotation === "number" && Number.isFinite(source.boreRotation) ? normalizeBoreRotation(source.boreRotation) : fallbackEntry?.boreRotation;
+      entry.boreRotation = turned || undefined;
+      // The underside's own fit (Discussion #1865); null takes it away, so the underside follows the fit again.
+      entry.brickPlayUnder = source.brickPlayUnder === null ? undefined : optionalShapeNumber(source.brickPlayUnder, fallbackEntry?.brickPlayUnder, BRICK_LIMITS.brickPlay.min, BRICK_LIMITS.brickPlay.max);
+      // The pins' own fit and the wall thickness are taken away by null in the same way.
+      entry.brickPlayPins = source.brickPlayPins === null ? undefined : optionalShapeNumber(source.brickPlayPins, fallbackEntry?.brickPlayPins, BRICK_LIMITS.brickPlay.min, BRICK_LIMITS.brickPlay.max);
+      entry.brickWall = source.brickWall === null ? undefined : optionalShapeNumber(source.brickWall, fallbackEntry?.brickWall, BRICK_WALL_LIMITS.min, BRICK_WALL_LIMITS.max);
+    }
+    if (kind === "braille") {
+      for (const key of BRAILLE_KEYS) {
+        if (key === "brailleCells") continue;
+        if (key === "brailleText") entry.brailleText = typeof source.brailleText === "string" ? normalizeBrailleText(source.brailleText) : fallbackEntry?.brailleText;
+        else if (key === "brailleGrade") entry.brailleGrade = source.brailleGrade === "grade1" || source.brailleGrade === "grade2" || source.brailleGrade === "ascii" ? source.brailleGrade : fallbackEntry?.brailleGrade;
+        else if (key === "braillePlate") entry.braillePlate = typeof source.braillePlate === "boolean" ? source.braillePlate : fallbackEntry?.braillePlate;
+        else if (key === "braillePlateWidth" || key === "braillePlateDepth") {
+          const parsed = optionalShapeNumber(source[key], fallbackEntry?.[key], 0, BRAILLE_PLATE_MAX_SIZE);
+          entry[key] = normalizeBraillePlateSize(parsed);
+        } else {
+          const name = key as BrailleNumberKey;
+          entry[name] = optionalShapeNumber(source[name], fallbackEntry?.[name], BRAILLE_LIMITS[name].min, BRAILLE_LIMITS[name].max);
+        }
+      }
+    }
     if (kind === "pipeClamp") {
       entry.pipeClampDiameter = optionalShapeNumber(source.pipeClampDiameter, fallbackEntry?.pipeClampDiameter, MIN_PIPE_CLAMP_DIAMETER, MAX_PIPE_CLAMP_DIAMETER);
       entry.pipeClampPlay = optionalShapeNumber(source.pipeClampPlay, fallbackEntry?.pipeClampPlay, MIN_PIPE_CLAMP_PLAY, MAX_PIPE_CLAMP_PLAY);
       entry.pipeClampWall = optionalShapeNumber(source.pipeClampWall, fallbackEntry?.pipeClampWall, MIN_PIPE_CLAMP_WALL, MAX_PIPE_CLAMP_WALL);
       entry.pipeClampGap = optionalShapeNumber(source.pipeClampGap, fallbackEntry?.pipeClampGap, MIN_PIPE_CLAMP_GAP, MAX_PIPE_CLAMP_GAP);
+      entry.pipeClampEarLength = optionalShapeNumber(source.pipeClampEarLength, fallbackEntry?.pipeClampEarLength, 0, MAX_PIPE_CLAMP_EAR_LENGTH);
       entry.pipeClampScrewSize = isPipeClampScrewSize(source.pipeClampScrewSize) ? source.pipeClampScrewSize : fallbackEntry?.pipeClampScrewSize;
       entry.pipeClampSinkHead = typeof source.pipeClampSinkHead === "boolean" ? source.pipeClampSinkHead : fallbackEntry?.pipeClampSinkHead;
       entry.pipeClampNutPocket = typeof source.pipeClampNutPocket === "boolean" ? source.pipeClampNutPocket : fallbackEntry?.pipeClampNutPocket;
@@ -814,6 +1087,15 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.gridfinityLabelWedgePullFront = typeof source.gridfinityLabelWedgePullFront === "number" ? normalizeGridfinityLabelWedgePull(source.gridfinityLabelWedgePullFront) : fallbackEntry?.gridfinityLabelWedgePullFront;
       entry.gridfinityLabelWedgePullLeft = typeof source.gridfinityLabelWedgePullLeft === "number" ? normalizeGridfinityLabelWedgePull(source.gridfinityLabelWedgePullLeft) : fallbackEntry?.gridfinityLabelWedgePullLeft;
       entry.gridfinityLabelWedgePullRight = typeof source.gridfinityLabelWedgePullRight === "number" ? normalizeGridfinityLabelWedgePull(source.gridfinityLabelWedgePullRight) : fallbackEntry?.gridfinityLabelWedgePullRight;
+      // A wall label's own length and width (Discussion #2509), as the geometry and canonicalizeShape read them.
+      entry.gridfinityLabelOutsideLengthBack = typeof source.gridfinityLabelOutsideLengthBack === "number" ? normalizeGridfinityLabelOutsideLength(source.gridfinityLabelOutsideLengthBack) : fallbackEntry?.gridfinityLabelOutsideLengthBack;
+      entry.gridfinityLabelOutsideLengthFront = typeof source.gridfinityLabelOutsideLengthFront === "number" ? normalizeGridfinityLabelOutsideLength(source.gridfinityLabelOutsideLengthFront) : fallbackEntry?.gridfinityLabelOutsideLengthFront;
+      entry.gridfinityLabelOutsideLengthLeft = typeof source.gridfinityLabelOutsideLengthLeft === "number" ? normalizeGridfinityLabelOutsideLength(source.gridfinityLabelOutsideLengthLeft) : fallbackEntry?.gridfinityLabelOutsideLengthLeft;
+      entry.gridfinityLabelOutsideLengthRight = typeof source.gridfinityLabelOutsideLengthRight === "number" ? normalizeGridfinityLabelOutsideLength(source.gridfinityLabelOutsideLengthRight) : fallbackEntry?.gridfinityLabelOutsideLengthRight;
+      entry.gridfinityLabelOutsideWidthBack = typeof source.gridfinityLabelOutsideWidthBack === "number" ? normalizeGridfinityLabelOutsideWidth(source.gridfinityLabelOutsideWidthBack) : fallbackEntry?.gridfinityLabelOutsideWidthBack;
+      entry.gridfinityLabelOutsideWidthFront = typeof source.gridfinityLabelOutsideWidthFront === "number" ? normalizeGridfinityLabelOutsideWidth(source.gridfinityLabelOutsideWidthFront) : fallbackEntry?.gridfinityLabelOutsideWidthFront;
+      entry.gridfinityLabelOutsideWidthLeft = typeof source.gridfinityLabelOutsideWidthLeft === "number" ? normalizeGridfinityLabelOutsideWidth(source.gridfinityLabelOutsideWidthLeft) : fallbackEntry?.gridfinityLabelOutsideWidthLeft;
+      entry.gridfinityLabelOutsideWidthRight = typeof source.gridfinityLabelOutsideWidthRight === "number" ? normalizeGridfinityLabelOutsideWidth(source.gridfinityLabelOutsideWidthRight) : fallbackEntry?.gridfinityLabelOutsideWidthRight;
       entry.gridfinityLabelFont = typeof source.gridfinityLabelFont === "string" && GRIDFINITY_LABEL_FONTS.includes(source.gridfinityLabelFont) ? source.gridfinityLabelFont : fallbackEntry?.gridfinityLabelFont;
       entry.gridfinityLabelColor = normalizeHexColor(typeof source.gridfinityLabelColor === "string" ? source.gridfinityLabelColor : undefined) ?? fallbackEntry?.gridfinityLabelColor;
       // A letter size under 3 mm is stored as 3, as the settings row stores it (#1308); MCP comes through here too.
@@ -941,8 +1223,8 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.tClipSeatWall = optionalShapeNumber(source.tClipSeatWall, fallbackEntry?.tClipSeatWall, T_CLIP_SEAT_THICKNESS, MAX_T_CLIP_SEAT_WALL);
       const screwHoles = source.skadisScrewHoles ?? fallbackEntry?.skadisScrewHoles;
       entry.skadisScrewHoles = typeof screwHoles === "boolean" ? screwHoles : undefined;
-      // The bin's label holder and the bin's and cup's grip notches: off and their defaults unless set.
-      for (const key of ["skadisLabel", "skadisNotchLeft", "skadisNotchFront", "skadisNotchRight", "skadisDividerInsert"] as const) {
+      // The bin's label holder, the bin's and cup's grip notches and the hook's snap lock: off and their defaults unless set.
+      for (const key of ["skadisLabel", "skadisNotchLeft", "skadisNotchFront", "skadisNotchRight", "skadisDividerInsert", "skadisHookEveryRow", "skadisSnapLock"] as const) {
         const value = source[key] ?? fallbackEntry?.[key];
         entry[key] = typeof value === "boolean" ? value : undefined;
       }
@@ -973,6 +1255,16 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       // Read here without the geometry module, which this file stays clear of; the same order skadisOpenEdgesValue keeps.
       const edges = typeof open === "string" ? ["left", "right", "top", "bottom"].filter((edge) => open.toLowerCase().split(/[\s,]+/).includes(edge)) : [];
       entry.skadisOpenEdges = edges.length > 0 ? edges.join(",") : undefined;
+      // Hooks and pegs placed by hand on the back of a hook, bin or cup; a text that is no marks is left out.
+      entry.skadisHookMarks = normalizeSkadisHookMarks(source.skadisHookMarks ?? fallbackEntry?.skadisHookMarks) ?? undefined;
+      // How many hooks side by side (Discussion #3172); 0 is one at every slot and is left out.
+      entry.skadisHookCount = normalizeSkadisHookCount(source.skadisHookCount ?? fallbackEntry?.skadisHookCount) || undefined;
+      // The slot back's eight-sided slots (Discussion #2844); anything else is the round slot, which is left out.
+      entry.skadisRailSlot = (source.skadisRailSlot ?? fallbackEntry?.skadisRailSlot) === "octagon" ? "octagon" : undefined;
+      // The board's open pattern; anything else is the solid board, which is left out. Its rib held to the widths offered.
+      const pattern = source.skadisBoardPattern ?? fallbackEntry?.skadisBoardPattern;
+      entry.skadisBoardPattern = pattern === "mesh" || pattern === "octagon" || pattern === "voronoi" ? pattern : undefined;
+      entry.skadisPatternRib = optionalShapeNumber(source.skadisPatternRib, fallbackEntry?.skadisPatternRib, MIN_SKADIS_PATTERN_RIB, MAX_SKADIS_PATTERN_RIB);
     }
     if (kind === "port") {
       entry.cornerFillet = optionalShapeNumber(source.cornerFillet, fallbackEntry?.cornerFillet, 0, MAX_CUSTOM_SHAPE_DIMENSION / 2);
@@ -989,11 +1281,11 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.roundedBoxQuality = optionalShapeNumber(source.roundedBoxQuality, fallbackEntry?.roundedBoxQuality, 1, 32, true);
     }
     if (kind === "bentTube") {
-      // The rectangle (Discussion #2525) is an outer profile only: an opening keeps a regular one.
+      // The rectangle (Discussion #2525) and the U channel (#2929) are outer profiles only: an opening keeps a regular one.
       const profiles = ["round", "square", "hexagon", "octagon"];
       entry.bentTubeProfile = source.bentTubeProfile === undefined
         ? fallbackEntry?.bentTubeProfile
-        : [...profiles, "rectangle"].includes(source.bentTubeProfile)
+        : [...profiles, "rectangle", "uChannel"].includes(source.bentTubeProfile)
           ? source.bentTubeProfile
           : fallbackEntry?.bentTubeProfile;
       entry.bentTubeInnerProfile = source.bentTubeInnerProfile === undefined
@@ -1010,7 +1302,7 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.text = optionalShapeText(source.text, fallbackEntry?.text, MAX_TEXT_LENGTH);
       entry.font = source.font === undefined
         ? fallbackEntry?.font
-        : ["Multilanguage", "Sans", "Serif", "Script", "Monospace", "Rounded", "Stencil"].includes(source.font)
+        : isTextFontName(source.font)
           ? source.font
           : fallbackEntry?.font;
       entry.bevel = optionalShapeNumber(source.bevel, fallbackEntry?.bevel, 0, 8);
@@ -1028,7 +1320,7 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.textFullCircle = typeof source.textFullCircle === "boolean" ? source.textFullCircle : fallbackEntry?.textFullCircle;
       entry.textStretch = typeof source.textStretch === "boolean" ? source.textStretch : fallbackEntry?.textStretch;
       entry.textEdge = source.textEdge === undefined ? fallbackEntry?.textEdge : normalizeTextEdge(source.textEdge) ?? fallbackEntry?.textEdge;
-      entry.textRadius = optionalShapeNumber(source.textRadius, fallbackEntry?.textRadius, 5, 500);
+      entry.textRadius = optionalShapeNumber(source.textRadius, fallbackEntry?.textRadius, MIN_TEXT_RADIUS, MAX_TEXT_RADIUS);
       entry.textSize = optionalShapeNumber(source.textSize, fallbackEntry?.textSize, 0.5, MAX_LETTER_SIZE);
     }
     if (kind === "spring") {
@@ -1119,7 +1411,7 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.wormHand = source.wormHand === "right" || source.wormHand === "left" ? source.wormHand : fallbackEntry?.wormHand;
       entry.wormThroated = typeof source.wormThroated === "boolean" ? source.wormThroated : fallbackEntry?.wormThroated;
       entry.ratchetToothDepth = optionalShapeNumber(source.ratchetToothDepth, fallbackEntry?.ratchetToothDepth, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH);
-      entry.ratchetDirection = source.ratchetDirection === "clockwise" || source.ratchetDirection === "anticlockwise" ? source.ratchetDirection : fallbackEntry?.ratchetDirection;
+      entry.ratchetDirection = ratchetDirectionOf(source.ratchetDirection) ?? fallbackEntry?.ratchetDirection;
       // Slanted teeth on a ring gear or a rack (Discussion #1627).
       entry.ringRackHelixAngle = optionalShapeNumber(source.ringRackHelixAngle, fallbackEntry?.ringRackHelixAngle, -45, 45);
       // false is kept, so a change through the AI bridge can switch the herringbone teeth off again.
@@ -1137,7 +1429,7 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
         : optionalShapeNumber(source.hirthSteepFlank, fallbackEntry?.hirthSteepFlank, MIN_HIRTH_STEEP_FLANK, MAX_HIRTH_STEEP_FLANK);
       entry.hirthReverse = typeof source.hirthReverse === "boolean" ? source.hirthReverse || undefined : fallbackEntry?.hirthReverse;
     }
-    if (kind === "gear" || kind === "hirth" || kind === "pulley") {
+    if (kind === "gear" || kind === "hirth" || kind === "pulley" || kind === "turningKnob") {
       // The bore for a motor shaft (Discussion #2436); a round one keeps nothing.
       if (source.boreForm === "round" || source.boreForm === "d" || source.boreForm === "doubleD" || source.boreForm === "spline") entry.boreForm = source.boreForm === "round" ? undefined : source.boreForm;
       else entry.boreForm = fallbackEntry?.boreForm;
@@ -1146,6 +1438,14 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.boreFlat = optionalShapeNumber(source.boreFlat, formChanged ? undefined : fallbackEntry?.boreFlat, 0.1, MAX_CUSTOM_SHAPE_DIMENSION);
       entry.boreTeeth = optionalShapeNumber(source.boreTeeth, formChanged ? undefined : fallbackEntry?.boreTeeth, MIN_BORE_TEETH, MAX_BORE_TEETH, true);
       entry.boreClearance = optionalShapeNumber(source.boreClearance, fallbackEntry?.boreClearance, 0, MAX_BORE_CLEARANCE);
+      if (!entry.boreForm) {
+        entry.boreRotation = undefined;
+      } else if (typeof source.boreRotation === "number" && Number.isFinite(source.boreRotation)) {
+        const rot = normalizeBoreRotation(source.boreRotation);
+        entry.boreRotation = rot !== 0 ? rot : undefined;
+      } else if (fallbackEntry?.boreRotation !== undefined) {
+        entry.boreRotation = fallbackEntry.boreRotation;
+      }
     }
     if (kind === "patties") {
       // The pattern plate's settings travel as one object; what is given is laid over what was there, and every
@@ -1184,6 +1484,32 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.pulleyFlangeRise = optionalShapeNumber(source.pulleyFlangeRise, fallbackEntry?.pulleyFlangeRise, MIN_PULLEY_FLANGE_RISE, MAX_PULLEY_FLANGE_RISE);
       entry.pulleyHubHeight = optionalShapeNumber(source.pulleyHubHeight, fallbackEntry?.pulleyHubHeight, 0, MAX_PULLEY_HUB_HEIGHT);
       entry.pulleyHubDiameter = optionalShapeNumber(source.pulleyHubDiameter, fallbackEntry?.pulleyHubDiameter, MIN_CUSTOM_SHAPE_DIMENSION, MAX_CUSTOM_SHAPE_DIMENSION);
+    }
+    if (kind === "egg") {
+      entry.sides = normalizeEggSides(optionalShapeNumber(source.sides, fallbackEntry?.sides, MIN_EGG_SIDES, MAX_EGG_SIDES, true));
+      entry.eggParts = isEggParts(source.eggParts) ? source.eggParts : fallbackEntry?.eggParts;
+      entry.eggWidth = optionalShapeNumber(source.eggWidth, fallbackEntry?.eggWidth, MIN_EGG_SIZE, MAX_EGG_SIZE);
+      entry.eggHeight = optionalShapeNumber(source.eggHeight, fallbackEntry?.eggHeight, MIN_EGG_SIZE, MAX_EGG_SIZE);
+      entry.eggWidest = optionalShapeNumber(source.eggWidest, fallbackEntry?.eggWidest, MIN_EGG_WIDEST, MAX_EGG_WIDEST);
+      entry.eggBase = optionalShapeNumber(source.eggBase, fallbackEntry?.eggBase, 0, MAX_EGG_BASE);
+      entry.eggHole = optionalShapeNumber(source.eggHole, fallbackEntry?.eggHole, 0, MAX_EGG_HOLE);
+      entry.eggWall = optionalShapeNumber(source.eggWall, fallbackEntry?.eggWall, MIN_EGG_WALL, MAX_EGG_WALL);
+      entry.eggGap = optionalShapeNumber(source.eggGap, fallbackEntry?.eggGap, MIN_EGG_GAP, MAX_EGG_GAP);
+      entry.eggNeck = optionalShapeNumber(source.eggNeck, fallbackEntry?.eggNeck, MIN_EGG_NECK, MAX_EGG_NECK);
+      entry.eggPitch = optionalShapeNumber(source.eggPitch, fallbackEntry?.eggPitch, MIN_EGG_PITCH, MAX_EGG_PITCH);
+      entry.eggBead = optionalShapeNumber(source.eggBead, fallbackEntry?.eggBead, MIN_EGG_BEAD, MAX_EGG_BEAD);
+      entry.eggTeeth = optionalShapeNumber(source.eggTeeth, fallbackEntry?.eggTeeth, MIN_EGG_TEETH, MAX_EGG_TEETH);
+      entry.eggToothHeight = optionalShapeNumber(source.eggToothHeight, fallbackEntry?.eggToothHeight, MIN_EGG_TOOTH_HEIGHT, MAX_EGG_TOOTH_HEIGHT);
+      entry.eggCrackAt = optionalShapeNumber(source.eggCrackAt, fallbackEntry?.eggCrackAt, MIN_EGG_CRACK_AT, MAX_EGG_CRACK_AT);
+      entry.eggCrackWidth = optionalShapeNumber(source.eggCrackWidth, fallbackEntry?.eggCrackWidth, MIN_EGG_CRACK_WIDTH, MAX_EGG_CRACK_WIDTH);
+      entry.eggCrackDepth = optionalShapeNumber(source.eggCrackDepth, fallbackEntry?.eggCrackDepth, MIN_EGG_CRACK_DEPTH, MAX_EGG_CRACK_DEPTH);
+    }
+    if (kind === "bearing") {
+      entry.bearingBore = optionalShapeNumber(source.bearingBore, fallbackEntry?.bearingBore, MIN_BEARING_BORE, MAX_BEARING_BORE);
+      entry.bearingOuterDiameter = optionalShapeNumber(source.bearingOuterDiameter, fallbackEntry?.bearingOuterDiameter, MIN_BEARING_OUTER_DIAMETER, MAX_BEARING_OUTER_DIAMETER);
+      entry.bearingWidth = optionalShapeNumber(source.bearingWidth, fallbackEntry?.bearingWidth, MIN_BEARING_WIDTH, MAX_BEARING_WIDTH);
+      entry.bearingClearance = optionalShapeNumber(source.bearingClearance, fallbackEntry?.bearingClearance, MIN_BEARING_CLEARANCE, MAX_BEARING_CLEARANCE);
+      entry.bearingRidgeDepth = optionalShapeNumber(source.bearingRidgeDepth, fallbackEntry?.bearingRidgeDepth, MIN_BEARING_RIDGE_DEPTH, MAX_BEARING_RIDGE_DEPTH);
     }
     const compact = Object.fromEntries(Object.entries(entry).filter(([, entryValue]) => entryValue !== undefined)) as ShapeCustomization;
     if (Object.keys(compact).length > 0) normalized[kind] = compact;
@@ -1333,12 +1659,12 @@ function migratedLegacyColor(value: string, legacy: string, current: string) {
   return value.trim().toLowerCase() === legacy ? current : value;
 }
 
-export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWorkspaceSettings = DEFAULT_WORKPLANE_WORKSPACE): WorkplaneWorkspaceSettings {
+function normalizeWorkspaceWithHabits(value: unknown, fallback: WorkplaneWorkspaceSettings, habits: ViewHabits): WorkplaneWorkspaceSettings {
   const candidate = value && typeof value === "object" ? (value as Partial<WorkplaneWorkspaceSettings>) : {};
   const units = stringOrDefault(candidate.units, fallback.units);
   return {
-    width: numberOrDefault(candidate.width, fallback.width),
-    depth: numberOrDefault(candidate.depth, fallback.depth),
+    width: Math.min(MAX_WORKSPACE_SIZE, Math.max(MIN_WORKSPACE_SIZE, numberOrDefault(candidate.width, fallback.width))),
+    depth: Math.min(MAX_WORKSPACE_SIZE, Math.max(MIN_WORKSPACE_SIZE, numberOrDefault(candidate.depth, fallback.depth))),
     sizePreset: stringOrDefault(candidate.sizePreset, fallback.sizePreset),
     // Older settings have no printer; that is "none", not the fallback's choice.
     printer: typeof candidate.printer === "string" ? candidate.printer : candidate.sizePreset === undefined ? fallback.printer : "",
@@ -1350,14 +1676,15 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     ...gridBlockForUnits(
       units,
       stringOrDefault(candidate.gridBlockPreset, fallback.gridBlockPreset),
-      numberOrDefault(candidate.gridBlockSize, fallback.gridBlockSize),
+      Math.min(MAX_GRID_BLOCK_SIZE, Math.max(MIN_GRID_BLOCK_SIZE, numberOrDefault(candidate.gridBlockSize, fallback.gridBlockSize))),
     ),
     gridBlockOtherUnits: typeof candidate.gridBlockOtherUnits === "string" && candidate.gridBlockOtherUnits.trim() ? candidate.gridBlockOtherUnits : fallback.gridBlockOtherUnits,
     gridColor: migratedLegacyColor(colorOrDefault(candidate.gridColor, fallback.gridColor), LEGACY_GRID_COLOR, fallback.gridColor),
     gridMajorInterval: candidate.gridMajorInterval === 10 ? 10 : candidate.gridMajorInterval === 5 ? 5 : fallback.gridMajorInterval,
     gridMajorColor: candidate.gridMajorColor === "" ? "" : colorOrDefault(candidate.gridMajorColor, fallback.gridMajorColor),
-    background: migratedLegacyColor(stringOrDefault(candidate.background, fallback.background), LEGACY_BACKGROUND, fallback.background),
+    background: migratedLegacyColor(colorOrDefault(candidate.background, fallback.background), LEGACY_BACKGROUND, fallback.background),
     surfaceColor: colorOrDefault(candidate.surfaceColor, fallback.surfaceColor),
+    surfaceOpacityBelow: Math.round(Math.max(0, Math.min(100, numberOrDefault(candidate.surfaceOpacityBelow, fallback.surfaceOpacityBelow)))),
     showAxes: booleanOrDefault(candidate.showAxes, fallback.showAxes),
     showPlateLabels: booleanOrDefault(candidate.showPlateLabels, fallback.showPlateLabels),
     warnBedOverhang: booleanOrDefault(candidate.warnBedOverhang, fallback.warnBedOverhang),
@@ -1366,6 +1693,14 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     edgeColor: colorOrDefault(candidate.edgeColor, fallback.edgeColor),
     strongHoles: booleanOrDefault(candidate.strongHoles, fallback.strongHoles),
     holeOpacity: holeOpacityOrAuto(candidate.holeOpacity, fallback.holeOpacity),
+    holeColorMode: normalizeHoleColorMode(candidate.holeColorMode, fallback.holeColorMode),
+    holeColor: colorOrDefault(candidate.holeColor, fallback.holeColor),
+    flushFaces: habits.flushFaces ?? normalizeFlushFaces(
+      candidate.flushFaces,
+      (candidate as Record<string, unknown>).flushFlicker,
+      (candidate as Record<string, unknown>).flushHatch,
+      fallback.flushFaces,
+    ),
     showShadows: booleanOrDefault(candidate.showShadows, fallback.showShadows),
     cameraInertia: booleanOrDefault(candidate.cameraInertia, fallback.cameraInertia),
     fastMode: booleanOrDefault(candidate.fastMode, fallback.fastMode),
@@ -1396,6 +1731,7 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     doubleClickOpensGroup: booleanOrDefault(candidate.doubleClickOpensGroup, fallback.doubleClickOpensGroup),
     doubleClickCentersView: booleanOrDefault(candidate.doubleClickCentersView, fallback.doubleClickCentersView),
     objectSnap: booleanOrDefault(candidate.objectSnap, fallback.objectSnap),
+    snapHighlight: booleanOrDefault(candidate.snapHighlight, fallback.snapHighlight),
     stlAsDownload: booleanOrDefault(candidate.stlAsDownload, fallback.stlAsDownload),
     lylAsDownload: booleanOrDefault(candidate.lylAsDownload, fallback.lylAsDownload),
     confirmTabClose: booleanOrDefault(candidate.confirmTabClose, fallback.confirmTabClose),
@@ -1406,12 +1742,18 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     showSlideArrows: booleanOrDefault(candidate.showSlideArrows, fallback.showSlideArrows),
     showHoverHints: booleanOrDefault(candidate.showHoverHints, fallback.showHoverHints),
     hoverHintsOffOnWorkplaneOnly: booleanOrDefault(candidate.hoverHintsOffOnWorkplaneOnly, fallback.hoverHintsOffOnWorkplaneOnly),
+    showToolCards: booleanOrDefault(candidate.showToolCards, fallback.showToolCards),
     startWithScrollbars: booleanOrDefault(candidate.startWithScrollbars, fallback.startWithScrollbars),
     viewBarOpensOnHover: booleanOrDefault(candidate.viewBarOpensOnHover, fallback.viewBarOpensOnHover),
     showStepNotices: booleanOrDefault(candidate.showStepNotices, fallback.showStepNotices),
     viewCubeKeepsTurn: booleanOrDefault(candidate.viewCubeKeepsTurn, fallback.viewCubeKeepsTurn),
-    zoomSpeed: numberOrDefault(candidate.zoomSpeed, fallback.zoomSpeed),
-    panSpeed: numberOrDefault(candidate.panSpeed, fallback.panSpeed),
+    viewCubeSideLock: habits.viewCubeSideLock ?? booleanOrDefault(candidate.viewCubeSideLock, fallback.viewCubeSideLock),
+    viewCentredOnOpenArea: habits.viewCentredOnOpenArea ?? booleanOrDefault(candidate.viewCentredOnOpenArea, fallback.viewCentredOnOpenArea),
+    zoomSpeed: Math.min(ZOOM_SPEED_SLIDER_MAX, Math.max(ZOOM_SPEED_SLIDER_MIN, numberOrDefault(candidate.zoomSpeed, fallback.zoomSpeed))),
+    wheelFieldStep: normalizeWheelStep(candidate.wheelFieldStep, fallback.wheelFieldStep, true),
+    wheelDragStep: normalizeWheelStep(candidate.wheelDragStep, fallback.wheelDragStep),
+    wheelTurnStep: normalizeWheelStep(candidate.wheelTurnStep, fallback.wheelTurnStep),
+    panSpeed: Math.min(PAN_SPEED_SLIDER_MAX, Math.max(PAN_SPEED_SLIDER_MIN, numberOrDefault(candidate.panSpeed, fallback.panSpeed))),
     mouseScheme: normalizeMouseScheme(candidate.mouseScheme, fallback.mouseScheme),
     units,
     inchFormat: candidate.inchFormat === "decimal" || candidate.inchFormat === "fraction" ? candidate.inchFormat : fallback.inchFormat,
@@ -1422,6 +1764,11 @@ export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWo
     customSnapGrids: normalizeCustomSnapGrids(candidate.customSnapGrids, fallback.customSnapGrids),
     shapeCustomizations: normalizeShapeCustomizations(candidate.shapeCustomizations, fallback.shapeCustomizations),
   };
+}
+
+export function normalizeWorkspaceSettings(value: unknown, fallback: WorkplaneWorkspaceSettings = DEFAULT_WORKPLANE_WORKSPACE): WorkplaneWorkspaceSettings {
+  // What this browser chose for itself wins over what a design or file carries (#2902).
+  return normalizeWorkspaceWithHabits(value, fallback, readViewHabits());
 }
 
 export function canBeginShapeDrag(selectBeforeMove: boolean, alreadySelected: boolean) {
@@ -1525,11 +1872,11 @@ export function readWorkspaceDefault(storage: Storage | null = browserStorage())
       workspace?: unknown;
       snap?: unknown;
     } | null;
-    if (!parsed || typeof parsed !== "object") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return null;
     }
     return {
-      workspace: normalizeWorkspaceSettings(parsed.workspace),
+      workspace: normalizeWorkspaceWithHabits(parsed.workspace, DEFAULT_WORKPLANE_WORKSPACE, readViewHabits(storage)),
       snap: normalizeSnapGrid(parsed.snap, DEFAULT_SNAP_GRID),
     };
   } catch {
@@ -1548,7 +1895,7 @@ export function saveShapeDefaultsForNewDesigns(
   storage: Storage | null = browserStorage(),
 ) {
   const stored = readWorkspaceDefault(storage);
-  const base = stored?.workspace ?? normalizeWorkspaceSettings(undefined);
+  const base = stored?.workspace ?? normalizeWorkspaceWithHabits(undefined, DEFAULT_WORKPLANE_WORKSPACE, readViewHabits(storage));
   const shapeCustomizations = { ...base.shapeCustomizations };
   if (entry) shapeCustomizations[kind] = entry;
   else delete shapeCustomizations[kind];
@@ -1566,7 +1913,8 @@ export function saveWorkspaceDefault(
   try {
     storage.setItem(WORKSPACE_DEFAULT_STORAGE_KEY, JSON.stringify({
       // A design's plates are its own: the default workplane has one plate (#456).
-      workspace: { ...normalizeWorkspaceSettings(workspace), plates: undefined, platesPerRow: undefined, filaments: undefined },
+      // Keep the view habits passed in (e.g. resetting to default or saving to another store) instead of overwriting with stale defaults (#2902).
+      workspace: { ...normalizeWorkspaceSettings(workspace), ...viewHabitsIn(workspace), plates: undefined, platesPerRow: undefined, filaments: undefined },
       snap: normalizeSnapGrid(snap, DEFAULT_SNAP_GRID),
     }));
     // The server store keeps a copy for every browser (serverWorkspaceDefault.ts).

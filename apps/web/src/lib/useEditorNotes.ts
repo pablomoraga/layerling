@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { t, tPlural } from "@/lib/i18n";
+import { newGuideLines, type GuideLineSegment } from "@/lib/guideLines";
 import { newReferencePositions, type ReferencePosition } from "@/lib/referencePoints";
-import { createNoteId, NOTE_COUNT_LIMIT, patchNote, referencePoints } from "@/lib/workplaneNotes";
+import { createNoteId, guideLines, NOTE_COUNT_LIMIT, patchNote, referencePoints } from "@/lib/workplaneNotes";
 import type { WorkplaneNote } from "@/types/layerling";
 
 /**
@@ -146,6 +147,46 @@ export function useEditorNotes({
   }, [commitNotes, flushPendingNoteCommit, notesRef]);
 
   /**
+   * Guide lines: dashed construction lines in space that shapes snap to (#128).
+   * Stored among the notes (kind: "line") so they travel with undo, .lyl files and server storage.
+   */
+  const addGuideLines = useCallback(
+    (segments: GuideLineSegment[]) => {
+      const fresh = newGuideLines(notesRef.current, segments);
+      if (fresh.length === 0) {
+        setNotice(t("status.guideLinesExist"));
+        return [] as string[];
+      }
+      const room = NOTE_COUNT_LIMIT - notesRef.current.length;
+      if (room <= 0) {
+        setNotice(t("status.noteLimitReached", { count: NOTE_COUNT_LIMIT }));
+        return [] as string[];
+      }
+      flushPendingNoteCommit();
+      freshEmptyNoteRef.current = null;
+      const created: WorkplaneNote[] = fresh.slice(0, room).map((segment) => ({
+        id: createNoteId(),
+        text: "",
+        ...segment,
+        kind: "line",
+        collapsed: true,
+      }));
+      setNotesVisible(true);
+      commitNotes([...notesRef.current, ...created], tPlural(created.length, "status.guideLineAdded", "status.guideLinesAdded"));
+      return created.map((line) => line.id);
+    },
+    [commitNotes, flushPendingNoteCommit, notesRef, setNotesVisible, setNotice],
+  );
+
+  const removeAllGuideLines = useCallback(() => {
+    const lines = guideLines(notesRef.current);
+    if (lines.length === 0) return;
+    flushPendingNoteCommit();
+    freshEmptyNoteRef.current = null;
+    commitNotes(notesRef.current.filter((note) => note.kind !== "line"), tPlural(lines.length, "status.guideLineRemoved", "status.guideLinesRemoved"));
+  }, [commitNotes, flushPendingNoteCommit, notesRef]);
+
+  /**
    * Beim Tippen und beim Ziehen faellt pro Anschlag eine Aenderung an. Jede
    * davon in den Verlauf zu legen, machte Rueckgaengig unbrauchbar - also geht
    * ein solcher Zwischenstand nur in den Zustand, und der Verlauf bekommt ihn,
@@ -153,6 +194,8 @@ export function useEditorNotes({
    */
   const updateNote = useCallback(
     (id: string, patch: Partial<WorkplaneNote>, transient = false) => {
+      // A new note's field left without a word typed: its first text is still one step with the note itself.
+      if (!transient && !pendingNotesRef.current && Object.keys(patch).length === 0) return;
       const next = patchNote(notesRef.current, id, patch);
       if (!next) return;
       if (noteCommitTimerRef.current !== null) {
@@ -192,10 +235,13 @@ export function useEditorNotes({
       const current = notesRef.current;
       const removed = current.find((note) => note.id === id);
       if (!removed) return;
-      commitNotes(current.filter((note) => note.id !== id), t(removed.kind === "point" ? "status.pointRemoved" : "status.noteRemoved"));
+      commitNotes(
+        current.filter((note) => note.id !== id),
+        t(removed.kind === "line" ? "status.guideLineRemoved" : removed.kind === "point" ? "status.pointRemoved" : "status.noteRemoved"),
+      );
     },
     [commitNotes, flushPendingNoteCommit, notesRef],
   );
 
-  return { addNote, addReferencePoints, removeAllReferencePoints, updateNote, removeNote, flushPendingNoteCommit, cancelPendingNoteCommit, pendingNotesRef };
+  return { addNote, addReferencePoints, removeAllReferencePoints, addGuideLines, removeAllGuideLines, updateNote, removeNote, flushPendingNoteCommit, cancelPendingNoteCommit, pendingNotesRef };
 }

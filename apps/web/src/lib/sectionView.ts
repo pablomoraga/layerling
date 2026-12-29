@@ -54,6 +54,12 @@ export type SectionPlaneSettings = {
   frame?: SectionFrame | null;
   /** On the view: the plane turns with the camera (absent counts as on); false holds it where it was taken. */
   followView?: boolean;
+  /**
+   * On the view, turning with it: the cut keeps its distance from the camera and moves with it, as Blender's clipping
+   * does, so zooming in cuts deeper. The offset is then that distance. Absent or false: the cut
+   * stays in the design, turning about its middle.
+   */
+  moveWithCamera?: boolean;
 };
 
 export type SectionBounds = {
@@ -155,7 +161,35 @@ export function sectionPointFromFrame(point: readonly [number, number, number], 
 }
 
 /** A mesh moved into the frame, so slicing it across a frame axis is the same as across a world axis. */
-const meshesInFrame = new WeakMap<object, { key: string; moved: unknown }>();
+const meshesInFrame = new WeakMap<object, { key: string; frame: SectionFrame; moved: object }>();
+
+/** The frames taken from the camera (`sectionFrameOfCamera`): zooming and panning move their origin at every step. */
+const cameraFrames = new WeakSet<SectionFrame>();
+
+/** What a mesh given out for a camera frame that only moved on stands for: `moved`, `by` (x, y, z in the frame) away from it. */
+const movedOnMeshes = new WeakMap<object, { moved: object; by: readonly [number, number, number] }>();
+
+/**
+ * Two camera frames whose axes are this close look the same way. The camera's direction is worked out anew at every
+ * zoom and pan step and comes out up to 4e-15 apart; ten metres off, 1e-12 is a hundred-millionth of a millimetre.
+ */
+const SAME_VIEW_DIRECTION = 1e-12;
+
+/** Marks a frame measured from the camera itself ("Move with the camera"): its cut is sliced from the mesh turned once. */
+export function sectionFrameOfCamera(frame: SectionFrame | null): SectionFrame | null {
+  if (frame) cameraFrames.add(frame);
+  return frame;
+}
+
+/** The mesh to slice in place of one that sectionMeshInFrame gave out, and how far its coordinates are ahead; null for any other. */
+export function sectionMeshMovedOn(mesh: object) {
+  return movedOnMeshes.get(mesh) ?? null;
+}
+
+function sameDirections(a: SectionFrame, b: SectionFrame) {
+  return (["xAxis", "yAxis", "zAxis"] as const).every((axis) =>
+    Math.abs(a[axis].x - b[axis].x) <= SAME_VIEW_DIRECTION && Math.abs(a[axis].y - b[axis].y) <= SAME_VIEW_DIRECTION && Math.abs(a[axis].z - b[axis].z) <= SAME_VIEW_DIRECTION);
+}
 
 export function sectionMeshInFrame<T extends { vertices: ReadonlyArray<readonly [number, number, number]> }>(mesh: T, frame?: SectionFrame | null): T {
   if (!frame) return mesh;
@@ -165,8 +199,17 @@ export function sectionMeshInFrame<T extends { vertices: ReadonlyArray<readonly 
   const key = [origin, xAxis, yAxis, zAxis].map((v) => `${v.x},${v.y},${v.z}`).join(";");
   const kept = meshesInFrame.get(mesh);
   if (kept && kept.key === key) return kept.moved as T;
+  if (kept && cameraFrames.has(frame) && cameraFrames.has(kept.frame) && sameDirections(kept.frame, frame)) {
+    // Zoomed or panned with a cut that moves with the camera: only the origin is another. The mesh turned and welded for
+    // the frame before is sliced, further along, instead of every corner moved and welded again at every step.
+    const way = { x: origin.x - kept.frame.origin.x, y: origin.y - kept.frame.origin.y, z: origin.z - kept.frame.origin.z };
+    let vertices: T["vertices"] | null = null;
+    const movedOn = { ...mesh, get vertices() { return (vertices ??= mesh.vertices.map((vertex) => sectionPointToFrame(vertex, frame))); } } as T;
+    movedOnMeshes.set(movedOn, { moved: kept.moved, by: [dotOf(way, xAxis), dotOf(way, yAxis), dotOf(way, zAxis)] });
+    return movedOn;
+  }
   const moved = { ...mesh, vertices: mesh.vertices.map((vertex) => sectionPointToFrame(vertex, frame)) };
-  meshesInFrame.set(mesh, { key, moved });
+  meshesInFrame.set(mesh, { key, frame, moved });
   return moved;
 }
 
@@ -230,6 +273,77 @@ export function getSectionExtent(shapes: WorkplaneShape[], axis: SectionPlaneAxi
   });
 
   return { min, max };
+}
+
+/**
+ * The middle of the shown design, a world point: the box around every shown shape as it is turned. A cut facing the
+ * screen turns about it, not about the point the view turns about: zooming to the pointer moves
+ * that point, and the cut then swung round a spot far from the design as the view was orbited, until it left the
+ * design altogether. Null without shown shapes.
+ */
+export function sectionDesignMiddle(shapes: WorkplaneShape[]): Vec | null {
+  const shown = shapes.filter((shape) => !shape.hidden);
+  if (shown.length === 0) return null;
+  const x = getSectionExtent(shown, "x")!;
+  const y = getSectionExtent(shown, "y")!;
+  const z = getSectionExtent(shown, "z")!;
+  return { x: (x.min + x.max) / 2, y: (y.min + y.max) / 2, z: (z.min + z.max) / 2 };
+}
+
+/**
+ * The slider's range for a cut facing the screen: the ball round the design's middle that holds every shown shape,
+ * so it stays the same whichever way the view looks. The range along the view direction changed with every step of
+ * an orbit, and the slider's knob slid along under the same position.
+ */
+export function sectionViewBounds(shapes: WorkplaneShape[], axis: SectionPlaneAxis, frame: SectionFrame): SectionBounds {
+  const shown = shapes.filter((shape) => !shape.hidden);
+  const middle = sectionDesignMiddle(shown);
+  if (!middle) return { min: -100, max: 100, center: 0, step: 0.5 };
+  let radius = 0;
+  shown.forEach((shape) => {
+    // Half the diagonal of a shape's own box reaches as far as it can whichever way it is turned.
+    const reach = Math.hypot(shapeWidth(shape) / 2, shape.height / 2, shapeDepth(shape) / 2);
+    const from = Math.hypot(shape.x - middle.x, (shape.elevation ?? 0) + shape.height / 2 - middle.y, shape.z - middle.z);
+    radius = Math.max(radius, from + reach);
+  });
+  const center = sectionPointToFrame([middle.x, middle.y, middle.z], frame)[axis === "x" ? 0 : axis === "y" ? 1 : 2];
+  const span = Math.max(radius, 0.5);
+  const padding = Math.max(span * 0.05, 1);
+  // `|| 0`: a middle a hair behind the origin rounds to -0, which the field would show as "-0".
+  const tenth = (value: number) => Math.round(value * 10) / 10 || 0;
+  return { min: tenth(center - span - padding), max: tenth(center + span + padding), center: tenth(center), step: 0.5 };
+}
+
+/** The slider's range for the settings: steady for a cut facing the screen, the shapes' reach along the axis otherwise. */
+export function sectionBoundsFor(
+  shapes: WorkplaneShape[],
+  settings: Pick<SectionPlaneSettings, "axis" | "frame" | "orientation" | "moveWithCamera">,
+  workspaceWidth = 200,
+  workspaceDepth = 200,
+): SectionBounds {
+  if (settings.orientation === "view" && settings.frame) {
+    const bounds = sectionViewBounds(shapes, settings.axis, settings.frame);
+    // Measured from the camera into the view, a cut behind the camera would cut nothing away.
+    if (settings.moveWithCamera && settings.axis === "y" && bounds.max > 0) {
+      const min = Math.max(0, bounds.min);
+      const center = bounds.center < min ? Math.round((bounds.max / 2) * 10) / 10 || 0 : bounds.center;
+      return { ...bounds, min, center };
+    }
+    return bounds;
+  }
+  return getSectionBounds(shapes, settings.axis, workspaceWidth, workspaceDepth, settings.frame ?? null);
+}
+
+/** How far one press of [ or ] moves the cut, in millimetres: Shift moves ten times as far. */
+export const SECTION_DEPTH_STEP_MM = 1;
+
+/**
+ * The offset one step deeper (`direction` 1: more of the design is cut away) or shallower (-1), from the keys [ and ]
+ * or Alt and the wheel. The kept side is where the axis points, or the other way when flipped.
+ */
+export function sectionOffsetStepped(settings: Pick<SectionPlaneSettings, "offset" | "flipped">, direction: 1 | -1, millimetres = SECTION_DEPTH_STEP_MM): number {
+  const next = settings.offset + direction * (settings.flipped ? -1 : 1) * millimetres;
+  return Math.round(next * 1000) / 1000 || 0;
 }
 
 /** How far inside the edge the Top and Bottom buttons put the cut: right on the edge there is no cut to see (#2123). */

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import { BREAKAWAY_FOOT_MM, standsOnBreakawayBase } from "@/lib/breakawayBase";
-import { clearanceBoxesNear, clearanceCheckShapes, clearancePartName, closestPointGeometry, separateParts, type ClearanceBox, type ClearanceVec3 } from "@/lib/clearanceCheck";
-import { disposeManifold, shapeToManifoldSolid } from "@/lib/editorBooleans";
+import { clearanceBoxesNear, clearanceCheckShapes, clearancePartName, closestPointGeometry, closestPointsBetweenGeometries, rightWayRound, separateParts, type ClearanceBox, type ClearanceVec3 } from "@/lib/clearanceCheck";
+import { disposeManifold, exportBundleScopeOf, shapeToManifoldSolid } from "@/lib/editorBooleans";
 import { getManifoldRuntime, importedMeshWorldPositions, meshForShape } from "@/lib/editorMeshCore";
 import { weldFlatOnGrid, weldOnGrid } from "@/lib/gridWeld";
 import { t } from "@/lib/i18n";
@@ -10,9 +10,11 @@ import type { ManifoldSolid } from "@/lib/manifoldSplit";
 import { overhangFigures, type OverhangFigures } from "@/lib/overhangFigures";
 import { DEFAULT_OVERHANG_ANGLE, normalizeOverhangAngle, OVERHANG_PLATE_TOLERANCE } from "@/lib/overhangLimits";
 import { EdgeTable } from "@/lib/edgeTable";
+import { overlappingExportClusters, type ExportBounds } from "@/lib/exportUnion";
 import { displayShapeName } from "@/lib/shapeCatalog";
 import { surfaceMeshReport } from "@/lib/surfaceTextureMesh";
 import { isSupportRib } from "@/lib/supportRibMark";
+import { noteManifoldFault } from "@/lib/manifoldHandle";
 import type { WorkplaneShape } from "@/types/layerling";
 
 /*
@@ -231,7 +233,9 @@ export function measureThinWalls(
       // The far face leaves the material (it faces along the ray) and runs nearly parallel to this one.
       if (hit.face.normal.dot(ray.direction) < WALL_PARALLEL_COS) return;
       const across = hit.distance + RAY_OFFSET;
-      if (across >= minimumWall - THIN_WALL_TOLERANCE) return;
+      const coordMag = Math.max(Math.abs(ray.origin.x), Math.abs(ray.origin.y), Math.abs(ray.origin.z));
+      const tolerance = Math.max(THIN_WALL_TOLERANCE, coordMag * 2 ** -22);
+      if (across >= minimumWall - tolerance) return;
       thickness[baseOffset + pieceIndex] = across;
       thinCount[tri] += 1;
     };
@@ -436,7 +440,7 @@ export type PrintCheckResult = {
  * surface texture counts them (surfaceMeshReport), on corners joined where they lie within a ten-thousandth of a
  * millimetre, by number (weldOnGrid): text keys took close to a second for 200,000 triangles.
  */
-export function printCheckOpenMeshes(shapes: readonly WorkplaneShape[]): PrintCheckOpenMesh[] {
+export function printCheckOpenMeshes(shapes: readonly WorkplaneShape[], reported?: Set<WorkplaneShape>): PrintCheckOpenMesh[] {
   const found: PrintCheckOpenMesh[] = [];
   for (const shape of shapes) {
     if (!shape.importedMesh) continue;
@@ -487,7 +491,8 @@ export function printCheckOpenMeshes(shapes: readonly WorkplaneShape[]): PrintCh
         if (flat[index] > box.max[axis]) box.max[axis] = flat[index];
       }
     }
-    found.push({ id: shape.id, name: displayShapeName(shape), openEdges: report.openEdges, nonManifoldEdges: report.nonManifoldEdges, box });
+    reported?.add(shape);
+    found.push({ id: exportBundleScopeOf(shape) ?? shape.id, name: displayShapeName(shape), openEdges: report.openEdges, nonManifoldEdges: report.nonManifoldEdges, box });
   }
   return found;
 }
@@ -518,7 +523,7 @@ function sectionArea(solid: ManifoldSolid, y: number, created: ManifoldSolid[]) 
   try {
     return Math.max(0, section.area());
   } finally {
-    section.delete();
+    disposeManifold(section);
   }
 }
 
@@ -561,28 +566,49 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
       let solid: ManifoldSolid | null = null;
       try {
         solid = shapeToManifoldSolid(runtime, shape, created);
-      } catch {
+      } catch (error) {
+        // Not this body's fault, and every body after it would be left out with it: the check says what happened.
+        if (noteManifoldFault(error)) throw error;
         solid = null;
       }
       if (solid) created.push(solid);
       if (!solid || solid.status() !== "NoError" || solid.numTri() === 0) {
-        result.unchecked.push({ id: shape.id, name: displayShapeName(shape) });
+        result.unchecked.push({ id: exportBundleScopeOf(shape) ?? shape.id, name: displayShapeName(shape) });
         continue;
       }
-      const original = solid.asOriginal();
+      // A mesh that is inside out as a whole counted its cavities as the pieces that print.
+      const original = rightWayRound(runtime, solid, created).asOriginal();
       created.push(original);
       ownerOf.set(original.originalID(), owners.length);
       owners.push(shape);
       solids.push(original);
     }
     if (!solids.length) return result;
-    let whole = solids.length === 1 ? solids[0] : runtime.Manifold.union(solids);
-    if (whole !== solids[0]) created.push(whole);
-    if (whole.status() !== "NoError" || (solids.length > 1 && whole.numTri() === 0)) {
-      whole = runtime.Manifold.compose(solids);
-      created.push(whole);
-      result.joined = false;
+    // Join only overlapping or touching clusters, then separate each cluster on its own: Manifold's decompose() scales
+    // quadratically in disconnected components x triangles when called on one combined solid of hundreds of disjoint bodies.
+    const solidBounds: ExportBounds[] = solids.map((solid) => {
+      const box = solid.boundingBox();
+      return { minX: box.min[0], minY: box.min[1], minZ: box.min[2], maxX: box.max[0], maxY: box.max[1], maxZ: box.max[2] };
+    });
+    const clusters = solids.length === 1 ? [[0]] : overlappingExportClusters(solidBounds);
+    const clusterSolids: ManifoldSolid[] = [];
+    for (const cluster of clusters) {
+      if (cluster.length === 1) {
+        clusterSolids.push(solids[cluster[0]]);
+        continue;
+      }
+      const group = cluster.map((index) => solids[index]);
+      let joined = runtime.Manifold.union(group);
+      created.push(joined);
+      if (joined.status() !== "NoError" || joined.numTri() === 0) {
+        joined = runtime.Manifold.compose(group);
+        created.push(joined);
+        result.joined = false;
+      }
+      clusterSolids.push(joined);
     }
+    const whole = clusterSolids.length === 1 ? clusterSolids[0] : runtime.Manifold.compose(clusterSolids);
+    if (whole !== clusterSolids[0]) created.push(whole);
 
     result.wallTriangles = whole.numTri();
     if (result.wallTriangles > PRINT_CHECK_WALL_TRIANGLE_LIMIT) {
@@ -607,7 +633,7 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
         result.thinWalls = {
           places: measured.places.map((place) => {
             const shape = owners[place.owner];
-            return { id: shape?.id ?? "", name: shape ? displayShapeName(shape) : "", areaMm2: place.areaMm2, thinnestMm: place.thinnestMm, point: place.point, box: place.box };
+            return { id: shape ? (exportBundleScopeOf(shape) ?? shape.id) : "", name: shape ? displayShapeName(shape) : "", areaMm2: place.areaMm2, thinnestMm: place.thinnestMm, point: place.point, box: place.box };
           }),
           positions: measured.positions,
           rays: measured.rays,
@@ -617,24 +643,33 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
       }
     }
 
-    // The pieces that print: the separate parts of the joined bodies, a cavity with the piece round it.
-    const solidsOfPieces = separateParts(runtime, whole, created);
-    const ownersOfPiece = solidsOfPieces.map((piece) => {
-      const mesh = piece.getMesh();
-      try {
-        // A piece taken apart from the others keeps their runs, empty: only runs with triangles name an owner.
-        const owned = new Set<number>();
-        const runs = mesh.runOriginalID ?? new Uint32Array();
-        const starts = mesh.runIndex ?? new Uint32Array();
-        for (let run = 0; run < runs.length; run += 1) {
-          const end = run + 1 < starts.length ? starts[run + 1] : mesh.triVerts.length;
-          if (starts[run] >= end) continue;
-          const owner = ownerOf.get(runs[run]) ?? -1;
-          if (owner >= 0) owned.add(owner);
+    // The pieces that print: the separate parts of each joined cluster, a cavity with the piece round it.
+    const solidsOfPieces: ManifoldSolid[] = [];
+    const ownersOfPiece: number[][] = [];
+    clusters.forEach((cluster, clusterIndex) => {
+      const clusterParts = separateParts(runtime, clusterSolids[clusterIndex], created);
+      for (const piece of clusterParts) {
+        solidsOfPieces.push(piece);
+        if (cluster.length === 1) {
+          ownersOfPiece.push([cluster[0]]);
+          continue;
         }
-        return [...owned].sort((p, q) => p - q);
-      } finally {
-        disposeManifold(mesh);
+        const mesh = piece.getMesh();
+        try {
+          // A piece taken apart from the others keeps their runs, empty: only runs with triangles name an owner.
+          const owned = new Set<number>();
+          const runs = mesh.runOriginalID ?? new Uint32Array();
+          const starts = mesh.runIndex ?? new Uint32Array();
+          for (let run = 0; run < runs.length; run += 1) {
+            const end = run + 1 < starts.length ? starts[run + 1] : mesh.triVerts.length;
+            if (starts[run] >= end) continue;
+            const owner = ownerOf.get(runs[run]) ?? -1;
+            if (owner >= 0) owned.add(owner);
+          }
+          ownersOfPiece.push([...owned].sort((p, q) => p - q));
+        } finally {
+          disposeManifold(mesh);
+        }
       }
     });
     // A body that falls apart into several pieces names them "Body · Part n".
@@ -659,7 +694,7 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
       const footprintMm2 = onPlate ? sectionArea(piece, footprintAt, created) : null;
       return {
         key: `piece-${index + 1}`,
-        ids: list.map((owner) => owners[owner].id),
+        ids: [...new Set(list.map((owner) => exportBundleScopeOf(owners[owner]) ?? owners[owner].id))],
         name,
         box,
         triangles: piece.numTri(),
@@ -685,16 +720,19 @@ export async function checkPrint(source: readonly WorkplaneShape[], given: Parti
       }
       return built;
     };
-    const identity = new THREE.Matrix4();
     for (let i = 0; i < pieces.length; i += 1) {
       for (let j = i + 1; j < pieces.length; j += 1) {
         if ((pieces[i].onPlate && pieces[j].onPlate) || find(i) === find(j)) continue;
-        if (!clearanceBoxesNear(pieces[i].box, pieces[j].box, PRINT_CHECK_TOUCH_MM)) continue;
-        const hitA = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
-        const hitB = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
-        const bvh = geometryOfPiece(i).boundsTree as MeshBVH;
-        const hit = bvh.closestPointToGeometry(geometryOfPiece(j), identity, hitA, hitB, PRINT_CHECK_TOUCH_MM, PRINT_CHECK_TOUCH_MM);
-        if (hit && hitA.distance <= PRINT_CHECK_TOUCH_MM) root[find(i)] = find(j);
+        const boxMag = Math.max(
+          Math.abs(pieces[i].box.min[0]), Math.abs(pieces[i].box.min[1]), Math.abs(pieces[i].box.min[2]),
+          Math.abs(pieces[i].box.max[0]), Math.abs(pieces[i].box.max[1]), Math.abs(pieces[i].box.max[2]),
+          Math.abs(pieces[j].box.min[0]), Math.abs(pieces[j].box.min[1]), Math.abs(pieces[j].box.min[2]),
+          Math.abs(pieces[j].box.max[0]), Math.abs(pieces[j].box.max[1]), Math.abs(pieces[j].box.max[2]),
+        );
+        const touchLimit = PRINT_CHECK_TOUCH_MM + Math.max(TOUCH_TOLERANCE, boxMag * 2 ** -22);
+        if (!clearanceBoxesNear(pieces[i].box, pieces[j].box, touchLimit)) continue;
+        const hit = closestPointsBetweenGeometries(geometryOfPiece(i), geometryOfPiece(j), touchLimit, touchLimit);
+        if (hit && hit.distance <= touchLimit) root[find(i)] = find(j);
       }
     }
     const standing = new Set(pieces.flatMap((piece, index) => (piece.onPlate ? [find(index)] : [])));

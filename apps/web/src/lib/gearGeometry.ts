@@ -3,7 +3,7 @@ import { toCreasedNormals } from "@/lib/creasedNormals";
 import { shaftBore, shaftBoreRing, type ShaftBore, type ShaftBoreFields } from "@/lib/shaftBore";
 import { createHelicalShaftGeometry } from "@/lib/threadGeometry";
 import type { GearProfile, GearType, RatchetDirection, ThreadHand, WorkplaneShape } from "@/types/layerling";
-import { MIN_GEAR_TEETH, MAX_GEAR_TEETH, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH } from "@/lib/shapeSettingLimits";
+import { MIN_GEAR_TEETH, MAX_GEAR_TEETH, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH, ratchetDirectionOf } from "@/lib/shapeSettingLimits";
 
 export { MIN_GEAR_TEETH, MAX_GEAR_TEETH, MIN_RATCHET_TOOTH_DEPTH, MAX_RATCHET_TOOTH_DEPTH } from "@/lib/shapeSettingLimits";
 
@@ -361,9 +361,10 @@ export function involuteCentreDistance(module: number, teethA: number, teethB: n
 }
 
 type GearPairShape = Pick<WorkplaneShape, "kind" | "gearProfile" | "gearType" | "gearRim" | "teeth" | "size" | "width" | "depth" | "x" | "z" | "wormStarts" | "wormDiameterFactor" | "wormHand" | "wormThroated">
-  & Partial<Pick<WorkplaneShape, "height" | "elevation" | "rotation" | "rotationX" | "rotationZ">>;
+  & Partial<Pick<WorkplaneShape, "height" | "elevation" | "rotation" | "rotationX" | "rotationZ" | "helixAngle" | "ringRackHelixAngle" | "ringRackHerringbone" | "mirrorX" | "mirrorY" | "mirrorZ">>;
 
 export type WormPairMismatch = "module" | "starts" | "hand" | "diameterFactor";
+export type GearPairMismatch = "module" | "helix" | "internalTeeth";
 
 export type WormPairPose = {
   /** Worm axis lies horizontally (within ~2 deg) and the wheel stands upright. */
@@ -382,6 +383,36 @@ function gearWorldAxis(shape: Partial<Pick<WorkplaneShape, "rotation" | "rotatio
     THREE.MathUtils.degToRad(shape.rotationZ ?? 0),
     "XYZ",
   ));
+}
+
+/** Whether an odd number of mirror axes is set on the shape, flipping handedness in 3D space. */
+function gearMirroredOdd(shape: Partial<Pick<WorkplaneShape, "mirrorX" | "mirrorY" | "mirrorZ">>) {
+  return (Boolean(shape.mirrorX) !== Boolean(shape.mirrorY)) !== Boolean(shape.mirrorZ);
+}
+
+/** Thread hand as seen on the body in the scene: mirroring on an odd number of axes flips left and right. */
+function seenWormHand(shape: Pick<GearPairShape, "wormHand" | "mirrorX" | "mirrorY" | "mirrorZ">): ThreadHand {
+  const stored = normalizeWormHand(shape.wormHand);
+  return gearMirroredOdd(shape) ? (stored === "left" ? "right" : "left") : stored;
+}
+
+/** Tooth slant as seen in the scene: helical flips on odd mirrors; herringbone is Y-symmetric so X/Z mirror or turning upside down flips it. */
+function seenGearSlant(shape: GearPairShape): { angle: number; herringbone: boolean } {
+  const type = normalizeGearType(shape.gearType);
+  let raw = 0;
+  let herringbone = false;
+  if (type === "helical" || type === "herringbone") {
+    raw = normalizeGearHelixAngle(shape.helixAngle);
+    herringbone = type === "herringbone";
+  } else if (type === "internal") {
+    raw = normalizeRingRackHelixAngle(shape.ringRackHelixAngle);
+    herringbone = Math.abs(raw) > 1e-6 && shape.ringRackHerringbone === true;
+  }
+  if (Math.abs(raw) <= 1e-6) return { angle: 0, herringbone: false };
+  const flipped = herringbone
+    ? (Boolean(shape.mirrorX) !== Boolean(shape.mirrorZ)) !== (gearWorldAxis(shape).y < 0)
+    : gearMirroredOdd(shape);
+  return { angle: flipped ? -raw : raw, herringbone };
 }
 
 /** Check whether a worm and worm wheel are oriented and positioned at matching height for crossed-axis meshing. */
@@ -427,8 +458,8 @@ export function involuteGearPair(a: GearPairShape, b: GearPairShape) {
     const startsWheel = normalizeWormStarts(wheel.wormStarts);
     const qWorm = normalizeWormDiameterFactor(worm.wormDiameterFactor, startsWorm);
     const qWheel = normalizeWormDiameterFactor(wheel.wormDiameterFactor, startsWheel);
-    const handWorm = normalizeWormHand(worm.wormHand);
-    const handWheel = normalizeWormHand(wheel.wormHand);
+    const handWorm = seenWormHand(worm);
+    const handWheel = seenWormHand(wheel);
     const wheelTeeth = normalizeGearTeeth(wheel.teeth);
     const wormPose = wormPairPose(worm, wheel);
     let wormMismatch: WormPairMismatch | null = null;
@@ -438,8 +469,8 @@ export function involuteGearPair(a: GearPairShape, b: GearPairShape) {
     else if (Math.abs(qWorm - qWheel) > 1e-3) wormMismatch = "diameterFactor";
     const sameParams = startsWorm === startsWheel && handWorm === handWheel && Math.abs(qWorm - qWheel) <= 1e-3;
     const fitModule = sameParams && current > 1e-6 ? (current * 2) / (qWorm + wheelTeeth) : null;
-    if (wormMismatch) return { modules, current, distance: null, internal: false, fitModule, worm: true as const, wormMismatch, wormPose };
-    return { modules, current, distance: wormCentreDistance(mWorm, qWorm, wheelTeeth, startsWorm), internal: false, fitModule, worm: true as const, wormMismatch: null, wormPose };
+    if (wormMismatch) return { modules, current, distance: null, internal: false, fitModule, worm: true as const, wormMismatch, wormPose, pairMismatch: null as GearPairMismatch | null };
+    return { modules, current, distance: wormCentreDistance(mWorm, qWorm, wheelTeeth, startsWorm), internal: false, fitModule, worm: true as const, wormMismatch: null, wormPose, pairMismatch: null as GearPairMismatch | null };
   }
   // Round teeth mesh with round ones, involute with involute.
   const byModule = (shape: GearPairShape) => shape.kind === "gear" && gearUsesModule(gearToothProfile(shape)) && normalizeGearType(shape.gearType) !== "rack";
@@ -453,13 +484,31 @@ export function involuteGearPair(a: GearPairShape, b: GearPairShape) {
   const teethA = normalizeGearTeeth(a.teeth);
   const teethB = normalizeGearTeeth(b.teeth);
   const [ring, pinion] = isRing(a) ? [teethA, teethB] : [teethB, teethA];
+  // An internal pair cannot run when the pinion is no smaller than the ring; with 20 deg involute teeth,
+  // tip-to-tip interference also sets in below 9 pinion teeth or fewer than 8 teeth between ring and pinion.
+  if (internal) {
+    if (gearToothProfile(a) === "round") {
+      if (ring <= pinion) return null;
+    } else if (ring - pinion < 8 || pinion < 9) {
+      return { modules, current, distance: null, internal, fitModule: null, worm: false as const, wormMismatch: null, wormPose: null, pairMismatch: "internalTeeth" as GearPairMismatch | null };
+    }
+  }
+  // External helical and herringbone gears need equal angles of opposite sign; a ring gear needs the same angle as its pinion.
+  const slantA = seenGearSlant(a);
+  const slantB = seenGearSlant(b);
+  const eitherSlanted = Math.abs(slantA.angle) > 1e-6 || Math.abs(slantB.angle) > 1e-6;
+  const helixMismatch = eitherSlanted && (
+    slantA.herringbone !== slantB.herringbone
+    || (internal ? Math.abs(slantA.angle - slantB.angle) > 0.05 : Math.abs(slantA.angle + slantB.angle) > 0.05)
+  );
+  if (helixMismatch) return { modules, current, distance: null, internal, fitModule: null, worm: false as const, wormMismatch: null, wormPose: null, pairMismatch: "helix" as GearPairMismatch | null };
   // The module both would need to mesh where their centres stand now (#645): centre distance x 2 / (teeth + teeth),
   // inside a ring gear / (ring teeth - pinion teeth). None while the centres sit on one another.
   const teethSpan = internal ? ring - pinion : teethA + teethB;
   const fitModule = current > 1e-6 && teethSpan > 0 ? (current * 2) / teethSpan : null;
-  if (Math.abs(modules[0] - modules[1]) > 1e-3 * Math.max(modules[0], modules[1])) return { modules, current, distance: null, internal, fitModule, worm: false as const, wormMismatch: null, wormPose: null };
-  if (internal) return { modules, current, distance: (modules[0] * Math.max(0, ring - pinion)) / 2, internal, fitModule, worm: false as const, wormMismatch: null, wormPose: null };
-  return { modules, current, distance: involuteCentreDistance(modules[0], teethA, teethB), internal, fitModule, worm: false as const, wormMismatch: null, wormPose: null };
+  if (Math.abs(modules[0] - modules[1]) > 1e-3 * Math.max(modules[0], modules[1])) return { modules, current, distance: null, internal, fitModule, worm: false as const, wormMismatch: null, wormPose: null, pairMismatch: "module" as GearPairMismatch | null };
+  if (internal) return { modules, current, distance: (modules[0] * Math.max(0, ring - pinion)) / 2, internal, fitModule, worm: false as const, wormMismatch: null, wormPose: null, pairMismatch: null as GearPairMismatch | null };
+  return { modules, current, distance: involuteCentreDistance(modules[0], teethA, teethB), internal, fitModule, worm: false as const, wormMismatch: null, wormPose: null, pairMismatch: null as GearPairMismatch | null };
 }
 
 type GearResizeShape = GearPairShape & Pick<WorkplaneShape, "id" | "centerHoleSize" | "toothSize">;
@@ -507,7 +556,8 @@ export function gearPairKeepPatches(fixed: GearResizeShape, other: GearResizeSha
   if (pair.worm) {
     const wormStarts = normalizeWormStarts(fixed.wormStarts);
     const wormDiameterFactor = normalizeWormDiameterFactor(fixed.wormDiameterFactor, wormStarts);
-    const wormHand = normalizeWormHand(fixed.wormHand);
+    const wantedSeenHand = seenWormHand(fixed);
+    const wormHand: ThreadHand = gearMirroredOdd(other) ? (wantedSeenHand === "left" ? "right" : "left") : wantedSeenHand;
     const fixedIsWheel = normalizeGearType(fixed.gearType) === "wormWheel";
     const wheel = fixedIsWheel ? fixed : other;
     const distance = wormCentreDistance(module, wormDiameterFactor, wheel.teeth, wormStarts);
@@ -582,6 +632,7 @@ export function gearPairKeepPatches(fixed: GearResizeShape, other: GearResizeSha
       },
     };
   }
+  if (pair.pairMismatch === "helix" || pair.pairMismatch === "internalTeeth") return null;
   const [spurUx, spurUz] = apart > 1e-6 ? [dx / apart, dz / apart] : [1, 0];
   const isRing = (shape: GearPairShape) => normalizeGearType(shape.gearType) === "internal";
   const teethFixed = normalizeGearTeeth(fixed.teeth);
@@ -900,8 +951,12 @@ export type RoundGearMeasures = RoundWave & {
  * `halfThickness` (an angle from its centre line) wide on each side where it crosses `midRadius`.
  * Two arcs per pitch cannot stand deeper than about half a pitch without bulging at the foot -
  * the callers keep their teeth lower than that.
+ *
+ * A wide, shallow wave needs tooth arcs rounder than it is deep. Gears and knurls have always stopped
+ * at that depth, with narrower teeth, and keep that form so saved designs stay as they are; the wave is
+ * only evened out where it would fall apart otherwise. `even` asks for the full thickness always.
  */
-export function roundWave(teeth: number, tipRadius: number, rootRadius: number, midRadius: number, halfThickness: number, firstCentre: number): RoundWave {
+export function roundWave(teeth: number, tipRadius: number, rootRadius: number, midRadius: number, halfThickness: number, firstCentre: number, even = false): RoundWave {
   const half = Math.PI / teeth;
   const gapCos = Math.cos(half);
   const gapSin = Math.sin(half);
@@ -942,7 +997,51 @@ export function roundWave(teeth: number, tipRadius: number, rootRadius: number, 
     if (at !== null && at < halfThickness) low = middle;
     else high = middle;
   }
-  const gap = gapFor(low) ?? { toothCentre: tipRadius - low, gapRadius: depth * 0.02, gapCentre: rootRadius + depth * 0.02 };
+  const within = gapFor(low);
+  if (within && (!even || (thickness(depth) ?? 0) >= halfThickness)) {
+    return { teeth, tipRadius, rootRadius, toothCentre: within.toothCentre, toothRadius: low, gapCentre: within.gapCentre, gapRadius: within.gapRadius, firstCentre };
+  }
+
+  // Shallow wave: the tooth arc needs a radius larger than `depth` to reach `halfThickness`.
+  // Closed-form tangent gap circle for any toothRadius in (rtMin, rtMax).
+  const gapExact = (toothRadius: number) => {
+    const toothCentre = tipRadius - toothRadius;
+    const num = toothCentre * toothCentre + rootRadius * rootRadius - 2 * toothCentre * rootRadius * gapCos - toothRadius * toothRadius;
+    const den = 2 * (toothRadius + toothCentre * gapCos - rootRadius);
+    if (!(num > 0 && den > 1e-12)) return null;
+    const gapRadius = num / den;
+    if (!Number.isFinite(gapRadius) || gapRadius <= 0) return null;
+    return { toothCentre, gapRadius, gapCentre: rootRadius + gapRadius };
+  };
+  const thicknessExact = (toothRadius: number) => {
+    const gap = gapExact(toothRadius);
+    if (!gap) return null;
+    const { toothCentre, gapCentre, gapRadius } = gap;
+    if (toothCentre <= 1e-9 || gapCentre <= 1e-9) return null;
+    const towards = toothRadius / (toothRadius + gapRadius);
+    const touchX = toothCentre + (gapCentre * gapCos - toothCentre) * towards;
+    const touchZ = gapCentre * gapSin * towards;
+    const angleAt = (centre: number, radius: number) => Math.acos(clamp((midRadius ** 2 + centre ** 2 - radius ** 2) / (2 * midRadius * centre), -1, 1));
+    return Math.hypot(touchX, touchZ) <= midRadius ? angleAt(toothCentre, toothRadius) : half - angleAt(gapCentre, gapRadius);
+  };
+  const rtMin = Math.max(0, (rootRadius - tipRadius * gapCos) / Math.max(1e-12, 1 - gapCos));
+  const rtMaxDen = 2 * (tipRadius - rootRadius * gapCos);
+  const rtMax = rtMaxDen > 1e-12
+    ? (tipRadius * tipRadius + rootRadius * rootRadius - 2 * tipRadius * rootRadius * gapCos) / rtMaxDen
+    : tipRadius;
+  high = Math.min(rtMax, tipRadius) * (1 - 1e-9);
+  low = Math.min(high, Math.max(depth, rtMin + Math.max(1e-6, (high - rtMin) * 1e-6)));
+  const atLow = thicknessExact(low);
+  if (atLow !== null && atLow >= halfThickness) {
+    low = Math.max(depth * 0.02, rtMin + Math.max(1e-6, (high - rtMin) * 1e-6));
+  }
+  for (let step = 0; step < 60; step += 1) {
+    const middle = (low + high) / 2;
+    const at = thicknessExact(middle);
+    if (at !== null && at < halfThickness) low = middle;
+    else high = middle;
+  }
+  const gap = gapExact(low) ?? { toothCentre: tipRadius - low, gapRadius: depth * 0.02, gapCentre: rootRadius + depth * 0.02 };
   return { teeth, tipRadius, rootRadius, toothCentre: gap.toothCentre, toothRadius: low, gapCentre: gap.gapCentre, gapRadius: gap.gapRadius, firstCentre };
 }
 
@@ -1737,7 +1836,7 @@ export function normalizeRatchetToothDepth(value?: number) {
 }
 
 export function normalizeRatchetDirection(value?: string): RatchetDirection {
-  return value === "anticlockwise" ? "anticlockwise" : DEFAULT_RATCHET_DIRECTION;
+  return ratchetDirectionOf(value) ?? DEFAULT_RATCHET_DIRECTION;
 }
 
 export type RatchetGearOptions = Partial<Pick<WorkplaneShape, "teeth" | "ratchetToothDepth" | "ratchetDirection">>;
@@ -2074,6 +2173,51 @@ export function gearHelixTwist(width: number, depth: number, height: number, opt
   return (Math.max(0.01, height) * Math.tan(angle)) / pitchRadius;
 }
 
+/**
+ * Triangulates a gear end cap (contour with an optional bore hole). Earcut casts a horizontal ray
+ * from the hole's leftmost vertex; when a radial tooth flank (such as an even-tooth ratchet wheel)
+ * lies collinear with that ray, Earcut can drop a bridge triangle (leaving open edges) or emit a
+ * collinear zero-area bridge sliver whose floating-point winding sign flips cap edges. Retrying
+ * with rotated 2D coordinates moves the ray off the flank without moving any 3D vertex, while
+ * leaving every already-clean triangulation untouched.
+ */
+function triangulateGearCap(contour: THREE.Vector2[], hole: THREE.Vector2[] | null) {
+  const expected = hole ? contour.length + hole.length : contour.length - 2;
+  const n = contour.length;
+  const stride = n + (hole ? hole.length : 0);
+  const pointOf = (i: number) => (i < n ? contour[i] : hole![i - n]);
+  const capIsClean = (candidate: number[][]) => {
+    if (candidate.length !== expected) return false;
+    const directed = new Set<number>();
+    for (const [a, b, c] of candidate) {
+      const pa = pointOf(a);
+      const pb = pointOf(b);
+      const pc = pointOf(c);
+      // Match the exact winding check used when emitting cap triangles below: a flipped triangle
+      // repeats a directed half-edge already used by its neighbor.
+      const cross = (pb.y - pa.y) * (pc.x - pa.x) - (pb.x - pa.x) * (pc.y - pa.y);
+      const [i0, i1, i2] = cross > 0 ? [a, b, c] : [a, c, b];
+      for (const [u, v] of [[i0, i1], [i1, i2], [i2, i0]]) {
+        const key = u * stride + v;
+        if (directed.has(key)) return false;
+        directed.add(key);
+      }
+    }
+    return true;
+  };
+  let faces = THREE.ShapeUtils.triangulateShape(contour, hole ? [hole] : []);
+  if (capIsClean(faces)) return faces;
+  for (const angle of [0.37, 1.13, 2.09]) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const turn = (points: THREE.Vector2[]) => points.map((p) => new THREE.Vector2(p.x * cos - p.y * sin, p.x * sin + p.y * cos));
+    const retry = THREE.ShapeUtils.triangulateShape(turn(contour), hole ? [turn(hole)] : []);
+    if (capIsClean(retry)) return retry;
+    if (retry.length > faces.length) faces = retry;
+  }
+  return faces;
+}
+
 export function createGearGeometry({
   width,
   depth,
@@ -2102,6 +2246,7 @@ export function createGearGeometry({
   boreFlat,
   boreTeeth,
   boreClearance,
+  boreRotation,
 }: GearGeometryOptions) {
   const safeWidth = Math.max(0.01, width);
   const safeDepth = Math.max(0.01, depth);
@@ -2112,7 +2257,7 @@ export function createGearGeometry({
   if (type === "worm") {
     const measures = wormMeasures(safeWidth, safeDepth, safeHeight, { gearPressureAngle, gearBacklash, wormStarts, wormDiameterFactor, wormHand });
     const bore = gearShaftBore(
-      { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreTeeth, boreClearance },
+      { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreTeeth, boreClearance, boreRotation },
       safeWidth,
       safeDepth,
       { gearType: "worm", gearPressureAngle, gearBacklash, wormStarts, wormDiameterFactor, wormHand },
@@ -2142,7 +2287,7 @@ export function createGearGeometry({
   if (type === "wormWheel") {
     const measures = wormWheelMeasures(safeWidth, safeDepth, { teeth, gearPressureAngle, gearBacklash, wormStarts, wormDiameterFactor, wormHand, wormThroated });
     const bore = gearShaftBore(
-      { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreTeeth, boreClearance },
+      { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreTeeth, boreClearance, boreRotation },
       safeWidth,
       safeDepth,
       { teeth, gearType: "wormWheel", gearPressureAngle, gearBacklash, wormStarts, wormDiameterFactor, wormHand, wormThroated },
@@ -2239,7 +2384,7 @@ export function createGearGeometry({
       const holeIndex = (point: number) => (shapedBore ? (ring === 0 ? shapedBottom : shapedTop) + point : innerIndex(ring, point));
       const hole = hasCenterHole ? Array.from({ length: holeCount }, (_, point) => at(holeIndex(point))) : null;
       const vertex = (index: number) => (index < outlineCount ? outerIndex(ring, index) : holeIndex(index - outlineCount));
-      for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(contour, hole ? [hole] : [])) {
+      for (const [a, b, c] of triangulateGearCap(contour, hole)) {
         const pa = a < outlineCount ? contour[a] : hole![a - outlineCount];
         const pb = b < outlineCount ? contour[b] : hole![b - outlineCount];
         const pc = c < outlineCount ? contour[c] : hole![c - outlineCount];
@@ -2290,7 +2435,7 @@ export function createGearGeometry({
   const involute = isRatchet ? null : involuteOutlineStretch(safeWidth, safeDepth, profile);
   // Round, or with the flats of a motor shaft (Discussion #2436), the clearance included.
   const bore = gearShaftBore(
-    { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreTeeth, boreClearance },
+    { centerHoleSize: requestedCenterHoleSize, toothSize: requestedToothSize, boreForm, boreFlat, boreTeeth, boreClearance, boreRotation },
     safeWidth,
     safeDepth,
     { ...profile, gearType: requestedType, ratchetToothDepth, ratchetDirection },
@@ -2404,7 +2549,7 @@ export function createGearGeometry({
       const holeIndex = (point: number) => (shapedBore ? (ring === 0 ? shapedBottom : shapedTop) + point : innerIndex(ring, point));
       const hole = hasCenterHole ? Array.from({ length: holeCount }, (_, point) => at(holeIndex(point))) : null;
       const vertex = (index: number) => (index < outlineCount ? outerIndex(ring, index) : holeIndex(index - outlineCount));
-      for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(contour, hole ? [hole] : [])) {
+      for (const [a, b, c] of triangulateGearCap(contour, hole)) {
         const pa = a < outlineCount ? contour[a] : hole![a - outlineCount];
         const pb = b < outlineCount ? contour[b] : hole![b - outlineCount];
         const pc = c < outlineCount ? contour[c] : hole![c - outlineCount];

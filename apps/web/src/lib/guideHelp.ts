@@ -10,6 +10,7 @@ import {
   type GuideSearchEntry,
 } from "@/lib/guideSearchCore";
 import { hoverTitleOf } from "@/lib/penHoverTip";
+import { withoutBreaks } from "@/lib/ribbonLabel";
 
 /**
  * Interactive Help: from an element of the program to the part of the user guide that is about it.
@@ -47,7 +48,7 @@ function textOf(element: Element): string {
   if (element.matches("header, [class*=-header], [data-group]")) {
     const heading = element.querySelector("strong, h1, h2, h3, h4, .toolbar-section-label");
     // A header with no heading in it (the line above a slider holds its name and its unit) names nothing.
-    return heading ? clean(heading.textContent) : "";
+    return heading ? clean(withoutBreaks(heading.textContent ?? "")) : "";
   }
   return clean(element.textContent);
 }
@@ -128,10 +129,15 @@ export function panelGuideHref(element: Element): string | null {
  */
 /** The names a button of a tool window carries that say nothing about the tool: the window's own title answers for them (#424). */
 const GENERIC_PANEL_KEYS = [
-  "common.cancel", "common.delete", "common.rename", "panel.close", "edge.apply", "edge.clear", "edge.cancelChamfer", "edge.cancelFillet",
+  "common.cancel", "common.delete", "common.rename", "panel.close", "edge.apply", "edge.clear", "edge.cancelChamfer", "edge.cancelFillet", "moulding.cancel",
   "split.apply", "split.cancelAria", "deleteFace.apply", "deleteFace.cancel", "shell.apply", "shell.cancel", "holePattern.apply", "holePattern.cancel",
   "holePattern.repick", "threadInsert.apply", "threadInsert.cancel", "threadInsert.repick", "magnetPocket.apply", "magnetPocket.cancel", "array.apply", "array.cancel", "faceTool.apply", "faceTool.cancel", "faceTool.repick", "simplify.apply", "mate.apply",
   "mate.cancel", "scalePercent.apply",
+  "ruin.apply", "ruin.cancel", "cutOut.cancel", "mold.apply", "mold.cancel", "paint.close", "toolInsert.ok", "toolInsert.update",
+  "lid.apply", "lid.cancel", "offset.cancel", "punch.cancel", "adapter.apply", "adapter.cancel", "cable.apply", "cable.cancel",
+  "cookieCutter.apply", "cookieCutter.cancel", "flexi.apply", "flexi.cancel", "stencilBridges.apply", "stencilBridges.cancel",
+  "supportRib.apply", "supportRib.cancel", "clearance.close", "layerCheck.close", "printCheck.close", "font.close",
+  "iconTag.ok", "qrCode.ok", "guideLine.apply",
 ] as const;
 
 /** Fields, sliders and the rows around them: they belong to the tool whose window they stand in. */
@@ -152,7 +158,7 @@ function panelTitleFor(node: Element, name: string): string {
 }
 
 /** The target for a whole part of the program that the guide has a section about, whatever its parts are called. */
-const SECTION_NAMES: Record<string, string> = { addShape: "editor.addShape", objectList: "outliner.title", viewCube: "view.cube", cameraBar: "camera.controls", exporting: "panel.export", colorCard: "inspector.shapeColor", shapeSettings: "inspector.properties", rotating: "inspector.rotation", groupResize: "inspector.groupResize" };
+const SECTION_NAMES: Record<string, string> = { addShape: "editor.addShape", objectList: "outliner.title", viewCube: "view.cube", cameraBar: "camera.controls", buildPlates: "plates.bar", exporting: "panel.export", colorCard: "inspector.shapeColor", shapeSettings: "inspector.properties", rotating: "inspector.rotation", groupResize: "inspector.groupResize" };
 
 function sectionTarget(element: Element, section: string): HelpTarget {
   const key = SECTION_NAMES[section];
@@ -202,9 +208,9 @@ export type HelpResult = {
 const SUMMARY_LENGTH = 260;
 
 /** The sentence of a section that mentions the name, or the section's first words. */
-export function helpSummary(entry: GuideSearchEntry, name: string): string {
+export function helpSummary(entry: GuideSearchEntry, name: string, foldedText?: string, foldedName?: string): string {
   const text = entry.t;
-  const at = guideFold(text).indexOf(guideFold(name));
+  const at = (foldedText ?? guideFold(text)).indexOf(foldedName ?? guideFold(name));
   if (at < 0) return text.length > SUMMARY_LENGTH ? `${text.slice(0, SUMMARY_LENGTH).replace(/\s+\S*$/, "")} ...` : text;
   // A section's text runs sentence into sentence; start at the one the name is in.
   const before = Math.max(text.lastIndexOf(". ", at), text.lastIndexOf("! ", at), text.lastIndexOf("? ", at));
@@ -230,17 +236,18 @@ export function lookupHelp(prepared: GuidePrepared[], name: string, language: La
   const [open, close] = info.quotes;
   const hits: GuideHit[] = guideSearch(prepared, name, 60, info.asciiUmlauts);
   const foldedName = guideFold(name);
-  const quoted = guideFold(`${open}${name}${close}`);
+  // The index is one line with plain spaces, also where a page keeps a French quotation mark at its word.
+  const quoted = guideFold(`${open}${name}${close}`.replace(/\s+/g, " "));
   const ranked = hits
     .map((hit) => {
       let score = hit.score;
       if (guideFold(hit.entry.h) === foldedName) score += HEADING_IS_NAME;
-      if (guideFold(hit.entry.t).includes(quoted)) score += QUOTED_NAME;
+      if (hit.folded.includes(quoted)) score += QUOTED_NAME;
       if (!hit.entry.h) score -= 0.5;
       return { hit, score };
     })
     .sort((a, b) => b.score - a.score);
-  const matches = ranked.map(({ hit }) => ({ entry: hit.entry, summary: helpSummary(hit.entry, name) }));
+  const matches = ranked.slice(0, 3).map(({ hit }) => ({ entry: hit.entry, summary: helpSummary(hit.entry, name, hit.folded, foldedName) }));
   return { name, best: matches[0] ?? null, more: matches.slice(1, 3) };
 }
 

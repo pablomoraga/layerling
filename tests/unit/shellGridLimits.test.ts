@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_SHELL_DIVIDERS, MAX_SHELL_GRID_CELLS, normalizeShellDividers, shellDividerCount, normalizeShellGrid, SHELL_GRID_FLOOR, shellGridEstimate, shellGridFloor } from "@/lib/shellGridLimits";
 import { clampShellStackHeight } from "@/lib/shellStackLimits";
+import { shellGridCells } from "@/lib/cadShellGrid";
 
 describe("what the Gridfinity floor, the dividers and the stacking of a hollow box offer", () => {
   it("keeps the floor to whole cells, or none", () => {
@@ -15,6 +16,15 @@ describe("what the Gridfinity floor, the dividers and the stacking of a hollow b
     expect(shellGridFloor({ screws: true })).toBeCloseTo(SHELL_GRID_FLOOR + 2.4, 6);
     expect(shellGridFloor({ magnets: true, screws: true })).toBeCloseTo(SHELL_GRID_FLOOR + 2.4, 6);
     expect(shellGridFloor(null)).toBeCloseTo(SHELL_GRID_FLOOR, 6);
+  });
+
+  it("keeps the floor to 12 x 12 cells on a box with room for more", () => {
+    // A box 800 mm square has room for 19 cells a row; the floor keeps 12 of them in each direction.
+    const square = [{ x: -400, z: -400 }, { x: 400, z: -400 }, { x: 400, z: 400 }, { x: -400, z: 400 }];
+    const cells = shellGridCells(square, MAX_SHELL_GRID_CELLS);
+    expect(cells).toHaveLength(144);
+    expect(new Set(cells.map((cell) => cell.x)).size).toBe(12);
+    expect(new Set(cells.map((cell) => cell.z)).size).toBe(12);
   });
 
   it("keeps the dividers to whole numbers up to the most", () => {
@@ -67,6 +77,11 @@ describe("what the Gridfinity floor, the dividers and the stacking of a hollow b
     expect(normalizeShellDividers({ insert: true, insertKnob: "knob", insertKnobSize: 1 })?.insertKnobSize).toBe(8);
     expect(normalizeShellDividers({ insert: true, insertKnob: "ring", insertKnobSize: 12 })).toEqual({ x: 0, z: 0, insert: true });
     expect(normalizeShellDividers({ x: 1, z: 0, insertKnob: "knob" })).toEqual({ x: 1, z: 0 });
+    // The rails, their size and the front of a drawer (Discussion #2953).
+    expect(normalizeShellDividers({ insert: true, insertRails: "under", insertRailSize: 4, insertFront: "bevel", insertKnob: "bow" })).toEqual({ x: 0, z: 0, insert: true, insertKnob: "bow", insertRails: "under", insertFront: "bevel" });
+    for (const [asked, kept] of [[2, 2], [10, 10], [1, 2], [50, 10], [3.26, 3.3]]) expect(normalizeShellDividers({ insert: true, insertRails: "sides", insertRailSize: asked })?.insertRailSize).toBe(kept);
+    expect(normalizeShellDividers({ insert: true, insertRails: "roof", insertRailSize: 3, insertFront: "round" })).toEqual({ x: 0, z: 0, insert: true });
+    expect(normalizeShellDividers({ x: 1, z: 0, insertRails: "under", insertFront: "flat" })).toEqual({ x: 1, z: 0 });
     // Nothing at all is still nothing.
     expect(normalizeShellDividers({ x: 0, z: 0 })).toBeNull();
     expect(normalizeShellDividers({ x: 0, z: 0, insertPlay: 0.4 })).toBeNull();

@@ -1,4 +1,5 @@
 import { SHARED_PROJECTS_ENDPOINT } from "@/lib/sharedProjectsEndpoint";
+import { VIEW_HABITS_CHANGED_EVENT, viewHabitsIn } from "@/lib/viewHabits";
 import {
   DEFAULT_SNAP_GRID,
   normalizeSnapGrid,
@@ -21,6 +22,8 @@ import {
  */
 
 const settingsUrl = () => `${SHARED_PROJECTS_ENDPOINT}?settings=default`;
+/** Fired on window when this browser took over the default workspace from the server store. */
+export const WORKSPACE_DEFAULT_PULLED_EVENT = "layerling:workspace-default-pulled";
 
 type StoredDefault = { workspace: unknown; snap: unknown };
 
@@ -71,9 +74,18 @@ export async function syncWorkspaceDefaultWithServer(storage: Storage | null | u
     try {
       // Written straight, not through saveWorkspaceDefault: that would send it back to where it came from.
       storage.setItem(WORKSPACE_DEFAULT_STORAGE_KEY, JSON.stringify({
-        workspace: normalizeWorkspaceSettings(server.workspace),
+        // What the store says, not what this browser had chosen before it was asked (#2902).
+        workspace: { ...normalizeWorkspaceSettings(server.workspace), ...viewHabitsIn(server.workspace) },
         snap: normalizeSnapGrid(server.snap, DEFAULT_SNAP_GRID),
       }));
+      try {
+        if (typeof window !== "undefined" && storage === window.localStorage) {
+          window.dispatchEvent(new Event(VIEW_HABITS_CHANGED_EVENT));
+          window.dispatchEvent(new Event(WORKSPACE_DEFAULT_PULLED_EVENT));
+        }
+      } catch {
+        // Ignore restricted localStorage access when notifying same-tab listeners.
+      }
       return "pulled";
     } catch {
       return "none";

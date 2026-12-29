@@ -84,7 +84,7 @@ describe("layerling .lyl project packages", () => {
   it("round-trips every supported native shape kind and editable properties", async () => {
     const nativeKinds: ShapeKind[] = [
       "box", "cylinder", "ellipse", "sphere", "sketch", "scribble", "cone", "pyramid", "roof", "text", "roundRoof",
-      "halfSphere", "torus", "tube", "gear", "thread", "spring", "ring", "wedge", "cove", "polygon", "icosahedron", "ruler",
+      "halfSphere", "shapedCylinder", "torus", "tube", "gear", "thread", "spring", "ring", "wedge", "cove", "profileBar", "corrugatedSheet", "polygon", "icosahedron", "ruler",
     ];
     const shapes = nativeKinds.map((kind, index) => shape(kind, `${kind}-${index}`, {
       hole: index === 2,
@@ -101,6 +101,9 @@ describe("layerling .lyl project packages", () => {
       helixAngle: kind === "gear" ? -30 : undefined,
       helixQuality: kind === "gear" ? 24 : undefined,
       text: kind === "text" ? "Editable" : undefined,
+      corrugatedType: kind === "corrugatedSheet" ? "rib" : undefined,
+      corrugatedThickness: kind === "corrugatedSheet" ? 0.7 : undefined,
+      corrugatedPitch: kind === "corrugatedSheet" ? 11 : undefined,
       sketchProfile: kind === "sketch" ? {
         points: [
           { id: "p1", x: 0, z: 0 },
@@ -144,6 +147,25 @@ describe("layerling .lyl project packages", () => {
     expect(byId.get("sector-sides")?.sides).toBe(8);
     expect(byId.get("sector-sides")?.sectorEndRadius).toBe(2);
     expect(byId.get("sector-round")?.sides).toBeUndefined();
+  });
+
+  it("keeps a U channel and its lid through saving and opening (Discussion #2929)", async () => {
+    const segments = [{ length: 20, bendAngle: 90, bendRadius: 15, roll: 0 }, { length: 20, bendAngle: 0, bendRadius: 15, roll: 0 }];
+    const channel = shape("bentTube", "channel", { bentTubeProfile: "uChannel", bentTubeInnerProfile: "none", bentTubeSize: 10, bentTubeProfileWidth: 20, bentTubeWall: 1.5, bentTubeSegments: segments });
+    const lid = shape("bentTube", "lid", { bentTubeProfile: "uChannel", bentTubeInnerProfile: "none", bentTubeSize: 10, bentTubeProfileWidth: 20, bentTubeWall: 1.5, bentTubeSegments: [{ ...segments[0], roll: 180 }, segments[1]], bentTubeLid: { of: "channel", play: 0.2 } });
+    const restored = await importLylProject(await exportLylProject(input([channel, lid])));
+    const byId = new Map(restored.shapes.map((item) => [item.id, item]));
+    expect(byId.get("channel")?.bentTubeProfile).toBe("uChannel");
+    expect(byId.get("channel")?.bentTubeLid).toBeUndefined();
+    expect(byId.get("lid")?.bentTubeLid).toEqual({ of: "channel", play: 0.2 });
+    // A lid on a profile that is no channel is refused.
+    const broken = mutateProject(await exportLylProject(input([channel, lid])), (document) => {
+      document.states.forEach((state) => state.nodes.forEach((node) => {
+        const definition = node.definition as Record<string, unknown>;
+        if (definition.bentTubeLid) definition.bentTubeProfile = "round";
+      }));
+    });
+    await expect(importLylProject(broken)).rejects.toThrow(/bentTubeLid/);
   });
 
   it("keeps a narrowing at both ends through saving and opening, and a one-ended one one-ended (Discussion #2764)", async () => {
@@ -192,9 +214,10 @@ describe("layerling .lyl project packages", () => {
 
   it("keeps a group's Multicolor choice through saving and opening", async () => {
     const group = shape("box", "group-1", { multicolor: false });
-    const other = shape("box", "group-2", { multicolor: true });
+    const other = shape("box", "group-2", { multicolor: true, multicolorFromPaint: true });
     const restored = await importLylProject(await exportLylProject(input([group, other])));
     expect(restored.shapes.map((entry) => entry.multicolor)).toEqual([false, true]);
+    expect(restored.shapes.map((entry) => entry.multicolorFromPaint)).toEqual([undefined, true]);
   });
 
   it("keeps a body's own pivot through saving and opening, on the same spot, and opens a design whose pivot is damaged (Discussion #140)", async () => {

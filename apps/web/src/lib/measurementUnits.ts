@@ -282,7 +282,7 @@ const TYPED_LENGTH_UNITS: ReadonlyArray<readonly [spellings: string, millimeters
   ["cm|\\u0441\\u043c|\\u0633\\u0645|\\u339d", 10],
   ["m|\\u043c|\\u0645", 1000],
 ];
-const TYPED_UNIT = `(?:${TYPED_LENGTH_UNITS.map(([spellings]) => spellings).join("|")})(?![a-z\\u0430-\\u044f\\u0621-\\u064a])`;
+const TYPED_UNIT = `(?:${TYPED_LENGTH_UNITS.map(([spellings]) => spellings).join("|")})(?![a-z\\u0430-\\u044f\\u0454\\u0456\\u0457\\u0491\\u0621-\\u064a])`;
 // 12.5, .5 or 1 000; as a fraction 1 5/8, 5/8 or 1\u215d (1 200/4 is twelve hundred, divided)
 const TYPED_NUMBER = "(?:\\d{1,3}(?:\\s\\d{3})+(?!\\d)(?:[.,]\\d+)?|[.,]?\\d[\\d.,]*)";
 const TYPED_VULGAR = "(?:\\d+\\s*)?[\\u00bd\\u00bc\\u00be\\u215b-\\u215e]";
@@ -470,8 +470,9 @@ export function resolveMeasurementInput(raw: string | number, current: number) {
 }
 
 export function formatMeasurementNumber(value: number, accuracy: MeasurementAccuracy, _step?: number) {
+  if (Math.abs(value) < 0.5e-6) return (0).toFixed(accuracy);
   let decimals = accuracy;
-  while (decimals < 6 && value !== 0 && Math.abs(value) < 0.5 * 10 ** -decimals) {
+  while (decimals < 6 && Math.abs(value) < 0.5 * 10 ** -decimals) {
     decimals += 1;
   }
   const zeroThreshold = 0.5 * 10 ** -decimals;
@@ -522,16 +523,23 @@ export function showsInchFractions(workspace: { inchFormat?: WorkplaneWorkspaceS
 }
 
 /** Smallest positive distance (in mm) that does not format as zero in the active workspace length unit at `accuracy`. */
-export function currentZeroThresholdMm(accuracy: number) {
-  const unit = lengthDisplayUnit(lengthUnit);
-  const displayZero = unit.label === "in" && showsInchFractions(lengthUnit) ? 0.5 / 64 : 0.5 * 10 ** -accuracy;
+export function currentZeroThresholdMm(
+  accuracy: number,
+  workspace: Pick<WorkplaneWorkspaceSettings, "units" | "scale"> & { inchFormat?: WorkplaneWorkspaceSettings["inchFormat"] } = lengthUnit,
+) {
+  const unit = lengthDisplayUnit(workspace);
+  const displayZero = unit.label === "in" && showsInchFractions(workspace) ? 0.5 / 64 : 0.5 * 10 ** -accuracy;
   return displayZero * unit.millimetersPerUnit;
 }
 
 /** Millimetres printed in the workspace unit; inches as fractions (1⅝) like similar tools, or as decimals. */
-export function formatLengthMm(value: number, accuracy: number) {
-  const shown = millimetersToDisplay(value, lengthUnit);
-  if (lengthDisplayUnit(lengthUnit).label === "in" && showsInchFractions(lengthUnit)) return formatFractionalInches(shown);
+export function formatLengthMm(
+  value: number,
+  accuracy: number,
+  workspace: Pick<WorkplaneWorkspaceSettings, "units" | "scale"> & { inchFormat?: WorkplaneWorkspaceSettings["inchFormat"] } = lengthUnit,
+) {
+  const shown = millimetersToDisplay(value, workspace);
+  if (lengthDisplayUnit(workspace).label === "in" && showsInchFractions(workspace)) return formatFractionalInches(shown);
   const zeroThreshold = 0.5 * 10 ** -accuracy;
   const normalized = Math.abs(shown) < zeroThreshold ? 0 : shown;
   return normalized.toFixed(accuracy);
@@ -559,7 +567,11 @@ export function formatLengthWithUnit(
   const unit = lengthDisplayUnit(workspace);
   const shown = valueMm / unit.millimetersPerUnit;
   if (unit.label === "in" && showsInchFractions(workspace)) return `${formatFractionalInches(shown)} ${unit.label}`;
-  const rounded = Number(shown.toFixed(Math.max(unit.label === "mm" ? 1 : 2, workspace.accuracy)));
+  let decimals = Math.max(unit.label === "mm" ? 1 : 2, workspace.accuracy);
+  if (Math.abs(shown) >= 0.5e-6) {
+    while (decimals < 6 && Math.abs(shown) < 0.5 * 10 ** -decimals) decimals += 1;
+  }
+  const rounded = Number(shown.toFixed(decimals));
   return `${(Object.is(rounded, -0) ? 0 : rounded).toLocaleString(numberLocale(), { maximumFractionDigits: 6 })} ${unit.label}`;
 }
 

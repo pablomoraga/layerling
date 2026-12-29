@@ -167,7 +167,7 @@ describe("the snap menu at the pointer (Discussion #1439)", () => {
     expect(context.closed()).toBe(2);
   });
 
-  it("switches between millimetres and inches in its title row and stays open (Discussion #1933)", () => {
+  it("switches between the unit systems in its title row and stays open (Discussion #1933)", () => {
     expect(open().menu.querySelector(".snap-units")).toBeNull();
     const switched: string[] = [];
     const context = open({ onUnitsChange: (units: string) => switched.push(units) });
@@ -177,6 +177,19 @@ describe("the snap menu at the pointer (Discussion #1439)", () => {
     expect(switched).toEqual(["Imperial"]);
     expect(context.closed()).toBe(0);
     expect(context.picked).toEqual([]);
+
+    const brickContext = open({ showStuds: true, onUnitsChange: (units: string) => switched.push(units) });
+    const brickButtons = [...brickContext.menu.querySelectorAll<HTMLButtonElement>(".snap-menu-title .snap-units button")];
+    expect(brickButtons.map((button) => [button.textContent, button.getAttribute("aria-pressed")])).toEqual([["mm", "true"], ["in", "false"], ["", "false"]]);
+    // The third button shows a small brick instead of a word; its name and tooltip say what is measured.
+    expect(brickButtons[2].querySelector("svg")).not.toBeNull();
+    expect([brickButtons[2].title, brickButtons[2].getAttribute("aria-label")]).toEqual(["Building bricks: measures in studs (1 stud = 8 mm)", "Building bricks: measures in studs (1 stud = 8 mm)"]);
+    // The step for building bricks shows the same brick and how far it goes.
+    const brickStep = [...brickContext.menu.querySelectorAll<HTMLButtonElement>(".snap-menu-steps button")].find((button) => button.querySelector("svg"))!;
+    expect(brickStep.textContent).toBe("Brick (8 mm)");
+    expect(brickStep.dataset.help).toBe("Snap Grid"); // what Interactive Help looks up, not the step's own words
+    act(() => brickButtons[2].click());
+    expect(switched).toEqual(["Imperial", "Bricks"]);
   });
 
   it("offers snapping to other shapes in the 3D editor only", () => {

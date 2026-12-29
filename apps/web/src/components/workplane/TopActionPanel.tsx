@@ -1,6 +1,7 @@
 "use client";
 
 import { DEFAULT_STENCIL_BRIDGES, MAX_BRIDGE_COUNT, normalizedStencilBridges, type StencilBridgeOptions } from "@/lib/stencilBridges";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { DrawingDimensionsWindow, type DrawingDimensionSource } from "@/components/workplane/DrawingDimensionsWindow";
@@ -9,6 +10,7 @@ import { TINKERCAD_IMPORTER_URL } from "@/components/WelcomeGuide";
 import { OPEN_FILE_BACKUPS_EVENT } from "@/lib/fileBackups";
 import { similarColorPairs } from "@/lib/exportColors";
 import { exportFilamentRows, MAX_FILAMENT_NUMBER, type FilamentNumbers } from "@/lib/filamentNumbers";
+import { DESIGN_SIDES_EVENT } from "@/lib/serverDesignParts";
 import { DRAWING_INFO_MAX_LENGTH, drawingPrintPaper, readDesignDrawingInfo, readDrawingPrintPaper, readDrawnBy, writeDesignDrawingInfo, writeDrawingPrintPaper, writeDrawnBy, type DesignDrawingInfo, type DrawingInfo, type DrawingPrintPaper } from "@/lib/drawingInfo";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { t, tPlural, type MessageKey } from "@/lib/i18n";
@@ -17,7 +19,7 @@ import { useLanguage } from "@/lib/useLanguage";
 import { ToolbarImportIcon } from "../icons";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 import { ServerDesignPicker } from "./ServerDesignPicker";
-import { DEFAULT_INFILL_PERCENT, DEFAULT_PRINT_MATERIAL, DEFAULT_WALLS, INFILL_CHOICES, PRINT_MATERIALS, WALL_CHOICES, normalizeInfillPercent, normalizePrintMaterial, normalizeWalls, printEstimateWithInfill, type PrintMaterial } from "@/lib/printEstimate";
+import { DEFAULT_INFILL_PERCENT, DEFAULT_PRINT_MATERIAL, DEFAULT_WALLS, INFILL_CHOICES, PRINT_MATERIALS, WALL_CHOICES, formatPrintEstimateFilament, formatPrintEstimateGrams, formatPrintEstimateVolume, formatPrintEstimateWeight, normalizeInfillPercent, normalizePrintMaterial, normalizeWalls, printEstimateWithInfill, type PrintMaterial } from "@/lib/printEstimate";
 import { type EditorHistoryExportLimit } from "@/lib/editorHistory";
 import { exportNameAsksForNewFile, exportNameWithoutEnding, isUntitledName, projectExportFileName, suggestedExportName } from "@/lib/exportNames";
 import { EXPORT_FORMATS, readExportFormat, writeExportFormat, type ExportFormat } from "@/lib/exportFormat";
@@ -25,6 +27,7 @@ import { DEFAULT_IMPORT_COLOR, readImportColor, readImportSvgSize, readKeepMeshP
 import { lylFileAccessSupported } from "@/lib/lylFileAccess";
 import { hostAcceptsFile, type EmbedHost } from "@/lib/embedHost";
 import { hasOwnShapeName } from "@/lib/shapeCatalog";
+import { isRepeatedClick } from "@/lib/repeatedClick";
 import type { ProjectAttachment, WorkplaneShape } from "@/types/layerling";
 import { type ExportSolidVolume, PRINT_MATERIAL_STORAGE_KEY, PRINT_INFILL_STORAGE_KEY, PRINT_WALLS_STORAGE_KEY, formatEstimateNumber } from "@/lib/editorBooleans";
 
@@ -88,6 +91,7 @@ export function TopActionPanel({
   onPickReferenceImage,
   workspaceHistoryLimit,
   attachments,
+  currentAttachments,
   attachmentsLocked,
   onAttachmentsChange,
   onAttachmentDownload,
@@ -165,6 +169,7 @@ export function TopActionPanel({
   workspaceHistoryLimit: LylHistoryLimit;
   /** The files kept with the design (#820), and what the panel may do with them. */
   attachments: readonly ProjectAttachment[];
+  currentAttachments: () => readonly ProjectAttachment[];
   attachmentsLocked: boolean;
   onAttachmentsChange: (next: ProjectAttachment[]) => void;
   onAttachmentDownload: (attachment: ProjectAttachment) => void;
@@ -212,7 +217,16 @@ export function TopActionPanel({
   // The title block's number and revision belong to the design, the name to this browser; each is kept as it is typed.
   const [drawingInfo, setDrawingInfo] = useState<DesignDrawingInfo>(() => readDesignDrawingInfo(drawingProjectId));
   const [drawnBy, setDrawnBy] = useState(readDrawnBy);
-  useEffect(() => setDrawingInfo(readDesignDrawingInfo(drawingProjectId)), [drawingProjectId]);
+  useEffect(() => {
+    const read = () => setDrawingInfo(readDesignDrawingInfo(drawingProjectId));
+    read();
+    // Those of the server file were put to them: typed over the older ones, they would be gone again.
+    const changed = (event: Event) => {
+      if ((event as CustomEvent).detail === drawingProjectId) read();
+    };
+    window.addEventListener(DESIGN_SIDES_EVENT, changed);
+    return () => window.removeEventListener(DESIGN_SIDES_EVENT, changed);
+  }, [drawingProjectId]);
   const changeDrawingInfo = (patch: Partial<DesignDrawingInfo>) => {
     const next = { ...drawingInfo, ...patch };
     setDrawingInfo(next);
@@ -244,11 +258,21 @@ export function TopActionPanel({
   const exportNameRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (panel !== "export") return;
-    const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
     const field = exportNameRef.current;
-    if (touch || !field) return;
-    field.focus({ preventScroll: true });
-    field.select();
+    const panelEl = field?.closest("aside") ?? null;
+    const active = document.activeElement;
+    const previousFocus = active instanceof HTMLElement && active !== document.body && (!panelEl || !panelEl.contains(active)) ? active : null;
+    const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    if (!touch && field) {
+      field.focus({ preventScroll: true });
+      field.select();
+    }
+    return () => {
+      const now = document.activeElement;
+      if (previousFocus?.isConnected && (!now || now === document.body || panelEl?.contains(now))) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
   }, [panel]);
   // Starts at the history setting from the workspace settings, so a project
   // file carries what the editor keeps unless it is changed here.
@@ -357,7 +381,7 @@ export function TopActionPanel({
   };
   // Volume is the body's own; weight and filament count the walls and the infill, the solid numbers stand under them.
   const estimate = printVolume
-    ? printEstimateWithInfill(printVolume.volumeMm3, { sideMm2: printVolume.sideMm2, flatMm2: printVolume.flatMm2 }, printMaterial, printInfill, printWalls)
+    ? printEstimateWithInfill(printVolume.volumeMm3, { sideMm2: printVolume.sideMm2, flatMm2: printVolume.flatMm2 }, printMaterial, printInfill, printWalls, printVolume.parts)
     : null;
   const lylHistoryStop = (index: number) => ({ "--stop": index / (lylHistoryLimits.length - 1) }) as CSSProperties;
   useLanguage();
@@ -453,7 +477,9 @@ export function TopActionPanel({
       </header>
       {panel === "attachments" ? (
         <AttachmentsPanel
+          key={drawingProjectId ?? "none"}
           attachments={attachments}
+          currentAttachments={currentAttachments}
           locked={attachmentsLocked}
           onChange={onAttachmentsChange}
           onDownload={onAttachmentDownload}
@@ -587,6 +613,7 @@ export function TopActionPanel({
             <input
               type="text"
               inputMode="decimal"
+              data-wheel-step="mm"
               value={svgWidthText}
               placeholder={t("import.svgWidthPlaceholder")}
               data-testid="import-svg-size"
@@ -640,7 +667,15 @@ export function TopActionPanel({
                 onChange={(event) => setExportName(event.target.value)}
                 onFocus={(event) => event.currentTarget.select()}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.nativeEvent.isComposing && (shapeCount > 0 || !exportsBodies) && !stepExporting && !lylExporting && !drawingExporting && !fileExporting) runSelectedExport();
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    markEscapeHandled(event.nativeEvent);
+                    onClose();
+                    return;
+                  }
+                  if (event.key === "Enter" && !event.repeat && (shapeCount > 0 || !exportsBodies) && !stepExporting && !lylExporting && !drawingExporting && !fileExporting) runSelectedExport();
                 }}
               />
               <span>.{exportFormat === "drawing" ? drawingFormat : exportFormat}</span>
@@ -958,15 +993,15 @@ export function TopActionPanel({
                 <dl className="print-estimate-values">
                   <div>
                     <dt>{t("export.estimateVolume")}</dt>
-                    <dd>{formatEstimateNumber(estimate.solid.volumeCm3, estimate.solid.volumeCm3 < 10 ? 2 : 1)} cm³</dd>
+                    <dd>{formatPrintEstimateVolume(estimate.solid.volumeMm3, formatEstimateNumber)}</dd>
                   </div>
                   <div>
                     <dt>{t("export.estimateWeight")}</dt>
-                    <dd>{formatEstimateNumber(estimate.printed.grams, estimate.printed.grams < 10 ? 1 : 0)} g</dd>
+                    <dd>{formatPrintEstimateWeight(estimate.printed.grams, formatEstimateNumber)}</dd>
                   </div>
                   <div>
                     <dt>{t("export.estimateFilament")}</dt>
-                    <dd>{formatEstimateNumber(estimate.printed.filamentMeters, estimate.printed.filamentMeters < 10 ? 2 : 1)} m</dd>
+                    <dd>{formatPrintEstimateFilament(estimate.printed.filamentMeters, formatEstimateNumber)}</dd>
                   </div>
                 </dl>
               ) : printAsked ? (
@@ -981,7 +1016,7 @@ export function TopActionPanel({
                     : t("export.estimateInfill", {
                       walls: estimate.walls,
                       infill: estimate.infillPercent,
-                      grams: formatEstimateNumber(estimate.solid.grams, estimate.solid.grams < 10 ? 1 : 0),
+                      grams: formatPrintEstimateGrams(estimate.solid.grams, formatEstimateNumber),
                     })}
                 </span>
               ) : null}
@@ -1081,7 +1116,7 @@ export function TopActionPanel({
             ) : null}
             <div>
               {linkedSlicerFormat && linkedFileName ? (
-                <button className="export-shared-button" type="button" onClick={() => onExport(linkedSlicerFormat, exportName, true)} disabled={shapeCount === 0 || stepExporting || lylExporting || drawingExporting || fileExporting}>
+                <button className="export-shared-button" type="button" onClick={(event) => { if (!isRepeatedClick(event)) onExport(linkedSlicerFormat, exportName, true); }} disabled={shapeCount === 0 || stepExporting || lylExporting || drawingExporting || fileExporting}>
                   <span>{t("export.stlSaveAs")}</span>
                 </button>
               ) : null}
@@ -1095,7 +1130,7 @@ export function TopActionPanel({
                 <button
                   className="export-shared-button"
                   type="button"
-                  onClick={() => onExportLyl(exportName, lylHistoryLimit, "shared", lylSelectedOnly)}
+                  onClick={(event) => { if (!isRepeatedClick(event)) onExportLyl(exportName, lylHistoryLimit, "shared", lylSelectedOnly); }}
                   disabled={lylExporting || stepExporting || drawingExporting || fileExporting}
                 >
                   <CloudUpload />
@@ -1107,7 +1142,7 @@ export function TopActionPanel({
                   className="export-shared-button"
                   type="button"
                   title={t("export.saveFileToServerHint")}
-                  onClick={() => runSelectedExport("server")}
+                  onClick={(event) => { if (!isRepeatedClick(event)) runSelectedExport("server"); }}
                   disabled={(shapeCount === 0 && exportsBodies) || stepExporting || lylExporting || drawingExporting || fileExporting}
                 >
                   <CloudUpload />
@@ -1119,14 +1154,14 @@ export function TopActionPanel({
                   className="export-shared-button export-host-button"
                   type="button"
                   title={t("export.sendToHostHint", { name: sendTarget.name })}
-                  onClick={() => runSelectedExport("host")}
+                  onClick={(event) => { if (!isRepeatedClick(event)) runSelectedExport("host"); }}
                   disabled={(shapeCount === 0 && exportsBodies) || stepExporting || lylExporting || drawingExporting || fileExporting}
                 >
                   <Send />
                   <span>{t("export.sendToHost", { name: sendTarget.name })}</span>
                 </button>
               ) : null}
-              <button className="export-primary-button" onClick={() => runSelectedExport()} disabled={(shapeCount === 0 && exportsBodies) || stepExporting || lylExporting || drawingExporting || fileExporting}>
+              <button className="export-primary-button" onClick={(event) => { if (!isRepeatedClick(event)) runSelectedExport(); }} disabled={(shapeCount === 0 && exportsBodies) || stepExporting || lylExporting || drawingExporting || fileExporting}>
                 <Download />
                 {exportFormat === "lyl" ? (lylExporting ? t("export.savingProject") : t("export.saveProject")) : null}
                 <span hidden={exportFormat === "lyl"}>

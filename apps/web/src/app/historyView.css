@@ -11,7 +11,8 @@
    ------------------------------------------------------------------------- */
 .history-view-bar {
   position: fixed;
-  bottom: calc(var(--editor-footer-height) + 16px);
+  /* Above the memory bar, which gets lighter as steps are deleted here. */
+  bottom: calc(var(--editor-footer-height) + 16px + var(--memory-bar-room, 0px));
   /* Centred by arithmetic, not by auto margins: the movable-panel hook reads
      the docked spot from left/top, and a margin that goes away when the bar
      floats would shift it. */
@@ -20,7 +21,9 @@
   display: grid;
   gap: 10px;
   width: min(760px, calc(100vw - 28px));
-  padding: 12px 16px 14px;
+  --history-bar-top: 12px;
+  --history-bar-side: 16px;
+  padding: var(--history-bar-top) var(--history-bar-side) 14px;
   color: #584027;
   background: rgba(254, 252, 250, 0.98);
   border: 1px solid #dacbbb;
@@ -32,6 +35,22 @@
 .history-view-head.movable {
   cursor: grab;
   touch-action: none;
+}
+
+/* Moved, or lowered because it was higher than the view, the bar ends inside the view and scrolls; its title bar and the
+   close button stay at its upper edge, over the bar's own padding. */
+.history-view-bar.floating {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.history-view-bar.floating .history-view-head {
+  position: sticky;
+  top: calc(-1 * var(--history-bar-top));
+  z-index: 1;
+  margin: calc(-1 * var(--history-bar-top)) calc(-1 * var(--history-bar-side)) 0;
+  padding: var(--history-bar-top) var(--history-bar-side) 0;
+  background: inherit;
 }
 
 .history-view-bar.moving,
@@ -571,9 +590,13 @@
 
 @media (max-width: 640px) {
   .history-view-bar {
+    /* A small screen has no room to spare: here the memory bar waits behind it. */
+    bottom: calc(var(--editor-footer-height) + 16px);
     left: 8px;
     width: calc(100vw - 16px);
-    padding: 10px 12px 12px;
+    --history-bar-top: 10px;
+    --history-bar-side: 12px;
+    padding-bottom: 12px;
   }
 
   .history-view-state {

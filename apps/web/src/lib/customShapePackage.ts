@@ -8,6 +8,7 @@ import { notesAttachedToShapes, notesForInsertedShapes, shapeIdMapping, translat
 import { canonicalizeShape, cloneWorkplaneShapesWithFreshIds } from "@/lib/workplaneShapes";
 import type { ProjectAsset, WorkplaneNote, WorkplaneShape } from "@/types/layerling";
 import { withListFolder } from "@/lib/listFolders";
+import { madeToKeep, measuredForView } from "@/lib/manifoldHandle";
 import { withoutLinksOutside } from "@/lib/newDesignFromSelection";
 
 /*
@@ -21,12 +22,12 @@ type PackSettings = Pick<LylProjectExportInput, "workspace" | "snapGrid">;
 
 /** What the library compares to tell two shapes apart: the bodies as they are kept. */
 export function customShapeFingerprint(shapes: WorkplaneShape[]) {
-  return projectShapesFingerprint(shapesForLibrary(shapes, boundsForShapes(shapes)));
+  return projectShapesFingerprint(shapesForLibrary(withoutLinksOutside(shapes), boundsForShapes(shapes)));
 }
 
 /** Bodies packed as a custom shape: centred on the origin, standing on the plate, with a preview and the notes pinned to them. */
 export async function packCustomShape(parts: WorkplaneShape[], name: string, assets: ProjectAsset[], notes: WorkplaneNote[], settings: PackSettings) {
-  const box = boundsForShapes(parts);
+  const box = madeToKeep(() => boundsForShapes(parts));
   // A shape on the server may be opened like a design: links to bodies not saved with it are dropped (Antigravity round 34).
   const kept = shapesForLibrary(withoutLinksOutside(parts), box);
   const { dx, dy, dz } = libraryOffset(box);
@@ -45,7 +46,8 @@ export async function packCustomShape(parts: WorkplaneShape[], name: string, ass
     placementElevation: 0,
   });
   const thumbnail = renderMyShapeThumbnail(kept.map((shape) => {
-    const mesh = meshForShape(shape);
+    // Only the picture: shown as the page draws it.
+    const mesh = measuredForView(() => meshForShape(shape));
     return { vertices: mesh.vertices, faces: mesh.faces, color: shape.color, hole: shape.hole };
   }), 256);
   return { bytes, thumbnail, bodyCount: kept.length, fingerprint: projectShapesFingerprint(kept), createdAt: now };
@@ -61,7 +63,7 @@ export type PackedCustomShape = Awaited<ReturnType<typeof packCustomShape>>;
  * middle doing so.
  */
 export function placeCustomShape(restored: { shapes: WorkplaneShape[]; notes?: WorkplaneNote[] }, target: PlacementPoint, existingNotes: readonly WorkplaneNote[]) {
-  const box = boundsForShapes(restored.shapes);
+  const box = madeToKeep(() => boundsForShapes(restored.shapes));
   // The folders of the object list belong to the design a shape was saved from, not to the one it goes into.
   // Copied together, so a lid, an insert or a rib saved with its body stays that body's (Antigravity round 29).
   const shapes = cloneWorkplaneShapesWithFreshIds(shapesFromLibrary(shapesForLibrary(restored.shapes, box), target).map((shape) => withListFolder(shape, undefined)), "insert")

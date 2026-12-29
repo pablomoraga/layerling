@@ -1,5 +1,5 @@
 import type { ManifoldToplevel, Mat4 } from "manifold-3d";
-import { hasThickness } from "@/lib/manifoldSkin";
+import { composePreservingCavities, hasThickness } from "@/lib/manifoldSkin";
 import type { SplitFitDivider } from "@/lib/splitFit";
 import { BREAKAWAY_BASE, breakawayNubSize, breakawayNubSpan, breakawayPlateSize, breakawaySocketDiameter } from "@/lib/breakawayBase";
 import {
@@ -21,12 +21,21 @@ import {
   MAX_LIP_WIDTH,
   MIN_CONNECTOR_DEPTH,
   MIN_LIP_WIDTH,
+  MIN_TEETH_THICKNESS,
   fromTongues,
   orderedPieces,
   placeConnectorsAtSpots,
   placeConnectorsOnPiece,
   placeSplitDovetails,
+  placeSnapsAtSpots,
+  placeSnapsOnPiece,
   placeTeethOnPiece,
+  snapFinAngle,
+  snapUprightAngle,
+  snapFinMeasures,
+  SNAP_MOUTH_CHAMFER,
+  SNAP_ROOT_GUSSET,
+  SNAP_TIP,
   closeSplitTongues,
   teethClearanceShift,
   uprightTongueAngle,
@@ -65,11 +74,176 @@ function invertedManifold(runtime: ManifoldToplevel, source: ManifoldSolid) {
   }
 }
 
+type ManifoldBox = ReturnType<ManifoldSolid["boundingBox"]>;
+/** A cavity turned into the solid that fills it, and the skins it lies in, the smallest first. */
+type PileCavity = { fill: ManifoldSolid; volume: number; box: ManifoldBox; skins: PileSkin[] };
+/** An outward-facing body of the pile, and the cavities that are cut from it. */
+type PileSkin = { solid: ManifoldSolid; volume: number; box: ManifoldBox; own: PileCavity[] };
+
+/** How far (mm) a cavity's box may stick out of its skin's box; the kernel decides then. */
+const CAVITY_BOX_ROOM = 1e-4;
+/** This share of a cavity may be missing in a skin and it still lies in it; less than this in common is nothing. */
+const CAVITY_SHARE = 1e-4;
+/** Two cavities with more than this share in common lap over one another: in one skin the one would be filled there. */
+const CAVITY_LAP = 1e-9;
+/** So many moves for one cavity may be taken back and tried anew on another way; 53 were the most in millions of piles. */
+const PLACE_MOVES = 1_000;
+
+function boxHolds(outer: ManifoldBox, inner: ManifoldBox) {
+  return [0, 1, 2].every((axis) => outer.min[axis] <= inner.min[axis] + CAVITY_BOX_ROOM && outer.max[axis] >= inner.max[axis] - CAVITY_BOX_ROOM);
+}
+
+function boxesLap(a: ManifoldBox, b: ManifoldBox) {
+  return a.min[0] < b.max[0] && b.min[0] < a.max[0] && a.min[1] < b.max[1] && b.min[1] < a.max[1] && a.min[2] < b.max[2] && b.min[2] < a.max[2];
+}
+
+function isSolid(solid: ManifoldSolid) {
+  return solid.status() === "NoError" && solid.numTri() > 0;
+}
+
+/** Volume and surface alike: a body more or less changes the surface, however small it is beside the rest. */
+function sameFigures(volumeA: number, areaA: number, volumeB: number, areaB: number) {
+  return Math.abs(volumeA - volumeB) <= Math.abs(volumeB) * 1e-9 && Math.abs(areaA - areaB) <= areaB * 1e-9;
+}
+
+function commonVolume(a: ManifoldSolid, b: ManifoldSolid) {
+  const common = a.intersect(b);
+  try {
+    return common.status() === "NoError" ? common.volume() : 0;
+  } finally {
+    common.delete();
+  }
+}
+
+/** Those of the cavities that lie in the skin. All are tried at once, and halved only when some lie in it and some do not. */
+function cavitiesInSkin(runtime: ManifoldToplevel, skin: ManifoldSolid, cavities: readonly PileCavity[]): PileCavity[] {
+  if (!cavities.length) return [];
+  const smallest = cavities.reduce((least, cavity) => Math.min(least, cavity.volume), Infinity);
+  const together = cavities.length === 1 ? cavities[0].fill : runtime.Manifold.union(cavities.map((cavity) => cavity.fill));
+  try {
+    const common = commonVolume(skin, together);
+    if (together.volume() - common <= smallest * CAVITY_SHARE) return [...cavities];
+    if (cavities.length === 1 || common <= smallest * CAVITY_SHARE) return [];
+  } finally {
+    if (cavities.length > 1) together.delete();
+  }
+  const half = Math.ceil(cavities.length / 2);
+  return [...cavitiesInSkin(runtime, skin, cavities.slice(0, half)), ...cavitiesInSkin(runtime, skin, cavities.slice(half))];
+}
+
+/**
+ * `cut` is the pile as it was always joined: all bodies in one, all cavities out of it. That takes a body away that lies
+ * loose in a cavity of another one, or the end of one that reaches into it (GP33: 416 instead of 524 mm3). When the pile
+ * holds such a body, each cavity is cut from a skin of its own before the bodies are joined; which skin does not matter,
+ * as long as the cavity lies in it and no other cavity cut from it laps over this one (a hollow body lying twice on
+ * itself would come out filled otherwise). Without such a body `cut` is the answer, with its triangles in their order:
+ * edges and faces of saved designs are counted in it.
+ */
+function keepBodiesInCavities(
+  runtime: ManifoldToplevel,
+  source: ManifoldSolid,
+  bodies: readonly ManifoldSolid[],
+  fills: readonly ManifoldSolid[],
+  cut: ManifoldSolid,
+  created: ManifoldSolid[],
+): ManifoldSolid {
+  const keep = (solid: ManifoldSolid) => {
+    created.push(solid);
+    return solid;
+  };
+  const cutHolds = isSolid(cut);
+  if (!cutHolds && source.volume() < 0) {
+    // The whole mesh is inside out, its cavities are the bodies: joined the right way round and turned back.
+    const turned = keep(invertedManifold(runtime, source));
+    const joined = unionSplitManifoldComponents(runtime, turned);
+    created.push(...joined.created);
+    if (!joined.solid) return cut;
+    if (joined.solid === turned || sameFigures(joined.solid.volume(), joined.solid.surfaceArea(), turned.volume(), turned.surfaceArea())) return source;
+    return keep(invertedManifold(runtime, joined.solid));
+  }
+
+  const skins: PileSkin[] = bodies.map((solid) => ({ solid, volume: solid.volume(), box: solid.boundingBox(), own: [] }));
+  const cavities: PileCavity[] = fills.map((fill) => ({ fill, volume: fill.volume(), box: fill.boundingBox(), skins: [] }));
+  if (cutHolds) {
+    // Only the body around a cavity comes near it: nothing can lie in it.
+    if (cavities.every((cavity) => skins.filter((skin) => boxesLap(skin.box, cavity.box)).length <= 1)) return cut;
+    // Nothing was taken away.
+    const volume = skins.reduce((sum, skin) => sum + skin.volume, 0) - cavities.reduce((sum, cavity) => sum + cavity.volume, 0);
+    const area = [...bodies, ...fills].reduce((sum, piece) => sum + piece.surfaceArea(), 0);
+    if (sameFigures(cut.volume(), cut.surfaceArea(), volume, area)) return cut;
+  }
+
+  for (const skin of [...skins].sort((a, b) => a.volume - b.volume)) {
+    const near = cavities.filter((cavity) => skin.volume > cavity.volume * (1 + 1e-9) && boxHolds(skin.box, cavity.box));
+    for (const cavity of cavitiesInSkin(runtime, skin.solid, near)) cavity.skins.push(skin);
+  }
+  const known = new Map<PileCavity, Map<PileCavity, boolean>>();
+  const lapOver = (a: PileCavity, b: PileCavity) => {
+    if (!boxesLap(a.box, b.box)) return false;
+    let laps = known.get(a)?.get(b) ?? known.get(b)?.get(a);
+    if (laps === undefined) {
+      laps = commonVolume(a.fill, b.fill) > Math.min(a.volume, b.volume) * CAVITY_LAP;
+      known.set(a, (known.get(a) ?? new Map<PileCavity, boolean>()).set(b, laps));
+    }
+    return laps;
+  };
+  /**
+   * Gives a cavity a skin of its own; one that is in the way there moves on to another of its skins. Every cavity tries
+   * each skin once (`tried`), and those being placed on the way here (`placing`) are not moved again. When a move leads
+   * nowhere, what was tried after it (`moves`) is open again to the next one, up to PLACE_MOVES: from then on each skin
+   * is tried once and for all, so a pile without a way out ends too.
+   */
+  const place = (cavity: PileCavity, tried: Map<PileCavity, Set<PileSkin>>, moves: Array<[Set<PileSkin>, PileSkin]>, count: { moves: number }, placing: ReadonlySet<PileCavity>): boolean => {
+    // An empty skin first: nothing has to be cut to see that the cavity fits there.
+    const free = cavity.skins.find((skin) => !skin.own.length) ?? cavity.skins.find((skin) => !skin.own.some((other) => lapOver(cavity, other)));
+    if (free) {
+      free.own = [...free.own, cavity];
+      return true;
+    }
+    const seen = tried.get(cavity) ?? new Set<PileSkin>();
+    tried.set(cavity, seen);
+    const onTheWay = new Set(placing).add(cavity);
+    for (const skin of cavity.skins) {
+      if (seen.has(skin)) continue;
+      const inTheWay = skin.own.filter((other) => lapOver(cavity, other));
+      if (inTheWay.some((other) => placing.has(other))) continue;
+      seen.add(skin);
+      count.moves += 1;
+      const made = moves.push([seen, skin]);
+      const before = skins.map((entry) => entry.own);
+      skin.own = [...skin.own.filter((other) => !inTheWay.includes(other)), cavity];
+      if (inTheWay.every((other) => place(other, tried, moves, count, onTheWay))) return true;
+      skins.forEach((entry, index) => { entry.own = before[index]; });
+      if (count.moves < PLACE_MOVES) moves.splice(made).forEach(([of, tryout]) => of.delete(tryout));
+    }
+    return false;
+  };
+  for (const cavity of [...cavities].sort((a, b) => a.skins.length - b.skins.length)) {
+    if (cavity.skins.length && !place(cavity, new Map(), [], { moves: 0 }, new Set())) cavity.skins[0].own = [...cavity.skins[0].own, cavity];
+  }
+
+  const without = (solid: ManifoldSolid, holes: readonly PileCavity[]) => {
+    if (!holes.length) return solid;
+    const hole = holes.length === 1 ? holes[0].fill : keep(runtime.Manifold.union(holes.map((cavity) => cavity.fill)));
+    return keep(solid.subtract(hole));
+  };
+  const hollowed = skins.map((skin) => without(skin.solid, skin.own));
+  if (hollowed.some((solid) => solid.status() !== "NoError")) return cut;
+  const parts = hollowed.filter(isSolid);
+  if (!parts.length) return cut;
+  const joined = parts.length === 1 ? parts[0] : keep(runtime.Manifold.union(parts));
+  // A cavity in no single body lies across several that overlap (or is a loose shell turned inside out): cut from all.
+  const whole = without(joined, cavities.filter((cavity) => !cavity.skins.length));
+  if (!isSolid(whole)) return cut;
+  return cutHolds && sameFigures(whole.volume(), whole.surfaceArea(), cut.volume(), cut.surfaceArea()) ? cut : whole;
+}
+
 /**
  * Merges overlapping bodies into one before a split. A closed hollow comes
  * apart into its outer skin and an inward-facing cavity; a union would fill
  * that cavity, so only the outward-facing bodies are united and the cavities
- * are cut back out afterwards.
+ * are cut back out afterwards. A body lying in such a cavity stays
+ * (keepBodiesInCavities).
  *
  * Skins without thickness left in an imported mesh (#2510: a painted roof of 111,000 triangles with nine flat pieces
  * thinner than a micrometre beside it) are neither bodies nor cavities: united with the body they held the kernel
@@ -97,12 +271,13 @@ export function unionSplitManifoldComponents(runtime: ManifoldToplevel, source: 
         filled.push(inverted);
       }
       const cavitySolid = filled.length === 1 ? filled[0] : runtime.Manifold.union(filled);
-      created.push(cavitySolid);
+      if (filled.length > 1) created.push(cavitySolid);
       solid = solid.subtract(cavitySolid);
       created.push(solid);
+      solid = keepBodiesInCavities(runtime, source, bodies, filled, solid, created);
     }
     return {
-      solid: solid.status() === "NoError" && solid.numTri() > 0 ? solid : null,
+      solid: isSolid(solid) ? solid : null,
       created,
     };
   } catch (error) {
@@ -181,7 +356,6 @@ export function splitByPlaneClearOfFaces(solid: ManifoldSolid, normal: [number, 
 /** Thinner than this (in mm, roughly volume over half the surface) a piece is a skin, not a body. */
 const SLIVER_THICKNESS = 1e-5;
 
-
 /**
  * Drops the zero-thickness skins a cut leaves behind. A plane lying exactly on
  * a face - as one laid on a picked face does - hands that face to one half as
@@ -198,7 +372,7 @@ export function dropSplitSlivers(runtime: ManifoldToplevel, half: ManifoldSolid)
     if (kept.length === 0) {
       return { solid: null, created: components };
     }
-    const solid = runtime.Manifold.compose(kept);
+    const solid = composePreservingCavities(runtime, kept);
     return { solid, created: [...components, solid] };
   } catch (error) {
     // The pieces never reach the caller's list when a step fails: they are freed here.
@@ -255,6 +429,8 @@ export type SplitConnectorPlan = {
   teethFaces?: ReadonlyArray<readonly SectionRing[]>;
   /** Index of each `teeth` entry into `teethFaces` (parallel to `teeth`), so `applySplitTeeth` never subtracts a piece from its own territory. */
   teethFaceIndices?: number[];
+  /** Grip fins instead (splitConnectors.ts): `points` are their middles, the fins run `angle` degrees from u towards v, `upright` up a standing face. */
+  snaps?: { angle: number; upright: boolean };
   tally: SplitConnectorTally;
 };
 
@@ -438,7 +614,7 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
   const pieces = splitCutFacePieces(runtime, wholePositive, wholeNegative, frame, position, created, dividers);
   // Plugs, dovetails and lips go into the half above only: the neighbouring cut's peg, tongue or lip stands out of
   // the same slice instead of into it, so this cut's recess may take the slice all the way, not half (round 31).
-  const oneSided = options.kind === "plugs" || options.kind === "dovetail" || options.kind === "lip";
+  const oneSided = options.kind === "plugs" || options.kind === "dovetail" || options.kind === "lip" || options.kind === "snaps";
   const positive = room ? halfWithinRoom(wholePositive, normal, position, oneSided ? room.above * 2 : room.above, 1, created) : wholePositive;
   const negative = room ? halfWithinRoom(wholeNegative, normal, position, room.below, -1, created) : wholeNegative;
   const handSpots = dividers?.length ? [] : splitSpotsOnPlane(options.spots ?? [], frame, position, room);
@@ -452,9 +628,17 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
   const pocket = magnets ? splitMagnetPocket(options) : null;
   // A filament dowel keeps less: the room it was placed with on the cut face, all the way down (Discussion #1986).
   const probeRadius = filamentDowels(options) ? filamentDowelEdgeMargin() : (pocket ? pocket.pocketDiameter / 2 : connectorHoleRadius(options)) + HOLE_SIDE_WALL;
-  const probeLength = (pocket ? pocket.pocketDepth : options.depth) + CONNECTOR_FLOOR_SKIN;
-  const probe = runtime.Manifold.cylinder(probeLength, probeRadius, probeRadius, CONNECTOR_SIDES);
-  created.push(probe);
+  // Grip fins run one way on the whole face: up it when it stands, its long way otherwise.
+  const snaps = options.kind === "snaps" ? { angle: snapFinAngle(frame, pieces), upright: snapUprightAngle(frame) !== null } : null;
+  const probeLength = (snaps ? snapFinMeasures(options).slotDepth : pocket ? pocket.pocketDepth : options.depth) + CONNECTOR_FLOOR_SKIN;
+  const probe = snaps ? snapSlotProbe(runtime, options, snaps.angle, probeLength, created) : runtime.Manifold.cylinder(probeLength, probeRadius, probeRadius, CONNECTOR_SIDES);
+  if (!snaps) created.push(probe);
+  const placeOn = (rings: readonly SectionRing[], avoid?: Array<{ x: number; y: number }>) => snaps
+    ? placeSnapsOnPiece(rings, { ...options, ...(avoid ? { avoid } : {}) }, snaps.angle)
+    : placeConnectorsOnPiece(rings, avoid ? { ...basePlacement, avoid, avoidRadius: probeRadius * 3 } : basePlacement);
+  const placeAt = (rings: readonly SectionRing[], own: ReadonlyArray<[number, number]>) => snaps
+    ? placeSnapsAtSpots(rings, own, options, snaps.angle)
+    : placeConnectorsAtSpots(rings, own, basePlacement);
   const framedPositive = positive.transform(toFrame);
   created.push(framedPositive);
   const framedNegative = negative.transform(toFrame);
@@ -464,6 +648,9 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
     const box = framed.boundingBox();
     return upward ? box.max[2] - (position + SECTION_STEP) >= PROBE_INSIDE * probeLength - 1e-3 : position - SECTION_STEP - box.min[2] >= PROBE_INSIDE * probeLength - 1e-3;
   };
+  // A snap's slot cavity and dimples are asked for on their own as well, in the half with the slot.
+  const dimples = snaps ? snapDimpleProbe(runtime, options, snaps.angle, created) : null;
+  const slotBody = snaps ? snapSlotBodyProbe(runtime, options, snaps.angle, created) : null;
   const fits = (framed: ManifoldSolid, upward: boolean, spots: ReadonlyArray<readonly [number, number]>) => {
     if (!spots.length) return [];
     if (!reaches(framed, upward)) return spots.map(() => false);
@@ -474,10 +661,24 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
     });
     const inside = framed.intersect(unionOf(runtime, probes, created));
     created.push(inside);
-    return probes.map((each) => {
+    return probes.map((each, index) => {
       const kept = inside.intersect(each);
       created.push(kept);
-      return kept.volume() >= PROBE_INSIDE * each.volume();
+      if (kept.volume() < PROBE_INSIDE * each.volume()) return false;
+      if (!upward) return true;
+      if (slotBody) {
+        const body = slotBody.translate([spots[index][0], spots[index][1], position]);
+        created.push(body);
+        const heldBody = framed.intersect(body);
+        created.push(heldBody);
+        if (body.volume() - heldBody.volume() > SNAP_SLOT_OUTSIDE_MAX) return false;
+      }
+      if (!dimples) return true;
+      const room = dimples.translate([spots[index][0], spots[index][1], position]);
+      created.push(room);
+      const held = framed.intersect(room);
+      created.push(held);
+      return held.volume() >= SNAP_DIMPLE_INSIDE * room.volume();
     });
   };
   const bothHalves = options.kind === "dowels" || magnets;
@@ -496,7 +697,7 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
     const own = spotsOnPiece(rings, handSpots);
     if (own.length) {
       // Set by hand: only where they were set, each kept where its half has room for it (Discussion #2695).
-      const asked = placeConnectorsAtSpots(rings, own, basePlacement);
+      const asked = placeAt(rings, own);
       spotsOnFace += own.length;
       spotsWithoutRoom += own.length - asked.length;
       if (!asked.length) continue;
@@ -511,7 +712,7 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
       tooThin += asked.length - kept.length;
       continue;
     }
-    let spots = placeConnectorsOnPiece(rings, basePlacement);
+    let spots = placeOn(rings);
     if (!spots.length) {
       tooSmall += 1;
       continue;
@@ -532,7 +733,7 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
       spots.forEach(([x, y], index) => {
         if (!(above[index] && below[index])) avoid.push({ x, y });
       });
-      spots = placeConnectorsOnPiece(rings, { ...basePlacement, avoid, avoidRadius: probeRadius * 3 });
+      spots = placeOn(rings, avoid);
     }
     points.push(...best);
     tooThin += asked - best.length;
@@ -542,8 +743,159 @@ export function planSplitConnectors(runtime: ManifoldToplevel, wholePositive: Ma
     position,
     points,
     tongues: [],
+    ...(snaps ? { snaps } : {}),
     tally: { placed: points.length, faces: ordered.length, tooSmall, tooThin, ...(options.spots?.length ? { spotsOnFace, spotsWithoutRoom } : {}) },
   };
+}
+
+/** How far a bump's cap reaches into its fin, and a dimple's into the slot, so no skin is left between them, in mm. */
+const SNAP_BUMP_SINK = 0.05;
+
+/** A ball for a bump or its dimple, turned with the fins so that a corner of its mesh is the bump's top: its height is then exact whichever way the fins run. */
+function snapBall(runtime: ManifoldToplevel, radius: number, angle: number, created: Disposable[]) {
+  const ball = runtime.Manifold.sphere(radius, CONNECTOR_SIDES);
+  created.push(ball);
+  const turned = ball.rotate([0, 0, angle]);
+  created.push(turned);
+  return turned;
+}
+
+/** A point `s` along and `t` across grip fins running `angle`, `z` above the frame's origin plane, about the frame's origin. */
+function snapPoint(angle: number, s: number, t: number, z: number): [number, number, number] {
+  const [a, b] = fromTongues(angle, s, t);
+  return [a, b, z];
+}
+
+/**
+ * The room a snap's slot needs in its half, about the origin, from z 0 up: the slot, its dimples, a wall beside them and
+ * a skin over its floor, narrowing along the fins as the slot does. The fins press outwards on the slot's walls, so the
+ * wall beside a dimple is kept whole, not the thin one a loose dowel's hole may have.
+ */
+function snapSlotProbe(runtime: ManifoldToplevel, options: SplitConnectorOptions, angle: number, length: number, created: Disposable[]) {
+  const measures = snapFinMeasures(options);
+  const halfT = measures.slotWidth / 2 + measures.dimpleReach + HOLE_SIDE_WALL;
+  const foot = measures.slotLength / 2 + HOLE_SIDE_WALL;
+  const top = Math.max(SNAP_TIP / 2, foot - length);
+  const probe = runtime.Manifold.hull([foot, -foot].flatMap((s) => [halfT, -halfT].map((t) => snapPoint(angle, s, t, 0)))
+    .concat([top, -top].flatMap((s) => [halfT, -halfT].map((t) => snapPoint(angle, s, t, length)))));
+  created.push(probe);
+  return probe;
+}
+
+/**
+ * The room a snap's two dimples need in its half, about the origin, z from the cut face: each dimple with the wall
+ * beside it and round it. Asked for apart from the slot's room and almost to the last cubic millimetre
+ * (SNAP_DIMPLE_INSIDE): a dimple is so small beside its slot that a hollow could take all of it within the share the
+ * slot's room may lie outside the half.
+ */
+function snapDimpleProbe(runtime: ManifoldToplevel, options: SplitConnectorOptions, angle: number, created: Disposable[]) {
+  const measures = snapFinMeasures(options);
+  const round = measures.dimpleEdge + HOLE_SIDE_WALL;
+  const middle = measures.bumpAt + measures.seat;
+  const boxes = [1, -1].map((side) => {
+    const from = (side * measures.slotWidth) / 2;
+    const to = from + side * (measures.dimpleReach + HOLE_SIDE_WALL);
+    const box = runtime.Manifold.hull([from, to].flatMap((t) => [round, -round].flatMap((s) => [middle - round, middle + round].map((z) => snapPoint(angle, s, t, z)))));
+    created.push(box);
+    return box;
+  });
+  return unionOf(runtime, boxes, created);
+}
+
+/** The share of a dimple's room that must lie in the half (snapDimpleProbe). */
+const SNAP_DIMPLE_INSIDE = 0.999;
+
+/** Most of a snap's actual slot cavity that may lie outside the half (mm³): prevents a deep tapered tip from breaching a channel or wall within snapSlotProbe's 1 % volume tolerance. */
+const SNAP_SLOT_OUTSIDE_MAX = 1e-3;
+
+/** The actual slot cavity above the cut face (SECTION_STEP to slotDepth), checked on its own so no channel or stepped wall behind the tip can be breached by snapSlotCutter. */
+function snapSlotBodyProbe(runtime: ManifoldToplevel, options: SplitConnectorOptions, angle: number, created: Disposable[]) {
+  const measures = snapFinMeasures(options);
+  const halfT = measures.slotWidth / 2;
+  const mouth = measures.slotLength / 2;
+  const startS = mouth - SECTION_STEP;
+  const floor = mouth - measures.slotDepth;
+  const body = runtime.Manifold.hull([halfT, -halfT].flatMap((t) => [
+    snapPoint(angle, startS, t, SECTION_STEP), snapPoint(angle, -startS, t, SECTION_STEP),
+    snapPoint(angle, floor, t, measures.slotDepth), snapPoint(angle, -floor, t, measures.slotDepth),
+  ]));
+  created.push(body);
+  return body;
+}
+
+/**
+ * One snap's two fins about the origin, standing up from z 0 with their foot in the half below: each a trapezoid along
+ * the fins, a gusset at its root on both sides, and a bump on its outer side - the cap of a ball that stands out of it.
+ */
+function snapFins(runtime: ManifoldToplevel, options: SplitConnectorOptions, angle: number, created: Disposable[]) {
+  const measures = snapFinMeasures(options);
+  const footHalf = measures.foot / 2;
+  const [acrossA, acrossB] = fromTongues(angle, 0, 1);
+  const parts: ManifoldSolid[] = [];
+  for (const side of [1, -1]) {
+    const outer = (side * measures.width) / 2;
+    const inner = outer - side * measures.thickness;
+    // The fin: its foot carries the slopes on down into its own half, so the hull stays the trapezoid.
+    const fin = runtime.Manifold.hull([outer, inner].flatMap((t) => [
+      snapPoint(angle, footHalf + CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP), snapPoint(angle, -footHalf - CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP),
+      snapPoint(angle, SNAP_TIP / 2, t, measures.depth), snapPoint(angle, -SNAP_TIP / 2, t, measures.depth),
+    ]));
+    created.push(fin);
+    parts.push(fin);
+    // The gussets at the root, where a fin breaks first: within the slot's mouth chamfer outside, in the gap inside.
+    const gusset = Math.min(SNAP_ROOT_GUSSET, (measures.gap - 0.2) / 2);
+    const wide = [outer + side * gusset, inner - side * gusset];
+    const root = runtime.Manifold.hull([
+      ...wide.flatMap((t) => [snapPoint(angle, footHalf + CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP), snapPoint(angle, -footHalf - CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP), snapPoint(angle, footHalf, t, 0), snapPoint(angle, -footHalf, t, 0)]),
+      ...[outer, inner].flatMap((t) => [snapPoint(angle, footHalf - gusset, t, gusset), snapPoint(angle, -footHalf + gusset, t, gusset)]),
+    ]);
+    created.push(root);
+    parts.push(root);
+    // The bump: a ball whose cap stands the bump's height out of the fin's outer side, the rest of it cut away.
+    const placed = snapBall(runtime, measures.bumpSphere, angle, created)
+      .translate(snapPoint(angle, 0, outer + side * (measures.bumpHeight - measures.bumpSphere), measures.bumpAt));
+    created.push(placed);
+    const cap = placed.trimByPlane([side * acrossA, side * acrossB, 0], Math.abs(outer) - SNAP_BUMP_SINK);
+    created.push(cap);
+    parts.push(cap);
+  }
+  return unionOf(runtime, parts, created);
+}
+
+/**
+ * One snap's slot about the origin, from the plane (z 0) into the half above: as long as the fins' foot at the mouth and
+ * narrowing with them, a chamfer along its mouth that leads the fins in, and a dimple in each wall for a fin's bump.
+ */
+function snapSlotCutter(runtime: ManifoldToplevel, options: SplitConnectorOptions, angle: number, created: Disposable[]) {
+  const measures = snapFinMeasures(options);
+  const halfT = measures.slotWidth / 2;
+  const mouth = measures.slotLength / 2;
+  const floor = mouth - measures.slotDepth;
+  const [acrossA, acrossB] = fromTongues(angle, 0, 1);
+  const slot = runtime.Manifold.hull([halfT, -halfT].flatMap((t) => [
+    snapPoint(angle, mouth + CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP), snapPoint(angle, -mouth - CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP),
+    snapPoint(angle, floor, t, measures.slotDepth), snapPoint(angle, -floor, t, measures.slotDepth),
+  ]));
+  created.push(slot);
+  const wideT = halfT + SNAP_MOUTH_CHAMFER + CONNECTOR_OVERLAP;
+  const lead = runtime.Manifold.hull([
+    ...[wideT, -wideT].flatMap((t) => [snapPoint(angle, mouth + CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP), snapPoint(angle, -mouth - CONNECTOR_OVERLAP, t, -CONNECTOR_OVERLAP)]),
+    ...[halfT, -halfT].flatMap((t) => [snapPoint(angle, mouth - SNAP_MOUTH_CHAMFER, t, SNAP_MOUTH_CHAMFER), snapPoint(angle, -mouth + SNAP_MOUTH_CHAMFER, t, SNAP_MOUTH_CHAMFER)]),
+  ]);
+  created.push(lead);
+  const parts: ManifoldSolid[] = [slot, lead];
+  // The dimples: the bumps' balls, a little larger and deeper in the slot by the seat, where they reach past its walls. A
+  // bump so comes to rest on its dimple's edge towards the mouth, the fin still bent by the preload (snapFinMeasures).
+  for (const side of [1, -1]) {
+    const outer = (side * measures.width) / 2;
+    const placed = snapBall(runtime, measures.dimpleSphere, angle, created)
+      .translate(snapPoint(angle, 0, outer + side * (measures.bumpHeight - measures.bumpSphere), measures.bumpAt + measures.seat));
+    created.push(placed);
+    const cap = placed.trimByPlane([side * acrossA, side * acrossB, 0], Math.abs(outer) + measures.clearance - SNAP_BUMP_SINK);
+    created.push(cap);
+    parts.push(cap);
+  }
+  return unionOf(runtime, parts, created);
 }
 
 /*
@@ -1299,9 +1651,11 @@ function applySplitDovetails(runtime: ManifoldToplevel, positive: ManifoldSolid,
   const held = throughAll ? null : unionOf(runtime, holding, created);
   const grooved = framedPositive.subtract(held ?? grooves);
   created.push(grooved);
+  const cleanedGrooved = dropSplitSlivers(runtime, grooved);
+  created.push(...cleanedGrooved.created);
   tongues = tonguesGoingOn(runtime, plan, framedPositive, framedNegative, tongues, held ?? cut, reach, options, created);
   const toWorld = fromSplitFrame(plan.frame);
-  const cutPositive = grooved.transform(toWorld);
+  const cutPositive = (cleanedGrooved.solid ?? grooved).transform(toWorld);
   created.push(cutPositive);
   // Join in the plane's frame where `tongues` was trimmed against `framedNegative`: transforming `tongues` back to
   // world space first introduces floating-point drift on angled cuts, turning the trimmed foot into zero-volume sliver
@@ -1363,6 +1717,73 @@ export function dovetailSizeOf(plan: Pick<SplitConnectorPlan, "dovetail">) {
   return plan.dovetail ? { dovetailWidth: plan.dovetail.dovetailWidth, dovetailDepth: plan.dovetail.dovetailDepth } : {};
 }
 
+/**
+ * Unions a connector solid whose foot reaches `-CONNECTOR_OVERLAP` below `plan.position` onto `negative`.
+ * When the entire foot stays inside `negative`, takes the original direct `negative.add(moved)` path so thick
+ * halves stay bit-identical. When part of the foot protrudes past a thin wall, internal cavity, or undercut behind
+ * the cut face, trims only the connector in the cut frame (leaving a `SECTION_STEP / 2` clearance inside `negative`
+ * so the trimmed foot never grazes `negative`'s back face after transforming back) and joins with
+ * `negative.add(trimmed.transform(toWorld))` so `negative`'s own vertices stay untouched without a frame round-trip
+ * or running `dropSplitSlivers` over the minus half.
+ */
+function joinConnectorWithFootTrim(
+  runtime: ManifoldToplevel,
+  negative: ManifoldSolid,
+  connectorsInFrame: ManifoldSolid,
+  plan: Pick<SplitConnectorPlan, "frame" | "position">,
+  toWorld: Mat4,
+  created: Disposable[],
+): ManifoldSolid {
+  const framedNegative = negative.transform(toSplitFrame(plan.frame));
+  created.push(framedNegative);
+  const below = connectorsInFrame.trimByPlane([0, 0, -1], -plan.position);
+  created.push(below);
+  const outsideBelow = below.subtract(framedNegative);
+  created.push(outsideBelow);
+  let connector = connectorsInFrame;
+  if (outsideBelow.volume() > 1e-6) {
+    const footClearance = SECTION_STEP / 2;
+    const shiftedNegative = framedNegative.translate([0, 0, footClearance]);
+    created.push(shiftedNegative);
+    const box = connectorsInFrame.boundingBox();
+    const rawAbove = runtime.Manifold.cube([
+      box.max[0] - box.min[0] + 2,
+      box.max[1] - box.min[1] + 2,
+      Math.max(1, box.max[2] - plan.position + 1),
+    ]);
+    created.push(rawAbove);
+    const aboveBox = rawAbove.translate([box.min[0] - 1, box.min[1] - 1, plan.position]);
+    created.push(aboveBox);
+    const keep = aboveBox.add(shiftedNegative);
+    created.push(keep);
+    let trimmed = connectorsInFrame.intersect(keep);
+    created.push(trimmed);
+    const trimmedBelow = trimmed.trimByPlane([0, 0, -1], -plan.position);
+    created.push(trimmedBelow);
+    if (trimmedBelow.volume() <= 1e-6) {
+      const flush = connectorsInFrame.subtract(outsideBelow);
+      created.push(flush);
+      trimmed = flush;
+    } else {
+      const stillOutside = trimmedBelow.subtract(framedNegative);
+      created.push(stillOutside);
+      if (stillOutside.volume() > 1e-6) {
+        const tighter = trimmed.subtract(stillOutside);
+        created.push(tighter);
+        trimmed = tighter;
+      }
+    }
+    const cleaned = dropSplitSlivers(runtime, trimmed);
+    created.push(...cleaned.created);
+    connector = cleaned.solid ?? trimmed;
+  }
+  const moved = connector.transform(toWorld);
+  created.push(moved);
+  const joined = negative.add(moved);
+  created.push(joined);
+  return joined;
+}
+
 export function applySplitConnectors(
   runtime: ManifoldToplevel,
   positive: ManifoldSolid,
@@ -1389,6 +1810,24 @@ export function applySplitConnectors(
     created.push(moved);
     return moved;
   };
+  if (options.kind === "snaps") {
+    // The fins stand on the half on the minus side and their slots go into the other, as a plug's peg and hole do.
+    const angle = plan.snaps?.angle ?? 0;
+    const placeInFrame = (solid: ManifoldSolid) => unionOf(runtime, plan.points.map(([a, b]) => {
+      const placed = solid.translate([a, b, plan.position]);
+      created.push(placed);
+      return placed;
+    }), created);
+    const slotCutters = placeInFrame(snapSlotCutter(runtime, options, angle, created)).transform(toWorld);
+    created.push(slotCutters);
+    const slotted = positive.subtract(slotCutters);
+    created.push(slotted);
+    const fins = placeInFrame(snapFins(runtime, options, angle, created));
+    // Keep the fins' root foot (below the cut plane) inside the minus half so it never pokes through a thin wall,
+    // an internal cavity, or a sharply undercut edge behind the cut face (like applySplitDovetails, Discussion #1451).
+    const finned = joinConnectorWithFootTrim(runtime, negative, fins, plan, toWorld, created);
+    return { positive: slotted, negative: finned, pins: null };
+  }
   const cutter = options.kind === "magnets" ? magnetCutter(runtime, options, created) : holeCutter(runtime, options, created);
   const placedAbove = plan.points.map(([a, b]) => {
     const placed = cutter.translate([a, b, plan.position]);
@@ -1404,8 +1843,7 @@ export function applySplitConnectors(
       created.push(placed);
       return placed;
     });
-    const joined = negative.add(world(pegs));
-    created.push(joined);
+    const joined = joinConnectorWithFootTrim(runtime, negative, unionOf(runtime, pegs, created), plan, toWorld, created);
     return { positive: cutPositive, negative: joined, pins: null };
   }
   const mirrored = cutter.mirror([0, 0, 1]);
@@ -1521,25 +1959,67 @@ function planSplitTeeth(
   let tooThin = 0;
   for (let faceIndex = 0; faceIndex < ordered.length; faceIndex += 1) {
     const rings = ordered[faceIndex];
-    const piece = placeTeethOnPiece(rings, options);
-    if (!piece) {
+    // The row on the whole face, without straight ends: what the halves' height is measured against.
+    const bare = placeTeethOnPiece(rings, { ...options, teethEdge: 0 });
+    let piece = placeTeethOnPiece(rings, options);
+    if (!bare || !piece) {
       tooSmall += 1;
       continue;
     }
-    const pitch = (piece.sMax - piece.sMin) / piece.count;
-    const dz = teethClearanceShift(pitch, piece.depth, piece.clearance, piece.shape);
-    const need = piece.depth / 2 + dz + CONNECTOR_FLOOR_SKIN;
+    const needFor = (placed: SplitTeethPiece) => {
+      const pitch = (placed.sMax - placed.sMin) / placed.count;
+      return placed.depth / 2 + teethClearanceShift(pitch, placed.depth, placed.clearance, placed.shape) + CONNECTOR_FLOOR_SKIN;
+    };
+    // Both halves must stand a tooth's height above and below the plane where a tooth goes: at the rim of a round part
+    // they do not, so the row stops where they are tall enough and the ends stay straight (Discussion #2800).
+    const sectionOf = (placed: SplitTeethPiece, need: number) => {
+      const pieceSection = new runtime.CrossSection(placed.rings as [number, number][][], "EvenOdd");
+      created.push(pieceSection);
+      const above = pieceSection.intersect(sliceAt("pos", position + need));
+      created.push(above);
+      const below = pieceSection.intersect(sliceAt("neg", position - need));
+      created.push(below);
+      return { above, below };
+    };
+    let need = needFor(piece);
+    const bareNeed = needFor(bare);
+    // ... and keep at least a wall's thickness beyond the tooth floor, so no thin wedge of a half is left at the rim.
+    // When both halves do not share the extra rim margin (e.g. a tilted thin body), fall back to the bare tooth height
+    // so teeth still stop where either half runs out.
+    const overlapSpanAt = (at: number): [number, number] | null => {
+      if (posReach < at - 1e-3 || negReach < at - 1e-3) return null;
+      const { above, below } = sectionOf(bare, at);
+      const inner = above.intersect(below);
+      created.push(inner);
+      let lo = Number.POSITIVE_INFINITY;
+      let hi = Number.NEGATIVE_INFINITY;
+      for (const ring of inner.toPolygons()) {
+        for (const point of ring) {
+          const s = alongTongues(bare.angle, point as [number, number])[0];
+          if (s < lo) lo = s;
+          if (s > hi) hi = s;
+        }
+      }
+      return hi > lo ? [lo, hi] : null;
+    };
+    const span = overlapSpanAt(bareNeed + MIN_TEETH_THICKNESS) ?? overlapSpanAt(bareNeed);
+    if (span && (span[0] > bare.sMin + 0.05 || span[1] < bare.sMax - 0.05)) {
+      const trimmed = placeTeethOnPiece(rings, options, span);
+      if (!trimmed) {
+        tooSmall += 1;
+        continue;
+      }
+      piece = trimmed;
+      need = needFor(piece);
+    }
     if (posReach < need - 1e-3 || negReach < need - 1e-3) {
       tooThin += 1;
       continue;
     }
-    const pieceSection = new runtime.CrossSection(piece.rings as [number, number][][], "EvenOdd");
-    created.push(pieceSection);
-    const above = pieceSection.intersect(sliceAt("pos", position + need));
-    created.push(above);
-    const below = pieceSection.intersect(sliceAt("neg", position - need));
-    created.push(below);
-    if (above.area() <= 1e-3 || below.area() <= 1e-3) {
+    const { above, below } = sectionOf(piece, need);
+    const both = above.intersect(below);
+    created.push(both);
+    if (both.area() <= 1e-3) {
       tooThin += 1;
       continue;
     }
@@ -1595,7 +2075,15 @@ function teethHalfSpace(
     const hc = clearance / 2;
     const high = position + half + (side === "positive" ? hc : -hc);
     const low = position - half + (side === "positive" ? hc : -hc);
-    wave.push([sLeft, high]);
+    // A row that stops short of the face's own end (rim of a round part, straight ends) steps back to the flat plane
+    // there, each half's wall inset by half the clearance like the inner ones (Discussion #2800).
+    const flat = position + (side === "positive" ? hc : -hc);
+    if (piece.flatStart) {
+      const sAt = side === "positive" ? sMin - hc : sMin + hc;
+      wave.push([sLeft, flat], [sAt, flat], [sAt, high]);
+    } else {
+      wave.push([sLeft, high]);
+    }
     for (let step = 1; step < count * 2; step += 1) {
       const sEdge = sMin + step * finger;
       const goingDown = step % 2 === 1;
@@ -1605,7 +2093,12 @@ function teethHalfSpace(
         : (goingDown ? sEdge - hc : sEdge + hc);
       wave.push([sAt, goingDown ? high : low], [sAt, goingDown ? low : high]);
     }
-    wave.push([sRight, low]);
+    if (piece.flatEnd) {
+      const sAt = side === "positive" ? sMax - hc : sMax + hc;
+      wave.push([sAt, low], [sAt, flat], [sRight, flat]);
+    } else {
+      wave.push([sRight, low]);
+    }
   }
   // Counter-clockwise polygon in (s, z) so the extrusion has positive volume.
   const polygon: FramePoint[] = keepAbove
@@ -1652,7 +2145,7 @@ function dropToothSplinters(
     return true;
   });
   if (kept.length === components.length || kept.length === 0) return half;
-  const composed = runtime.Manifold.compose(kept);
+  const composed = composePreservingCavities(runtime, kept);
   created.push(composed);
   return composed;
 }

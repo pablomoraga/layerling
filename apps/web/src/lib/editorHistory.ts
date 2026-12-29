@@ -9,7 +9,7 @@ import {
   placementWorkplaneIsBase,
   type PlacementWorkplane,
 } from "@/lib/placementWorkplane";
-import { normalizePlateNames, normalizePlatesPerRow } from "@/lib/buildPlateNames";
+import { MAX_BUILD_PLATES, normalizePlateNames, normalizePlatesPerRow } from "@/lib/buildPlateNames";
 import {
   COMPACT_RESOURCE_KEYS,
   COMPACT_STRING_KEYS,
@@ -17,6 +17,7 @@ import {
   resourceSignatureCache,
   signatureFromSerialized,
   stringResourceSignature,
+  stringSignatureEpoch,
 } from "@/lib/resourceSignature";
 
 export { forgetStringSignatures, immutableResourceFingerprint } from "@/lib/resourceSignature";
@@ -181,6 +182,23 @@ export function workspaceAcrossHistory<W extends PlateLayoutWorkspace>(
 }
 
 /**
+ * Undo and Redo across `from` to `to`: the workspace they put back, or null when no step on the way changed the plates,
+ * and whether the view is to follow the active plate. It follows only when plates go away (#2849): the plate it looked
+ * at may be gone, while a step that keeps or adds plates leaves the view where it is.
+ */
+export function workspaceAcrossHistoryFollow<W extends PlateLayoutWorkspace>(
+  entries: readonly Pick<EditorHistoryEntry, "plateChange">[],
+  from: number,
+  to: number,
+  workspace: W,
+): { workspace: W; viewFollows: boolean } | null {
+  if (!platesAcrossHistory(entries, from, to, workspace.plates).changed) return null;
+  const restored = workspaceAcrossHistory(entries, from, to, workspace);
+  const count = (plates: readonly unknown[] | undefined) => Math.max(1, Math.min(MAX_BUILD_PLATES, plates?.length ?? 1));
+  return { workspace: restored, viewFollows: count(restored.plates) < count(workspace.plates) };
+}
+
+/**
  * Before states are deleted from the history: the plate change of a deleted step goes to the next step that stays, so
  * Undo over the gap still puts the plates back (a step that stays and changed them too keeps its own `after`). A
  * deleted step with no step after it that stays takes its change along. The list given is not changed.
@@ -219,34 +237,207 @@ export function historyWithPlateChangesFolded(entries: EditorHistoryEntry[], rem
   return result ?? entries;
 }
 
-export function serializedSceneSignature(shapes: WorkplaneShape[]) {
+/**
+ * Plates written outside the history (a plate added, a plate renamed): the latest step up to `index` that changed the
+ * plates now leaves them as they are written. Otherwise Redo across that step put back its own older names: the added
+ * plate was gone, a body on it fell onto the plate before, and a new name was lost (Discussion #2849). Undo is as
+ * before, as it goes back to the step's `before`. Without such a step nothing changes: Undo and Redo leave the plates.
+ */
+export function historyWithPlatesWritten(entries: EditorHistoryEntry[], index: number, plates: readonly string[] | undefined): EditorHistoryEntry[] {
+  const names = normalizePlateNames(plates ? [...plates] : []) ?? [];
+  const sameNames = (list: readonly string[] | undefined) => {
+    const normalized = normalizePlateNames(list ? [...list] : []) ?? [];
+    return normalized.length === names.length && normalized.every((name, i) => name === names[i]);
+  };
+  let result: EditorHistoryEntry[] | null = null;
+  const amend = (at: number, change: HistoryPlateChange) => {
+    result ??= entries.slice();
+    const amended: EditorHistoryEntry = { ...result[at] };
+    delete amended.plateChange;
+    result[at] = withHistoryPlateChange(amended, change);
+  };
+  for (let at = Math.min(index, entries.length - 1); at >= 0; at -= 1) {
+    const change = normalizeHistoryPlateChange(entries[at]?.plateChange);
+    if (!change) continue;
+    if (!sameNames(change.after)) amend(at, { ...change, after: [...names] });
+    break;
+  }
+  // When written at an undone state, the earliest later plate step starts from these plates too, so Redo and Undo back
+  // does not put the older names back.
+  for (let at = Math.max(0, index + 1); at < entries.length; at += 1) {
+    const change = normalizeHistoryPlateChange(entries[at]?.plateChange);
+    if (!change) continue;
+    if (!sameNames(change.before)) amend(at, { ...change, before: [...names] });
+    break;
+  }
+  return result ?? entries;
+}
+
+/**
+ * A plate layout change written outside the history (e.g. changing `platesPerRow` on one plate or between
+ * values that lay the current plates identically): amend the nearest plate-changing step before and after `index`
+ * so Undo still puts back the layout earlier steps depended on and Redo keeps the written layout.
+ */
+export function historyWithPlateLayoutWritten(
+  entries: EditorHistoryEntry[],
+  index: number,
+  before: PlateLayoutWorkspace,
+  after: PlateLayoutWorkspace,
+): EditorHistoryEntry[] {
+  const layoutBefore = historyPlateLayout(before);
+  const layoutAfter = historyPlateLayout(after);
+  if (sameLayout(layoutBefore, layoutAfter)) return entries;
+  let result: EditorHistoryEntry[] | null = null;
+  const amend = (at: number, change: HistoryPlateChange) => {
+    result ??= entries.slice();
+    const amended: EditorHistoryEntry = { ...result[at] };
+    delete amended.plateChange;
+    result[at] = withHistoryPlateChange(amended, change);
+  };
+  for (let at = Math.min(index, entries.length - 1); at >= 0; at -= 1) {
+    const change = normalizeHistoryPlateChange(entries[at]?.plateChange);
+    if (!change) continue;
+    const prevBefore = change.layoutBefore ?? layoutBefore;
+    if (!change.layoutAfter || !sameLayout(change.layoutAfter, layoutAfter)) {
+      amend(at, { ...change, layoutBefore: prevBefore, layoutAfter });
+    }
+    break;
+  }
+  for (let at = Math.max(0, index + 1); at < entries.length; at += 1) {
+    const change = normalizeHistoryPlateChange(entries[at]?.plateChange);
+    if (!change) continue;
+    const nextAfter = change.layoutAfter ?? layoutBefore;
+    if (!change.layoutBefore || !sameLayout(change.layoutBefore, layoutAfter)) {
+      amend(at, { ...change, layoutBefore: layoutAfter, layoutAfter: nextAfter });
+    }
+    break;
+  }
+  return result ?? entries;
+}
+
+function shapeHasCompactResource(shape: WorkplaneShape): boolean {
+  if (
+    (shape.cadDisplayEdges !== undefined && shape.cadDisplayEdges !== null)
+    || (shape.edgeTreatmentHistory !== undefined && shape.edgeTreatmentHistory !== null)
+    || (shape.imagePlate !== undefined && shape.imagePlate !== null)
+    || (shape.importedMesh !== undefined && shape.importedMesh !== null)
+    || (shape.sketchProfile !== undefined && shape.sketchProfile !== null)
+    || (typeof shape.cadBrep === "string" && shape.cadBrep.length > 0)
+  ) {
+    return true;
+  }
+  const children = shape.groupedShapes;
+  if (children) {
+    for (let i = 0; i < children.length; i += 1) {
+      if (shapeHasCompactResource(children[i])) return true;
+    }
+  }
+  return false;
+}
+
+type ShapeSerialization = {
+  json: string;
+  objects?: Array<{ value: object; refKey: string; bytes: number }>;
+  strings?: Array<{ value: string; refKey: string; bytes: number }>;
+  stringEpoch?: number;
+};
+
+const MAX_KEPT_SERIALIZATION = 16_384;
+const shapeSerializations = new WeakMap<WorkplaneShape, ShapeSerialization>();
+
+function serializeCanonicalShape(shape: WorkplaneShape): ShapeSerialization {
+  const epoch = stringSignatureEpoch();
+  const cached = shapeSerializations.get(shape);
+  if (cached && (cached.stringEpoch === undefined || cached.stringEpoch === epoch)) return cached;
+  let result: ShapeSerialization;
+  if (!shapeHasCompactResource(shape)) {
+    result = { json: JSON.stringify(shape) };
+  } else {
+    const objects: Array<{ value: object; refKey: string; bytes: number }> = [];
+    const strings: Array<{ value: string; refKey: string; bytes: number }> = [];
+    const json = JSON.stringify(shape, (key, value: unknown) => {
+      if (COMPACT_RESOURCE_KEYS.has(key) && value !== null && typeof value === "object") {
+        const signature = objectResourceSignature(value);
+        objects.push({ value, refKey: `${key}:${signature.fingerprint}`, bytes: signature.estimatedBytes });
+        return { $resource: key, fingerprint: signature.fingerprint };
+      }
+      if (COMPACT_STRING_KEYS.has(key) && typeof value === "string" && value.length > 0) {
+        const signature = stringResourceSignature(value);
+        strings.push({ value, refKey: `${key}:${signature.fingerprint}`, bytes: signature.estimatedBytes });
+        return { $resource: key, fingerprint: signature.fingerprint };
+      }
+      return value;
+    });
+    result = {
+      json,
+      objects: objects.length ? objects : undefined,
+      strings: strings.length ? strings : undefined,
+      stringEpoch: strings.length ? epoch : undefined,
+    };
+  }
+  // A long text (painted strokes, an own picture) is made again each time: kept for every undo step, each version of
+  // the body held a copy of its own.
+  if (result.json.length <= MAX_KEPT_SERIALIZATION) shapeSerializations.set(shape, result);
+  return result;
+}
+
+type SceneAnalysis = {
+  signature: { fingerprint: string; estimatedBytes: number };
+  sceneBytes: number;
+  resources: Map<string, number>;
+};
+
+function analyzeScene(shapes: WorkplaneShape[]): SceneAnalysis {
+  const canonical = canonicalShapeList(shapes);
+  const resources = new Map<string, number>();
   const countedObjects = new Set<object>();
   const countedStrings = new Set<string>();
   let resourceBytes = 0;
-  const serialized = JSON.stringify(canonicalShapeList(shapes), (key, value: unknown) => {
-    if (COMPACT_RESOURCE_KEYS.has(key) && value !== null && typeof value === "object") {
-      const signature = objectResourceSignature(value);
-      if (!countedObjects.has(value)) {
-        countedObjects.add(value);
-        resourceBytes += signature.estimatedBytes;
+  const parts = new Array<string>(canonical.length);
+  for (let i = 0; i < canonical.length; i += 1) {
+    const entry = serializeCanonicalShape(canonical[i]);
+    parts[i] = entry.json;
+    if (entry.objects) {
+      for (let j = 0; j < entry.objects.length; j += 1) {
+        const item = entry.objects[j];
+        if (!countedObjects.has(item.value)) {
+          countedObjects.add(item.value);
+          resourceBytes += item.bytes;
+        }
+        resources.set(item.refKey, item.bytes);
       }
-      return { $resource: key, fingerprint: signature.fingerprint };
     }
-    if (COMPACT_STRING_KEYS.has(key) && typeof value === "string" && value.length > 0) {
-      const signature = stringResourceSignature(value);
-      if (!countedStrings.has(value)) {
-        countedStrings.add(value);
-        resourceBytes += signature.estimatedBytes;
+    if (entry.strings) {
+      for (let j = 0; j < entry.strings.length; j += 1) {
+        const item = entry.strings[j];
+        if (!countedStrings.has(item.value)) {
+          countedStrings.add(item.value);
+          resourceBytes += item.bytes;
+        }
+        resources.set(item.refKey, item.bytes);
       }
-      return { $resource: key, fingerprint: signature.fingerprint };
     }
-    return value;
-  });
+  }
+  const serialized = `[${parts.join(",")}]`;
   const signature = signatureFromSerialized(serialized);
   return {
-    fingerprint: signature.fingerprint,
-    estimatedBytes: signature.estimatedBytes + resourceBytes,
+    signature: {
+      fingerprint: signature.fingerprint,
+      estimatedBytes: signature.estimatedBytes + resourceBytes,
+    },
+    sceneBytes: signature.estimatedBytes,
+    resources,
   };
+}
+
+export function serializedSceneSignature(shapes: WorkplaneShape[]) {
+  return analyzeScene(shapes).signature;
+}
+
+function cachedSceneEntry(shapes: WorkplaneShape[]) {
+  const known = sceneSignatures.get(shapes);
+  if (known && known.shapes.length === shapes.length && known.shapes.every((shape, index) => shape === shapes[index])) return known;
+  return undefined;
 }
 
 /**
@@ -256,21 +447,32 @@ export function serializedSceneSignature(shapes: WorkplaneShape[]) {
  * would free (memory 14.11.2026, after #1728).
  */
 export function historyEntryResources(shapes: WorkplaneShape[]): { sceneBytes: number; resources: Map<string, number> } {
+  const known = cachedSceneEntry(shapes);
+  if (known) return { sceneBytes: known.sceneBytes, resources: new Map(known.resources) };
+  const canonical = canonicalShapeList(shapes);
+  if (canonical !== shapes) {
+    const knownCanonical = cachedSceneEntry(canonical);
+    if (knownCanonical) return { sceneBytes: knownCanonical.sceneBytes, resources: new Map(knownCanonical.resources) };
+  }
   const resources = new Map<string, number>();
-  const serialized = JSON.stringify(canonicalShapeList(shapes), (key, value: unknown) => {
-    if (COMPACT_RESOURCE_KEYS.has(key) && value !== null && typeof value === "object") {
-      const signature = objectResourceSignature(value);
-      resources.set(`${key}:${signature.fingerprint}`, signature.estimatedBytes);
-      return { $resource: key, fingerprint: signature.fingerprint };
+  let charCount = 2 + Math.max(0, canonical.length - 1);
+  for (let i = 0; i < canonical.length; i += 1) {
+    const entry = serializeCanonicalShape(canonical[i]);
+    charCount += entry.json.length;
+    if (entry.objects) {
+      for (let j = 0; j < entry.objects.length; j += 1) {
+        const item = entry.objects[j];
+        resources.set(item.refKey, item.bytes);
+      }
     }
-    if (COMPACT_STRING_KEYS.has(key) && typeof value === "string" && value.length > 0) {
-      const signature = stringResourceSignature(value);
-      resources.set(`${key}:${signature.fingerprint}`, signature.estimatedBytes);
-      return { $resource: key, fingerprint: signature.fingerprint };
+    if (entry.strings) {
+      for (let j = 0; j < entry.strings.length; j += 1) {
+        const item = entry.strings[j];
+        resources.set(item.refKey, item.bytes);
+      }
     }
-    return value;
-  });
-  return { sceneBytes: serialized.length * 2, resources };
+  }
+  return { sceneBytes: charCount * 2, resources };
 }
 
 /**
@@ -282,22 +484,40 @@ export function historyEntryResources(shapes: WorkplaneShape[]): { sceneBytes: n
  * those very shapes.
  */
 const canonicalShapeLists = new WeakSet<readonly WorkplaneShape[]>();
-const sceneSignatures = new WeakMap<readonly WorkplaneShape[], { shapes: WorkplaneShape[]; signature: ReturnType<typeof serializedSceneSignature> }>();
+const canonicalListByInput = new WeakMap<readonly WorkplaneShape[], { snapshot: WorkplaneShape[]; canonical: WorkplaneShape[] }>();
+const sceneSignatures = new WeakMap<readonly WorkplaneShape[], { shapes: WorkplaneShape[]; signature: ReturnType<typeof serializedSceneSignature>; sceneBytes: number; resources: Map<string, number> }>();
 
 /** The shapes in their canonical form; the list itself when it is known to be canonical. */
 export function canonicalShapeList(shapes: WorkplaneShape[]): WorkplaneShape[] {
   if (canonicalShapeLists.has(shapes)) return shapes;
+  const cached = canonicalListByInput.get(shapes);
+  if (cached && cached.snapshot.length === shapes.length && cached.snapshot.every((shape, index) => shape === shapes[index])) {
+    return cached.canonical;
+  }
   const canonical = shapes.map(canonicalizeShape);
   canonicalShapeLists.add(canonical);
+  canonicalListByInput.set(shapes, { snapshot: [...shapes], canonical });
   return canonical;
 }
 
 function sceneSignature(shapes: WorkplaneShape[]) {
-  const known = sceneSignatures.get(shapes);
-  if (known && known.shapes.length === shapes.length && known.shapes.every((shape, index) => shape === shapes[index])) return known.signature;
-  const signature = serializedSceneSignature(shapes);
-  sceneSignatures.set(shapes, { shapes: [...shapes], signature });
-  return signature;
+  const known = cachedSceneEntry(shapes);
+  if (known) return known.signature;
+  const canonical = canonicalShapeList(shapes);
+  if (canonical !== shapes) {
+    const knownCanonical = cachedSceneEntry(canonical);
+    if (knownCanonical) {
+      sceneSignatures.set(shapes, { shapes: [...shapes], signature: knownCanonical.signature, sceneBytes: knownCanonical.sceneBytes, resources: knownCanonical.resources });
+      return knownCanonical.signature;
+    }
+  }
+  const analysis = analyzeScene(canonical);
+  const entry = { shapes: [...canonical], ...analysis };
+  sceneSignatures.set(canonical, entry);
+  if (canonical !== shapes) {
+    sceneSignatures.set(shapes, { shapes: [...shapes], ...analysis });
+  }
+  return analysis.signature;
 }
 
 /**
@@ -326,9 +546,9 @@ const historyReliefAdoption: HistoryReliefAdoption = {
   },
   shapes: (from, to) => {
     if (canonicalShapeLists.has(from)) canonicalShapeLists.add(to);
-    const known = sceneSignatures.get(from);
-    if (known && known.shapes.length === from.length && known.shapes.every((shape, index) => shape === from[index])) {
-      sceneSignatures.set(to, { shapes: [...to], signature: known.signature });
+    const known = cachedSceneEntry(from);
+    if (known) {
+      sceneSignatures.set(to, { shapes: [...to], signature: known.signature, sceneBytes: known.sceneBytes, resources: known.resources });
     }
   },
 };
@@ -367,6 +587,12 @@ function withPlainCurrentEntry(state: EditorHistoryState): EditorHistoryState {
 
 export function projectShapesFingerprint(shapes: WorkplaneShape[]) {
   return sceneSignature(shapes).fingerprint;
+}
+
+/** Whether a body changed in nothing but its paint: a stroke more on it (Audit gp35-27). */
+export function sameButForPaint(before: WorkplaneShape, now: WorkplaneShape) {
+  const unpainted = (shape: WorkplaneShape) => projectShapesFingerprint([{ ...shape, paint: undefined }]);
+  return before === now || unpainted(before) === unpainted(now);
 }
 
 /** Koerper, Notizen und Arbeitsebene in einem Fingerabdruck - ein Stand ist alles zusammen. */
@@ -449,7 +675,7 @@ export function historyStateAt(entries: EditorHistoryEntry[], requestedIndex: nu
   if (entries.length === 0) return null;
   const index = Math.min(Math.max(0, Math.round(requestedIndex)), entries.length - 1);
   const entry = entries[index];
-  const shapes = historyEntryShapes(entry).map(canonicalizeShape);
+  const shapes = canonicalShapeList(historyEntryShapes(entry));
   const present = new Set(shapes.map((shape) => shape.id));
   const selectedIds = (entry?.selectedIds ?? []).filter((id) => present.has(id));
   const placementWorkplane = normalizePlacementWorkplane(entry?.placementWorkplane);

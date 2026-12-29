@@ -16,13 +16,22 @@ function stlHeader(buffer: ArrayBuffer) {
   return new TextDecoder("ascii").decode(new Uint8Array(buffer, 0, Math.min(80, buffer.byteLength))).toLowerCase();
 }
 
+/** The first line of layerling's own old text exports: "layerling" or "layerling_design" and nothing behind it (a UTF-8 byte order mark reads as three signs here). */
+const LAYERLING_STL_HEADER = /^(?:\u00ef\u00bb\u00bf)?\s*solid[ \t]+layerling(?:_design)?(?:[ \t]+facet[ \t]+normal\b|[ \t]*(?:[\r\n]|$))/;
+
 /**
  * Whether an STL is already in layerling's own Y-up frame: only our own ASCII exports, known by their header. Every
  * other STL is Z-up, as every slicer reads it, and keeps the orientation it was made in. A guess from the proportions
  * (thin in Y means Y-up) laid upright flat parts down: a knife standing on its back, 306 × 30 × 70 mm, came in lying
- * flat (Discussion #1450).
+ * flat (Discussion #1450). So did a text STL whose name only holds the word: an unnamed design is exported as
+ * "layerling design", and FreeCAD writes that name into the first line of the file it saves.
  */
 function stlUsesLayerlingYUp(buffer: ArrayBuffer) {
+  return LAYERLING_STL_HEADER.test(stlHeader(buffer));
+}
+
+/** The rule before: any text STL with the word in its first 80 signs. A file kept in a saved design is still read by it. */
+function stlNamesLayerling(buffer: ArrayBuffer) {
   return stlHeader(buffer).includes("layerling");
 }
 
@@ -185,11 +194,16 @@ function hasUppercaseStlKeyword(bytes: Uint8Array, from: number) {
     let end = at + 1;
     while (end < bytes.length && isStlLetter(bytes[end])) end += 1;
     const length = end - start;
-    // The keywords are five, six or eight letters long: most capitals are an exponent's E, a word of one letter.
+    // The keywords are five, six or eight letters long (or "endsolid" run into a name): most capitals are an exponent's E, a word of one letter.
     if (length === 5 || length === 6 || length === 8) for (const word of STL_KEYWORDS) {
       if (word.length !== length) continue;
       let same = true;
       for (let index = 0; index < length && same; index += 1) same = (bytes[start + index] | 0x20) === word[index];
+      if (same) return true;
+    } else if (length > 8 && (bytes[start] | 0x20) === 101) {
+      const endsolid = STL_KEYWORDS[1];
+      let same = true;
+      for (let index = 0; index < endsolid.length && same; index += 1) same = (bytes[start + index] | 0x20) === endsolid[index];
       if (same) return true;
     }
     at = end - 1;
@@ -206,6 +220,16 @@ function lowercasedAsciiBytes(bytes: Uint8Array, offset: number) {
   return lowered.buffer;
 }
 
+/** Whether the start of the buffer holds a NUL or non-whitespace C0 control byte, which no ASCII STL contains. */
+function hasBinaryStlBytes(bytes: Uint8Array) {
+  const limit = Math.min(bytes.byteLength, 256);
+  for (let i = 0; i < limit; i += 1) {
+    const byte = bytes[i];
+    if (byte < 0x09 || (byte > 0x0d && byte < 0x20)) return true;
+  }
+  return false;
+}
+
 /**
  * Reads a binary STL directly into the single Float32 position list, avoiding STLLoader's throwaway
  * normals/colors/geometry buffers and rejecting truncated or corrupt face counts before allocating.
@@ -216,7 +240,10 @@ function readBinaryStlPositions(buffer: ArrayBuffer, usesLayerlingYUp: boolean):
   const view = new DataView(buffer);
   const faces = view.getUint32(80, true);
   const expected = STL_BINARY_HEADER_BYTES + faces * STL_BINARY_TRIANGLE_BYTES;
-  const isBinary = expected === buffer.byteLength || asciiSolidOffset(new Uint8Array(buffer)) === null;
+  const bytes = new Uint8Array(buffer);
+  const isBinary = expected === buffer.byteLength
+    || asciiSolidOffset(bytes) === null
+    || (faces > 0 && expected < buffer.byteLength && hasBinaryStlBytes(bytes));
   if (!isBinary) return null;
   if (expected > buffer.byteLength) {
     throw new Error("STL file is truncated or corrupt");
@@ -279,11 +306,35 @@ function stlWordIs(bytes: Uint8Array, start: number, end: number, word: string, 
   return true;
 }
 
+/** Counts non-overlapping occurrences of lower-case ASCII `needle` in `bytes[start..end)`. */
+function stlWordCount(bytes: Uint8Array, start: number, end: number, needle: string) {
+  const limit = end - needle.length;
+  if (limit < start) return 0;
+  const first = needle.charCodeAt(0);
+  let count = 0;
+  for (let at = start; at <= limit; at += 1) {
+    if (bytes[at] !== first) continue;
+    let index = 1;
+    while (index < needle.length && bytes[at + index] === needle.charCodeAt(index)) index += 1;
+    if (index === needle.length) {
+      count += 1;
+      at += needle.length - 1;
+    }
+  }
+  return count;
+}
+
+// Words containing "solid" or "facet" left open after the last end keyword: a solid name may hold a few,
+// but thousands of unclosed runs make three.js's STL parser crawl.
+const STL_MAX_TRAILING_KEYWORDS = 64;
+
 /**
  * Checks a text STL (its keywords in lower case) before STLLoader reads it: STLLoader takes a facet with a corner
  * missing, one too many or one that is not a number, and every triangle after it is put together wrongly; a last solid
- * cut off is dropped without a word. Word by word, not line by line: several words may stand on one line. A name may hold
- * any word, so a "facet" counts only once corners follow it.
+ * cut off is dropped without a word; and long runs of unclosed "solid" or "facet" markers make STLLoader's lazy
+ * regular expressions backtrack quadratically. Word by word, not line by line: several words may stand on one line.
+ * A name may hold any word, so a "facet" counts only once corners follow it. Returns the validated vertex count so
+ * callers can reject any discrepancy against STLLoader's output.
  */
 function validateAsciiStlBytes(bytes: Uint8Array) {
   const corrupt = () => new Error("STL file is truncated or corrupt");
@@ -300,34 +351,56 @@ function validateAsciiStlBytes(bytes: Uint8Array) {
   // Facets since the last "endsolid": STLLoader reads only those an "endsolid" follows.
   let openFacets = 0;
   let facets = 0;
+  let totalVertices = 0;
+  // Trailing unclosed solid/facet tokens after the last matching endsolid/endfacet make STLLoader backtrack O(N^2).
+  let trailingSolids = 0;
+  let trailingFacets = 0;
   while (next()) {
     const first = bytes[start];
-    if (first === 0x76 /* v */) {
-      if (!inFacet || !stlWordIs(bytes, start, at, "vertex")) continue;
+    if (first === 0x76 /* v */ && inFacet && stlWordIs(bytes, start, at, "vertex")) {
       for (let axis = 0; axis < 3; axis += 1) if (!next() || !isAsciiStlFloat(bytes, start, at)) throw corrupt();
       corners += 1;
-    } else if (first === 0x66 /* f */) {
-      if (!stlWordIs(bytes, start, at, "facet")) continue;
+      continue;
+    }
+    if (first === 0x66 /* f */ && stlWordIs(bytes, start, at, "facet")) {
       if (inFacet && corners > 0) throw corrupt();
       inFacet = true;
       corners = 0;
-    } else if (first === 0x65 /* e */) {
+      trailingFacets += 1;
+      continue;
+    }
+    if (first === 0x65 /* e */) {
       if (stlWordIs(bytes, start, at, "endfacet")) {
         if (corners % 3 !== 0) throw corrupt();
         if (corners > 0) {
           openFacets += 1;
           facets += 1;
+          totalVertices += corners;
         }
         inFacet = false;
         corners = 0;
-      } else if (stlWordIs(bytes, start, at, "endsolid", true)) {
+        trailingFacets = 0;
+        continue;
+      }
+      if (stlWordIs(bytes, start, at, "endsolid", true)) {
         if (inFacet && corners > 0) throw corrupt();
+        if (trailingFacets > STL_MAX_TRAILING_KEYWORDS) throw corrupt();
         openFacets = 0;
+        inFacet = false;
+        corners = 0;
+        trailingSolids = 0;
+        trailingFacets = 0;
+        continue;
       }
     }
+    if (at - start >= 5) {
+      trailingSolids += stlWordCount(bytes, start, at, "solid");
+      trailingFacets += stlWordCount(bytes, start, at, "facet");
+    }
   }
-  if (openFacets > 0 || corners > 0) throw corrupt();
+  if (openFacets > 0 || corners > 0 || trailingSolids > STL_MAX_TRAILING_KEYWORDS || trailingFacets > STL_MAX_TRAILING_KEYWORDS) throw corrupt();
   if (facets === 0) throw new Error("STL geometry is empty");
+  return totalVertices;
 }
 
 export function importedShapeFromStl(fileName: string, buffer: ArrayBuffer, options: StlReadOptions = {}): WorkplaneShape {
@@ -336,8 +409,12 @@ export function importedShapeFromStl(fileName: string, buffer: ArrayBuffer, opti
   }
   // Layerling's binary STL exports have always been Z-up; only its ASCII exports used Y-up.
   let rawPositions = readBinaryStlPositions(buffer, options.yUp === true);
+  // Read otherwise than a design reads its kept file: the body then carries its mesh itself.
+  let carriesMesh = false;
   if (rawPositions === null) {
-    const usesLayerlingYUp = options.yUp === true || stlUsesLayerlingYUp(buffer);
+    const namesLayerling = stlNamesLayerling(buffer);
+    const usesLayerlingYUp = options.yUp === true || (options.saved ? namesLayerling : stlUsesLayerlingYUp(buffer));
+    carriesMesh = !options.saved && !usesLayerlingYUp && namesLayerling;
     if (buffer.byteLength < STL_BINARY_HEADER_BYTES) {
       throw new Error("STL geometry is empty");
     }
@@ -347,17 +424,29 @@ export function importedShapeFromStl(fileName: string, buffer: ArrayBuffer, opti
     // Bytes, not a text: STLLoader turns a text back into a byte list of its length before it decodes it again. Only a
     // file whose keywords are not all lower case is lowered (in one byte copy): a capital in a name ("solid Part1") or
     // an exponent ("1.5E+01") needs nothing, and lowering every such file cost two copies of it more.
-    const asciiInput = solid?.uppercase || hasUppercaseStlKeyword(bytes, offset)
+    let asciiInput = solid?.uppercase || hasUppercaseStlKeyword(bytes, offset)
       ? lowercasedAsciiBytes(bytes, offset)
       : offset > 0 ? buffer.slice(offset) : buffer;
     if (asciiInput.byteLength < STL_BINARY_HEADER_BYTES) {
       throw new Error("STL geometry is empty");
     }
-    if (!options.saved) validateAsciiStlBytes(new Uint8Array(asciiInput));
+    // Trimming leading whitespace/BOM can leave a buffer whose bytes 80..83 accidentally match STLLoader's binary size formula.
+    if (offset > 0 && STL_BINARY_HEADER_BYTES + new DataView(asciiInput).getUint32(80, true) * STL_BINARY_TRIANGLE_BYTES === asciiInput.byteLength) {
+      const padded = new Uint8Array(asciiInput.byteLength + 1);
+      padded.set(new Uint8Array(asciiInput));
+      padded[asciiInput.byteLength] = 0x0a;
+      asciiInput = padded.buffer;
+    }
+    const validatedVertices = options.saved ? null : validateAsciiStlBytes(new Uint8Array(asciiInput));
     const rawGeometry = stlLoader.parse(asciiInput);
     // Only read: the loader's own geometry, not a copy of it.
     const geometry = rawGeometry.index ? rawGeometry.toNonIndexed() : rawGeometry;
     const position = geometry.getAttribute("position");
+    if (validatedVertices !== null && position.count !== validatedVertices) {
+      if (geometry !== rawGeometry) geometry.dispose();
+      rawGeometry.dispose();
+      throw new Error("STL file is truncated or corrupt");
+    }
     // The file's numbers are Float32, and turning them Z-up only changes their places and a sign: a Float32 list holds
     // them as they are, in half the room of a plain list and without that list's growing.
     rawPositions = new Float32Array(position.count * 3);
@@ -375,7 +464,7 @@ export function importedShapeFromStl(fileName: string, buffer: ArrayBuffer, opti
 
   // The file's facet normals are left out: many programs write 0 0 0 or stale ones, and the
   // triangles' own order gives the same direction for a sound file (#988), as Tinkercad and Cura do.
-  return importedShapeFromTriangleSoup(fileName, rawPositions, undefined, "stl", { keepPosition: options.keepPosition, color: options.color });
+  return importedShapeFromTriangleSoup(fileName, rawPositions, undefined, carriesMesh ? "json" : "stl", { keepPosition: options.keepPosition, color: options.color });
 }
 
 type StlMeshSize = { baseWidth: number; baseDepth: number; baseHeight: number };

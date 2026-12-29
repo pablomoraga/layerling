@@ -1,6 +1,6 @@
-import bundledAnnouncements from "@/lib/announcements.json";
 import { SOURCE_CODE_URL } from "@/lib/appUpdate";
 import { LANGUAGES, type Language } from "@/lib/languages";
+import { loadRepairing } from "@/lib/programFileRepair";
 
 /**
  * Announcements on the start page: a notice from the author with a start and an
@@ -34,8 +34,15 @@ export type Announcement = {
   title: LocalizedAnnouncementText;
   /** Paragraphs split by a blank line, list points starting with "- ", links as [label](https://...) or [label](support). */
   text: LocalizedAnnouncementText;
-  /** A picture above the text, such as a video's preview image. */
+  /** A picture above or beside the text, such as a video's preview image or a 3D scene. */
   image?: AnnouncementImage;
+  /** False keeps the announcement visible, without close or hide controls: for its whole window, or until `dismissibleFrom`. */
+  dismissible?: boolean;
+  /**
+   * With `dismissible: false`: from when it can be hidden after all, an ISO date with time and zone.
+   * Copies older than this field keep it visible for its whole window.
+   */
+  dismissibleFrom?: string;
 };
 
 /**
@@ -45,16 +52,28 @@ export type Announcement = {
  */
 export type AnnouncementImage = {
   src: string;
-  /** Where a click on the picture leads, a web address. */
+  /** Where a click on the picture leads, a web address or a file in /assets/announcements/. */
   href?: string;
   /** What the picture shows, for screen readers; without it the title. */
   alt?: LocalizedAnnouncementText;
+  /** Caption (with optional links) shown directly under the picture. */
+  caption?: LocalizedAnnouncementText;
+  /** Place the picture beside the text on wide screens instead of above it. */
+  layout?: "side";
+  /** Render without a box shadow or rounded frame (e.g. for transparent cutouts). */
+  frameless?: boolean;
   width: number;
   height: number;
 };
 
 /** Only pictures of the site's own announcement folder are shown. */
 const ANNOUNCEMENT_IMAGE_PATH = /^\/assets\/announcements\/[\w.-]+\.(?:webp|png|jpe?g|svg)$/i;
+/** Downloadable files placed in the site's own announcement folder (e.g. .lyl models). */
+const ANNOUNCEMENT_ASSET_PATH = /^\/assets\/announcements\/[\w.-]+$/i;
+
+function isAllowedAnnouncementLink(href: string): boolean {
+  return !href.includes("..") && (/^https:\/\/[^\s]+$/i.test(href) || ANNOUNCEMENT_ASSET_PATH.test(href));
+}
 
 function imageOf(value: unknown): AnnouncementImage | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -64,9 +83,13 @@ function imageOf(value: unknown): AnnouncementImage | undefined {
   const width = typeof record.width === "number" && record.width > 0 ? record.width : 16;
   const height = typeof record.height === "number" && record.height > 0 ? record.height : 9;
   const image: AnnouncementImage = { src, width, height };
-  if (typeof record.href === "string" && /^https:\/\/[^\s]+$/i.test(record.href.trim())) image.href = record.href.trim();
+  if (typeof record.href === "string" && isAllowedAnnouncementLink(record.href.trim())) image.href = record.href.trim();
   const alt = localizedTextOf(record.alt);
   if (alt) image.alt = alt;
+  const caption = localizedTextOf(record.caption);
+  if (caption) image.caption = caption;
+  if (record.layout === "side") image.layout = "side";
+  if (record.frameless === true) image.frameless = true;
   return image;
 }
 
@@ -105,7 +128,14 @@ export function parseAnnouncements(data: unknown): Announcement[] {
     const end = Date.parse(until);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
     const image = imageOf(record.image);
-    announcements.push(image ? { id, from, until, title, text, image } : { id, from, until, title, text });
+    const announcement: Announcement = image ? { id, from, until, title, text, image } : { id, from, until, title, text };
+    if (record.dismissible === false) {
+      announcement.dismissible = false;
+      if (typeof record.dismissibleFrom === "string" && Number.isFinite(Date.parse(record.dismissibleFrom))) {
+        announcement.dismissibleFrom = record.dismissibleFrom;
+      }
+    }
+    announcements.push(announcement);
   }
   return announcements;
 }
@@ -117,9 +147,18 @@ export function activeAnnouncements(announcements: readonly Announcement[], now:
     .sort((a, b) => Date.parse(b.from) - Date.parse(a.from));
 }
 
-/** The list built into this copy. */
-export function bundledAnnouncementList(): Announcement[] {
-  return parseAnnouncements(bundledAnnouncements);
+/** Whether the reader can hide the announcement at `now`: always, unless it says otherwise, or from its own date on. */
+export function isDismissibleAt(announcement: Announcement, now: number): boolean {
+  if (announcement.dismissible !== false) return true;
+  return announcement.dismissibleFrom !== undefined && Date.parse(announcement.dismissibleFrom) <= now;
+}
+
+/**
+ * The list built into this copy. A file of its own, asked for when it is needed: with every text in every language it was
+ * a good part of what the start page loads first (gp33-23). It is there offline too, like every part of the program.
+ */
+export async function bundledAnnouncementList(): Promise<Announcement[]> {
+  return parseAnnouncements((await loadRepairing(() => import("@/lib/announcements.json"))).default);
 }
 
 /**
@@ -171,7 +210,7 @@ export function announcementInlines(text: string): AnnouncementInline[] {
   let last = 0;
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     const [whole, label, href] = match;
-    if (href !== SUPPORT_LINK_TARGET && !/^https:\/\/[^\s]+$/i.test(href)) continue;
+    if (href !== SUPPORT_LINK_TARGET && !isAllowedAnnouncementLink(href)) continue;
     if (match.index > last) parts.push({ kind: "text", text: text.slice(last, match.index) });
     parts.push({ kind: "link", label, href });
     last = match.index + whole.length;

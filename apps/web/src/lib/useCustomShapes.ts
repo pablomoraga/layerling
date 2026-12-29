@@ -1,5 +1,6 @@
 "use client";
 
+import { unreadableShapeFilesText, type UnreadableShapeFile } from "@/lib/unreadableShapeFiles";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CustomShapeEntry, CustomShapeFolder, CustomShapeLocation } from "@/components/workplane/MyShapesSection";
 import {
@@ -19,7 +20,7 @@ import { customShapeFingerprint, packCustomShape, placeCustomShape, placeInserte
 import { customRecentShapeKey, storeRecentShape } from "@/lib/shapeLibrarySections";
 import { t, tPlural } from "@/lib/i18n";
 import { createLocalId } from "@/lib/localIds";
-import { importLylProject, type exportLylProject } from "@/lib/lylProject";
+import { importLylProject, readingPassingFonts, type exportLylProject } from "@/lib/lylProject";
 import { warnOfNewerDesign } from "@/lib/newerDesignWarning";
 import {
   createMyShapeFolder,
@@ -42,14 +43,15 @@ import {
 } from "@/lib/myShapes";
 import type { PlacementPoint, PlacementWorkplane } from "@/lib/placementWorkplane";
 import { mcpShapeSummary } from "@/lib/editorMcpSummary";
-import { mcpResolveObjectIds } from "@/lib/layerlingMcpProtocol";
+import { mcpCheckFiniteNumbers, mcpResolveObjectIds } from "@/lib/layerlingMcpProtocol";
 import { dedupeProjectAssets } from "@/lib/projectAssets";
 import { displayShapeName } from "@/lib/shapeCatalog";
 import { loadProgramPart } from "@/lib/lazyPanel";
 import { dropBackupTarget, pickBackupTarget, writeBackupTarget } from "@/lib/lylFileAccess";
 import { CUSTOM_SHAPE_FOLDER_DEPTH, FOLDER_PATH_SEPARATOR, folderAncestry, folderPathName, joinFolderPath, parentFolderPath } from "@/lib/customShapeFolders";
 import { storeFolderNameProblem } from "@/lib/storeFolderName";
-import { localizedError } from "@/lib/userErrors";
+import { isProgramLoadError } from "@/lib/programLoadError";
+import { localizedError, localizedThrownError } from "@/lib/userErrors";
 import { NOTE_COUNT_LIMIT } from "@/lib/workplaneNotes";
 import type { ProjectAsset, WorkplaneNote, WorkplaneShape } from "@/types/layerling";
 
@@ -62,7 +64,6 @@ type LylExport = Parameters<typeof exportLylProject>[0];
  */
 const SERVER_FOLDER_PREFIX = "server-folder:";
 const serverFolderId = (path: string) => `${SERVER_FOLDER_PREFIX}${path}`;
-const DEPTH_MESSAGE = `Folders go ${CUSTOM_SHAPE_FOLDER_DEPTH} levels deep; this one cannot hold another folder`;
 
 export interface CustomShapesOptions {
   sharedProjectsEnabled: boolean;
@@ -288,7 +289,8 @@ export function useCustomShapes(options: CustomShapesOptions) {
 
   const renameMyShapeEntry = useCallback(async (id: string, name: string) => {
     const server = serverShapeFor(id);
-    if (server) {
+    if (id.startsWith("server:")) {
+      if (!server) throw new Error(t("status.myShapeGone"));
       await renameServerCustomShape(server, name, t("status.myShapeNameTaken", { name }));
       await refreshServerShapes();
       return;
@@ -300,7 +302,8 @@ export function useCustomShapes(options: CustomShapesOptions) {
   const deleteMyShapeEntry = useCallback(async (id: string) => {
     const name = customShapeName(id);
     const server = serverShapeFor(id);
-    if (server) {
+    if (id.startsWith("server:")) {
+      if (!server) throw new Error(t("status.myShapeGone"));
       await deleteServerCustomShape(server);
       await refreshServerShapes();
     } else {
@@ -326,7 +329,8 @@ export function useCustomShapes(options: CustomShapesOptions) {
     const name = customShapeName(id);
     const server = serverShapeFor(id);
     const target = folderId ? folderName(folderId) : null;
-    if (server) {
+    if (id.startsWith("server:")) {
+      if (!server) throw new Error(t("status.myShapeGone"));
       await moveServerCustomShape(server, serverFolderPath(folderId), t("status.myShapeNameTakenInFolder", { name, folder: target ?? t("myShapes.title") }));
       await refreshServerShapes();
     } else {
@@ -342,7 +346,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
    * beside it.
    */
   const createShapeFolder = useCallback(async (name: string, location: CustomShapeLocation, parentId: string | null = null) => {
-    if (folderDepthOf(parentId) >= CUSTOM_SHAPE_FOLDER_DEPTH) throw new Error(DEPTH_MESSAGE);
+    if (folderDepthOf(parentId) >= CUSTOM_SHAPE_FOLDER_DEPTH) throw new Error(t("myShapes.folderDepthLimit", { depth: CUSTOM_SHAPE_FOLDER_DEPTH }));
     const taken = t("shared.folderNameTaken");
     let id: string;
     if (location === "server") {
@@ -393,17 +397,20 @@ export function useCustomShapes(options: CustomShapesOptions) {
       // On some PCs the dialog hands back no file for any folder: the button makes the backup a download.
       setNotice(t("status.saveNothingChosen"), true, {
         label: t("status.saveAsDownload"),
-        run: () => void backUpMyShapes(true).catch((error) => setNotice(error instanceof Error ? localizedError(error.message) : String(error))),
+        run: () => void backUpMyShapes(true).catch((error) => setNotice(localizedThrownError(error))),
       });
       return;
     }
     let count = 0;
+    // Shapes that cannot be read are named, as on the start page.
+    const unreadable: string[] = [];
+    const missing = () => t("notice.backupSkipped", { count: unreadable.length, names: unreadable.join("; ") });
     try {
-      const entries = await customShapesBackupEntries();
+      const entries = await customShapesBackupEntries(unreadable);
       count = entries.length - 1;
       if (count <= 0) {
         await dropBackupTarget(target);
-        setNotice(t("status.myShapesNoneToBackUp"));
+        setNotice(unreadable.length > 0 ? missing() : t("status.myShapesNoneToBackUp"));
         return;
       }
       // The ZIP code loads when a backup is made, not with the editor (Antigravity round 22, review round 1).
@@ -419,7 +426,8 @@ export function useCustomShapes(options: CustomShapesOptions) {
       await dropBackupTarget(target);
       throw error;
     }
-    setNotice(tPlural(count, "status.myShapesBackedUpOne", "status.myShapesBackedUp"));
+    const done = tPlural(count, "status.myShapesBackedUpOne", "status.myShapesBackedUp");
+    setNotice(unreadable.length > 0 ? `${done}${/[.!?。]$/.test(done) ? "" : "."} ${missing()}` : done);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
@@ -430,16 +438,16 @@ export function useCustomShapes(options: CustomShapesOptions) {
   const loadMyShapeFiles = useCallback(async (files: File[]) => {
     let added = 0;
     let skipped = 0;
-    const failures: string[] = [];
+    const failures: UnreadableShapeFile[] = [];
     const packEntry = async (entry: { name: string; bytes: Uint8Array }) => {
-      const restored = await importLylProject(entry.bytes);
+      const restored = await importLylProject(entry.bytes, { inPassing: true });
       if (restored.shapes.length === 0) {
-        failures.push(entry.name);
+        failures.push({ name: entry.name });
         return;
       }
       const name = myShapeNameFromFile(entry.name, t("myShapes.defaultName"));
       const fingerprint = customShapeFingerprint(restored.shapes);
-      if (myShapesRef.current.some((shape) => shape.name === name && shape.fingerprint === fingerprint)) {
+      if (myShapesRef.current.some((shape) => shape.name === name && !shape.folderId && shape.fingerprint === fingerprint)) {
         skipped += 1;
         return;
       }
@@ -447,39 +455,51 @@ export function useCustomShapes(options: CustomShapesOptions) {
       myShapesRef.current = [...myShapesRef.current, meta];
       added += 1;
     };
-    for (const file of files) {
-      try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        if (!/\.zip$/i.test(file.name)) {
-          await packEntry({ name: file.name, bytes });
-          continue;
-        }
-        const fromBackup = await restoreCustomShapesFromBackup(bytes);
-        added += fromBackup.added;
-        skipped += fromBackup.skipped;
-        await refreshMyShapes();
-        const loose = fromBackup.added + fromBackup.skipped + fromBackup.unlisted.length > 0
-          ? fromBackup.unlisted
-          : (await loadProgramPart(() => import("@/lib/projectBackup"))).unpackBackup(bytes);
-        if (loose.length === 0 && fromBackup.added + fromBackup.skipped === 0) failures.push(file.name);
-        for (const entry of loose) {
-          try {
-            await packEntry(entry);
-          } catch {
-            failures.push(entry.name);
+    // Packed again with the fonts they brought; the open design is not offered those.
+    const fontsRead = readingPassingFonts();
+    try {
+      for (const file of files) {
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (!/\.zip$/i.test(file.name)) {
+            await packEntry({ name: file.name, bytes });
+            continue;
           }
+          const fromBackup = await restoreCustomShapesFromBackup(bytes);
+          added += fromBackup.added;
+          skipped += fromBackup.skipped;
+          failures.push(...fromBackup.unreadable.map((name, index) => ({ name, error: fromBackup.unreadableErrors?.[index] })));
+          await refreshMyShapes();
+          const known = fromBackup.added + fromBackup.skipped + fromBackup.unreadable.length;
+          const loose = known + fromBackup.unlisted.length > 0
+            ? fromBackup.unlisted
+            : (await loadProgramPart(() => import("@/lib/projectBackup"))).unpackBackup(bytes);
+          if (loose.length === 0 && known === 0) failures.push({ name: file.name });
+          for (const entry of loose) {
+            try {
+              await packEntry(entry);
+            } catch (error) {
+              failures.push({ name: entry.name, error });
+            }
+          }
+        } catch (error) {
+          if (error instanceof Error && error.name === "BackupTooLargeError") {
+            setNotice(error.message);
+            return;
+          }
+          if (isProgramLoadError(error)) {
+            setNotice(localizedThrownError(error));
+            return;
+          }
+          failures.push({ name: file.name, error });
         }
-      } catch (error) {
-        if (error instanceof Error && error.name === "BackupTooLargeError") {
-          setNotice(error.message);
-          return;
-        }
-        failures.push(file.name);
       }
+    } finally {
+      fontsRead();
     }
     await refreshMyShapes();
     setNotice(failures.length
-      ? tPlural(added, "status.myShapesLoadFailed", "status.myShapesLoadFailed", { names: failures.join(", ") })
+      ? tPlural(added, "status.myShapesLoadFailed", "status.myShapesLoadFailed", { names: unreadableShapeFilesText(failures) })
       : skipped
         ? tPlural(added, "status.myShapesLoadedSkipped", "status.myShapesLoadedSkipped", { skipped })
         : tPlural(added, "status.myShapesLoaded", "status.myShapesLoaded"));
@@ -508,17 +528,40 @@ export function useCustomShapes(options: CustomShapesOptions) {
   const folderIdForMcp = useCallback(async (path: string | undefined, location: CustomShapeLocation) => {
     const names = (path ?? "").split(FOLDER_PATH_SEPARATOR).map((name) => name.trim()).filter(Boolean);
     if (names.length > CUSTOM_SHAPE_FOLDER_DEPTH) throw new Error(`"${path}" is ${names.length} folders deep; folders go ${CUSTOM_SHAPE_FOLDER_DEPTH} levels deep`);
-    let parentId: string | null = null;
+    const existingIds: Array<string | null> = [];
+    let probeParent: string | null | undefined = null;
     for (const name of names) {
-      const existing = location === "server"
-        ? (serverShapesRef.current?.folders ?? []).find((folder) => folder.toLowerCase() === joinFolderPath(serverFolderPath(parentId), name).toLowerCase())
-        : myFoldersRef.current.find((folder) => folder.parentId === parentId && folder.name.toLowerCase() === name.toLowerCase())?.id;
+      const problem = storeFolderNameProblem(name, []);
+      if (problem !== null && problem !== "reserved") {
+        throw new Error(`"${name}" cannot be a folder name: no leading dot, no slashes, quotation marks or < > : | ? *, at most 80 characters`);
+      }
+      let existing: string | undefined;
+      if (probeParent !== undefined) {
+        const currentParent: string | null = probeParent;
+        existing = location === "server"
+          ? (serverShapesRef.current?.folders ?? []).find((folder) => folder.toLowerCase() === joinFolderPath(serverFolderPath(currentParent), name).toLowerCase())
+          : myFoldersRef.current.find((folder) => folder.parentId === currentParent && folder.name.toLowerCase() === name.toLowerCase())?.id;
+      }
       if (existing) {
-        parentId = location === "server" ? serverFolderId(existing) : existing;
+        const nextParent: string = location === "server" ? serverFolderId(existing) : existing;
+        probeParent = nextParent;
+        existingIds.push(nextParent);
+      } else {
+        if (problem === "reserved") {
+          throw new Error(`"${name}" cannot be a folder name: reserved Windows device names (CON, PRN, AUX, NUL, COM1-COM9, LPT1-LPT9) are not allowed`);
+        }
+        probeParent = undefined;
+        existingIds.push(null);
+      }
+    }
+    let parentId: string | null = null;
+    for (let index = 0; index < names.length; index += 1) {
+      const found = existingIds[index];
+      if (found) {
+        parentId = found;
         continue;
       }
-      if (storeFolderNameProblem(name, []) !== null) throw new Error(`"${name}" cannot be a folder name: no leading dot, no slashes, quotation marks or < > : | ? *, at most 80 characters`);
-      parentId = await createShapeFolder(name, location, parentId);
+      parentId = await createShapeFolder(names[index], location, parentId);
     }
     return parentId;
   }, [createShapeFolder]);
@@ -539,6 +582,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
       const servers = await refreshServerShapes();
       if (params.location === "server" && !servers) throw new Error("This installation keeps nothing on the server; save to the browser instead");
       const location: CustomShapeLocation = params.location === "browser" || params.location === "server" ? params.location : servers ? "server" : "browser";
+      if (location === "browser") await refreshMyShapes();
       const fallback = parts.length === 1 ? displayShapeName(parts[0]) : t("myShapes.defaultName");
       const name = myShapeNameFromFile(text(params.name), fallback);
       const folderId = await folderIdForMcp(text(params.folder) || undefined, location);
@@ -557,6 +601,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
       await deleteMyShapeEntry(entry.id);
       return { deleted: entry.id };
     }
+    mcpCheckFiniteNumbers(params, ["x", "z"]);
     // A coordinate left out stays where a shape put in without a spot lands, as with create_shape, not at 0
     // (Antigravity round 35).
     const base = options.newShapeOrigin?.(placementWorkplaneRef.current) ?? placementWorkplaneRef.current.origin;
@@ -565,7 +610,7 @@ export function useCustomShapes(options: CustomShapesOptions) {
       : undefined;
     const inserted = await insertMyShape(entry.id, point);
     return { objects: inserted.map(mcpShapeSummary) };
-  }, [deleteMyShapeEntry, folderIdForMcp, insertMyShape, listCustomShapesForMcp, refreshServerShapes, saveSelectionAsMyShape]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [deleteMyShapeEntry, folderIdForMcp, insertMyShape, listCustomShapesForMcp, refreshMyShapes, refreshServerShapes, saveSelectionAsMyShape]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     customShapeEntries,

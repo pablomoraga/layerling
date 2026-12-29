@@ -1,3 +1,4 @@
+import type { NewPartPaint } from "@/lib/groupPaint";
 import { displayShapeName } from "@/lib/shapeCatalog";
 import type { WorkplaneNote, WorkplaneShape } from "@/types/layerling";
 
@@ -6,10 +7,22 @@ import type { WorkplaneNote, WorkplaneShape } from "@/types/layerling";
  * and the notes pinned to it when it was opened, where they stood - cancelling
  * puts them back.
  */
-export type OpenGroupLevel = { original: WorkplaneShape; childIds: string[]; notes: WorkplaneNote[] };
+export type OpenGroupLevel = {
+  original: WorkplaneShape;
+  childIds: string[];
+  /** The loose part ids created when the group was opened (before any replacements). */
+  openedIds?: readonly string[];
+  /** What was painted on its parts since it was opened (levelsWithNewPaint). */
+  painted?: readonly NewPartPaint[];
+  notes: WorkplaneNote[];
+};
 
-export function mcpOpenGroupSummary(level: OpenGroupLevel) {
-  return { groupId: level.original.id, name: displayShapeName(level.original), partIds: level.childIds };
+export function mcpOpenGroupSummary(level: OpenGroupLevel, presentIds?: ReadonlySet<string>) {
+  return {
+    groupId: level.original.id,
+    name: displayShapeName(level.original),
+    partIds: presentIds ? level.childIds.filter((id) => presentIds.has(id)) : level.childIds,
+  };
 }
 
 /**

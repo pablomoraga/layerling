@@ -19,12 +19,14 @@ export function requestHistoryStepList() {
  * Wann ein Stand entstanden ist, in der Sprache der Oberflaeche. Staende aus
  * Projekten von vor dieser Angabe haben keine Zeit; dann steht hier nichts.
  */
-export function formatHistoryStateTime(at: number | undefined, language: string) {
+export function formatHistoryStateTime(at: number | undefined, locale: string) {
   if (typeof at !== "number" || !Number.isFinite(at)) return null;
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return null;
   try {
-    return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at));
+    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
   } catch {
-    return new Date(at).toLocaleString();
+    return date.toLocaleString();
   }
 }
 
@@ -37,6 +39,7 @@ export function formatHistoryStateTime(at: number | undefined, language: string)
 export function historyStateNameSuffix(at: number | undefined) {
   if (typeof at !== "number" || !Number.isFinite(at)) return null;
   const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return null;
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}`;
 }

@@ -1,17 +1,18 @@
+import { foldTyped } from "@/lib/commandSearch";
 import type { WorkplaneShape } from "@/types/layerling";
 
 /** The words a shape is found by: its shown name and its kind label, both in the interface language. */
 export type ObjectListLabels = (shape: WorkplaneShape) => string[];
 
-/** The search text as it is matched: trimmed and lower-case; empty means no search. */
+/** The search text as it is matched: trimmed, lower-case and folded as every search is; empty means no search. */
 export function normalizeObjectListQuery(text: string): string {
-  return text.trim().toLowerCase();
+  return foldTyped(text.trim().toLowerCase());
 }
 
 /** True when the shape itself matches - its labels or its internal kind contain the query. */
 export function shapeMatchesSearch(shape: WorkplaneShape, query: string, labels: ObjectListLabels): boolean {
   if (!query) return true;
-  return [...labels(shape), shape.kind].some((word) => word.toLowerCase().includes(query));
+  return [...labels(shape), shape.kind].some((word) => foldTyped(word.toLowerCase()).includes(query));
 }
 
 /** True when a part at any depth inside the group matches; never for an empty query. */
@@ -49,9 +50,14 @@ export function sortObjectList<T>(
 ): T[] {
   if (order === "added") return [...shapes];
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
-  const named = shapes.filter(hasOwnName);
-  const unnamed = shapes.filter((shape) => !hasOwnName(shape));
-  return [...named.sort((a, b) => collator.compare(name(a), name(b))), ...unnamed];
+  const named: Array<{ shape: T; label: string }> = [];
+  const unnamed: T[] = [];
+  for (const shape of shapes) {
+    if (hasOwnName(shape)) named.push({ shape, label: name(shape) });
+    else unnamed.push(shape);
+  }
+  named.sort((a, b) => collator.compare(a.label, b.label));
+  return [...named.map((entry) => entry.shape), ...unnamed];
 }
 
 /**

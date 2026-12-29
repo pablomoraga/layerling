@@ -1,11 +1,12 @@
 import { revolveBuildProfile } from "@/lib/editorSketchCad";
 import { loadedManifoldRuntime } from "@/lib/manifoldHandle";
-import { noteAnchorWorld } from "@/lib/noteAnchoring";
+import { noteAnchorFromWorld, noteAnchorWorld } from "@/lib/noteAnchoring";
 import { revolveAxisOffset } from "@/lib/revolveAxis";
+import { turnedSketchProfile, type SketchEditTurn } from "@/lib/sketchEditTurn";
 import { sketchOutlineBounds } from "@/lib/sketchKeyring";
-import { sketchBodyAnchor, type SketchAnchor } from "@/lib/sketchPlacement";
+import { sketchBodyAnchor, sketchPoseOf, type SketchAnchor } from "@/lib/sketchPlacement";
 import { normalizeSketchRevolveSettings } from "@/lib/sketchRevolve";
-import { isReferencePoint } from "@/lib/workplaneNotes";
+import { isConstructionNote } from "@/lib/workplaneNotes";
 import { shapeDepth, shapeWidth } from "@/lib/workplaneShapes";
 import type { SketchNote, SketchOperation, SketchProfile, SketchRevolveSettings, WorkplaneNote, WorkplaneShape } from "@/types/layerling";
 
@@ -22,10 +23,13 @@ type Size = [number, number, number];
  * How the sketch lies in its body. An extrusion or a sweep stands on its sketch: the sketch's x and
  * z are the body's, from the middle of the outline. A revolve turns its sketch about the axis: the
  * sketch's x is the radius (the outline lies left of the axis), its z the height, downwards.
+ * `posed`: an edge treatment baked the body's turn and mirror into it, so the sketch lies turned in it. The frame is
+ * then that of the body as its sketch stands (`sketchPoseOf`), and a pin goes from one to the other through the world.
  */
-export type SketchNoteFrame =
-  | { kind: "plane"; anchor: SketchAnchor; size: Size }
-  | { kind: "revolve"; axis: { x: number; z: number }; middle: number; angle: number; size: Size };
+export type SketchNoteFrame = { size: Size; posed?: true } & (
+  | { kind: "plane"; anchor: SketchAnchor }
+  | { kind: "revolve"; axis: { x: number; z: number }; middle: number; angle: number }
+);
 
 /** Where a note sits off the plane when it does not say: the top, and the middle of the turn. */
 const PLANE_TOP = 0.5;
@@ -46,9 +50,12 @@ export function sketchNoteFrame(
   /** How much the sketch was scaled since the body was built: the sketch is opened at that size, so the frame is too. */
   scale?: Size,
 ): SketchNoteFrame {
-  const built0 = builtSize(body);
-  const size: Size = scale ? [built0[0] * scale[0], built0[1] * scale[1], built0[2] * scale[2]] : built0;
-  if (operation !== "revolve") return { kind: "plane", anchor: sketchBodyAnchor(body), size };
+  const pose = sketchPoseOf(body);
+  const posed = pose === body ? {} : { posed: true as const };
+  // A pin on the posed body is a share of what that has for its size (noteAnchorFromWorld).
+  const built0: Size = pose === body ? builtSize(body) : [shapeWidth(pose), pose.height, shapeDepth(pose)];
+  const size: Size = scale && pose === body ? [built0[0] * scale[0], built0[1] * scale[1], built0[2] * scale[2]] : built0;
+  if (operation !== "revolve") return { kind: "plane", anchor: sketchBodyAnchor(body), size, ...posed };
   // A drawn line turns as the band its stroke makes; without the runtime the outline stands in.
   const runtime = profile.stroke ? loadedManifoldRuntime() : null;
   let built = profile;
@@ -70,7 +77,7 @@ export function sketchNoteFrame(
   const settings = normalizeSketchRevolveSettings(revolveSettings);
   const sweep = Math.abs(settings.sweepAngle);
   const first = settings.sweepAngle < 0 ? settings.startAngle + settings.sweepAngle : settings.startAngle;
-  return { kind: "revolve", axis: revolveAxisOffset(built, settings), middle, angle: first + sweep / 2, size };
+  return { kind: "revolve", axis: revolveAxisOffset(built, settings), middle, angle: first + sweep / 2, size, ...posed };
 }
 
 const share = (value: number, size: number) => (Math.abs(size) > 1e-9 ? value / size : 0);
@@ -116,11 +123,50 @@ export function sketchNoteSpot(normalized: readonly [number, number, number], fr
   return Math.abs(turn) > 0.01 ? { x, z, offPlane: frame.angle + turn } : { x, z };
 }
 
+/**
+ * Notes loaded when opening or restoring a sketch. Normal opens read pinned notes from the body in
+ * body coordinates (to be turned into plate view by the caller). Restoring a draft preserves its
+ * already-plate-space `notes` (including edits/additions/deletions), and for legacy drafts without
+ * `notes` reads the body's notes in body frame and turns them once into plate coordinates.
+ */
+export function resolvedInitialSketchNotes({
+  body,
+  drawn,
+  notes,
+  operation,
+  revolveSettings,
+  noteScale,
+  keepDraftNotes,
+  draftTurn,
+}: {
+  body: WorkplaneShape | undefined;
+  drawn: SketchProfile;
+  notes: readonly WorkplaneNote[];
+  operation: SketchOperation;
+  revolveSettings?: Partial<SketchRevolveSettings>;
+  noteScale?: Size;
+  keepDraftNotes?: boolean;
+  draftTurn?: SketchEditTurn | null;
+}): SketchNote[] {
+  if (body?.textPath) return [];
+  if (keepDraftNotes && Array.isArray(drawn.notes)) return drawn.notes;
+  const frameProfile = keepDraftNotes && draftTurn && body?.sketchProfile ? body.sketchProfile : drawn;
+  const extracted = body
+    ? sketchNotesFromBody(notes, body, sketchNoteFrame(body, operation, frameProfile, revolveSettings, noteScale))
+    : drawn.notes ?? [];
+  if (keepDraftNotes && draftTurn && extracted.length > 0) {
+    return turnedSketchProfile({ points: [], segments: [], notes: extracted }, draftTurn, "toPlate").notes ?? extracted;
+  }
+  return extracted;
+}
+
 /** The notes pinned to the sketch body, as the open sketch shows them. */
 export function sketchNotesFromBody(notes: readonly WorkplaneNote[], body: WorkplaneShape, frame: SketchNoteFrame): SketchNote[] {
+  const pose = frame.posed ? sketchPoseOf(body) : null;
   return notes.flatMap((note) => {
-    if (isReferencePoint(note) || note.anchor?.shapeId !== body.id) return [];
-    const sketchNote: SketchNote = { id: note.id, text: note.text, ...sketchNoteSpot(note.anchor.normalized, frame) };
+    if (isConstructionNote(note) || note.anchor?.shapeId !== body.id) return [];
+    const normalized = pose ? noteAnchorFromWorld(pose, noteAnchorWorld(body, note.anchor.normalized)) : note.anchor.normalized;
+    const sketchNote: SketchNote = { id: note.id, text: note.text, ...sketchNoteSpot(normalized, frame) };
     if (note.collapsed) sketchNote.collapsed = true;
     return [sketchNote];
   });
@@ -137,8 +183,10 @@ export function notesWithSketchNotes(
   sketchNotes: readonly SketchNote[],
   frame: SketchNoteFrame,
 ): WorkplaneNote[] {
+  const pose = frame.posed ? sketchPoseOf(body) : null;
   const pinned = (sketchNote: SketchNote): WorkplaneNote => {
-    const normalized = sketchNoteAnchor(sketchNote, frame);
+    const inFrame = sketchNoteAnchor(sketchNote, frame);
+    const normalized = pose ? noteAnchorFromWorld(body, noteAnchorWorld(pose, inFrame)) : inFrame;
     const note: WorkplaneNote = { id: sketchNote.id, text: sketchNote.text, ...noteAnchorWorld(body, normalized), anchor: { shapeId: body.id, normalized } };
     if (sketchNote.collapsed) note.collapsed = true;
     return note;
@@ -146,7 +194,7 @@ export function notesWithSketchNotes(
   const byId = new Map(sketchNotes.map((note) => [note.id, note]));
   const placed = new Set<string>();
   const kept = notes.flatMap((note) => {
-    if (!editedId || isReferencePoint(note) || note.anchor?.shapeId !== editedId) return [note];
+    if (!editedId || isConstructionNote(note) || note.anchor?.shapeId !== editedId) return [note];
     const sketchNote = byId.get(note.id);
     if (!sketchNote) return [];
     placed.add(note.id);
@@ -165,7 +213,7 @@ export function sketchNoteNumbers(notes: readonly WorkplaneNote[], editedId: str
   const numbers = new Map<string, number>();
   let count = 0;
   for (const note of notes) {
-    if (isReferencePoint(note)) continue;
+    if (isConstructionNote(note)) continue;
     // Taken away in the sketch, the note no longer counts.
     if (editedId && note.anchor?.shapeId === editedId && !inSketch.has(note.id)) continue;
     count += 1;

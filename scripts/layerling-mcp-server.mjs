@@ -80,7 +80,15 @@ async function bridgeGet() {
   if (!response.ok) {
     throw new Error(payload?.error || `Layerling bridge returned HTTP ${response.status}`);
   }
+  // Another program on that port may answer every address with a page of its own.
+  if (!Array.isArray(payload?.editors)) {
+    throw notLayerling();
+  }
   return payload;
+}
+
+function notLayerling() {
+  return new Error(`What answers at ${baseUrl} is not Layerling. Start Layerling with "npm run dev", or set LAYERLING_URL to the address it runs at.`);
 }
 
 async function bridgeCommand(action, args = {}, defaultTimeoutMs = 15000) {
@@ -88,7 +96,7 @@ async function bridgeCommand(action, args = {}, defaultTimeoutMs = 15000) {
   let { targetNumber, targetId } = parseEditorTarget({ editorNumber, editorId });
 
   if (!targetNumber && !targetId) {
-    let { editors = [] } = await bridgeGet();
+    let { editors } = await bridgeGet();
     if (editors.length === 0 && openEditorAutomatically) {
       editors = (await openEditorOnce()).editors;
     }
@@ -115,6 +123,8 @@ async function bridgeCommand(action, args = {}, defaultTimeoutMs = 15000) {
     }),
   }, commandTimeoutMs + 10000);
   const payload = await response.json().catch(() => null);
+  // With an editor named, the list was not asked for first, which finds out about another program on that port.
+  if (response.ok && typeof payload?.ok !== "boolean") throw notLayerling();
   if (!payload?.ok) {
     throw new Error(payload?.error || `Layerling command failed with HTTP ${response.status}`);
   }
@@ -207,20 +217,26 @@ async function callTool(name, args) {
       return bridgeCommand("group_objects", args, 30000);
     case "layerling_intersect_objects":
       return bridgeCommand("intersect_objects", args, 30000);
+    case "layerling_blend_objects":
+      return bridgeCommand("blend_objects", args, 120000);
     case "layerling_hull_objects":
       return bridgeCommand("hull_objects", args, 30000);
     case "layerling_cookie_cutter":
       return bridgeCommand("cookie_cutter", args, 60000);
+    case "layerling_make_adapter":
+      return bridgeCommand("make_adapter", args, 60000);
     case "layerling_flexi_joints":
       return bridgeCommand("flexi_joints", args, 120000);
     case "layerling_make_lid":
       return bridgeCommand("make_lid", args, 120000);
     case "layerling_make_mold":
       return bridgeCommand("make_mold", args, 120000);
+    case "layerling_bar_between_points":
+      return bridgeCommand("bar_between_points", args);
     case "layerling_make_cable_channel":
       return bridgeCommand("make_cable_channel", args, 120000);
     case "layerling_loft_sketches":
-      return bridgeCommand("loft_sketches", args, 60000);
+      return bridgeCommand("loft_sketches", args, 130000);
     case "layerling_ungroup_objects":
       return bridgeCommand("ungroup_objects", args);
     case "layerling_boolean_cut":
@@ -230,7 +246,7 @@ async function callTool(name, args) {
     case "layerling_split_objects":
       return bridgeCommand("split_objects", args, args?.pieces > 2 || args?.byColor === true ? 240000 : 90000);
     case "layerling_wrap_around_cylinder":
-      return bridgeCommand("wrap_around_cylinder", args, 45000);
+      return bridgeCommand("wrap_around_cylinder", args, 120000);
     case "layerling_take_rotation_as_zero":
       return bridgeCommand("take_rotation_as_zero", args, 45000);
     case "layerling_texture_surface":
@@ -263,12 +279,16 @@ async function callTool(name, args) {
       return bridgeCommand("offset_object", args, 780000);
     case "layerling_cut_out":
       return bridgeCommand("cut_out", args, 90000);
+    case "layerling_break_bricks":
+      return bridgeCommand("break_bricks", args, 120000);
     case "layerling_punch":
       return bridgeCommand("punch", args, 90000);
     case "layerling_array_objects":
       return bridgeCommand("array_objects", args, 30000);
     case "layerling_apply_edge_treatment":
       return bridgeCommand("apply_edge_treatment", args, 120000);
+    case "layerling_add_moulding":
+      return bridgeCommand("add_moulding", args, 120000);
     case "layerling_change_edge_treatment":
       return bridgeCommand("change_edge_treatment", args, 180000);
     case "layerling_inspect_errors":
@@ -299,8 +319,14 @@ async function callTool(name, args) {
       return bridgeCommand("create_sbc_board", args, 60000);
     case "layerling_create_fan":
       return bridgeCommand("create_fan", args, 60000);
+    case "layerling_create_stepper_motor":
+      return bridgeCommand("create_stepper_motor", args, 60000);
     case "layerling_create_folding_handle":
       return bridgeCommand("create_folding_handle", args, 60000);
+    case "layerling_create_french_cleat":
+      return bridgeCommand("create_french_cleat", args, 60000);
+    case "layerling_create_energy_chain":
+      return bridgeCommand("create_energy_chain", args, 120000);
     case "layerling_measure_section":
       return bridgeCommand("measure_section", args, 30000);
     case "layerling_show_overhangs":
@@ -311,6 +337,8 @@ async function callTool(name, args) {
       return bridgeCommand("check_clearance", args, 180000);
     case "layerling_printer_play":
       return bridgeCommand("printer_play", args, 60000);
+    case "layerling_brick_fit_test":
+      return bridgeCommand("brick_fit_test", args, 60000);
     case "layerling_check_print":
       return bridgeCommand("check_print", args, 180000);
     case "layerling_check_layers":
@@ -323,6 +351,12 @@ async function callTool(name, args) {
       return bridgeCommand("list_reference_points", args);
     case "layerling_remove_reference_points":
       return bridgeCommand("remove_reference_points", args);
+    case "layerling_add_guide_lines":
+      return bridgeCommand("add_guide_lines", args);
+    case "layerling_list_guide_lines":
+      return bridgeCommand("list_guide_lines", args);
+    case "layerling_remove_guide_lines":
+      return bridgeCommand("remove_guide_lines", args);
     case "layerling_list_notes":
       return bridgeCommand("list_notes", args);
     case "layerling_wait_for_notes": {
@@ -351,6 +385,9 @@ async function callTool(name, args) {
       return bridgeCommand("show_workplane", args);
     case "layerling_focus_mode":
       return bridgeCommand("focus_mode", args);
+    case "layerling_view_mode":
+      // A film of the turn (Discussion #3031) is drawn picture by picture: minutes with a large design on a slow computer.
+      return args?.save ? bridgeCommand("view_mode", args, 600000) : bridgeCommand("view_mode", args);
     case "layerling_detail_level":
       return bridgeCommand("detail_level", args);
     case "layerling_measurements":
@@ -374,7 +411,9 @@ async function callTool(name, args) {
     case "layerling_export_mesh": {
       // With a path the file is written here, by this server, and the answer carries no file content.
       const { path: outputPath, overwrite, ...rest } = args || {};
-      if (typeof outputPath !== "string" || !outputPath.trim()) return bridgeCommand("export_mesh", rest, 180000);
+      // Left out, null or blank (some clients fill unused fields with ""): the file comes back as base64, as before.
+      if (outputPath === undefined || outputPath === null || (typeof outputPath === "string" && !outputPath.trim())) return bridgeCommand("export_mesh", rest, 180000);
+      if (typeof outputPath !== "string") throw new Error("path must be a file path string");
       const { target, format } = meshExportTarget(outputPath, rest.format);
       // Before the editor works on it: a big design takes a while.
       await checkTarget(target, overwrite);
@@ -436,7 +475,8 @@ async function callTool(name, args) {
 function textContent(value) {
   return {
     type: "text",
-    text: typeof value === "string" ? value : JSON.stringify(value, null, 2),
+    // A command may answer without data; a text block without a text is no valid answer.
+    text: typeof value === "string" ? value : JSON.stringify(value ?? null, null, 2),
   };
 }
 
@@ -514,7 +554,6 @@ async function handleMessage(message) {
   }
 }
 
-let buffer = "";
 function handleLine(line) {
   const trimmed = line.trim();
   if (!trimmed) return;
@@ -525,15 +564,23 @@ function handleLine(line) {
   }
 }
 process.stdin.setEncoding("utf8");
+// The start of a line whose end has not come yet. Only the new piece is searched for a line break: a file sent as text is
+// one line of many megabytes, and searching all of it again with every piece held the server up for 7 s at 40 MB.
+let pieces = [];
 process.stdin.on("data", (chunk) => {
-  buffer += chunk;
-  const lines = buffer.split(/\r?\n/);
-  buffer = lines.pop() || "";
-  lines.forEach(handleLine);
+  let start = 0;
+  for (let end = chunk.indexOf("\n"); end >= 0; end = chunk.indexOf("\n", start)) {
+    pieces.push(chunk.slice(start, end));
+    const line = pieces.join("");
+    pieces = [];
+    start = end + 1;
+    handleLine(line);
+  }
+  if (start < chunk.length) pieces.push(chunk.slice(start));
 });
 // A last message without a line break after it is still answered when the input ends.
 process.stdin.on("end", () => {
-  const rest = buffer;
-  buffer = "";
+  const rest = pieces.join("");
+  pieces = [];
   handleLine(rest);
 });

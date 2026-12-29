@@ -1,7 +1,8 @@
 import * as THREE from "three";
+import { displayYTurn } from "@/lib/displayAxes";
 import { pressedKey } from "@/lib/keyPressed";
 import type { PlacementWorkplane } from "@/lib/placementWorkplane";
-import { cleanNearZero, cleanRotationDegrees } from "@/lib/workplaneShapes";
+import { cleanNearZero, cleanRotationDegrees, meshYawDegrees } from "@/lib/workplaneShapes";
 import type { WorkplaneShape } from "@/types/layerling";
 
 export const GEOMETRY_ROTATION_STEP_DEGREES = 45;
@@ -27,8 +28,9 @@ export function geometryRotationDegreesForShortcut(event: GeometryRotationShortc
   return event.shiftKey ? GEOMETRY_FINE_ROTATION_STEP_DEGREES : GEOMETRY_ROTATION_STEP_DEGREES;
 }
 
-export function geometryRotationDelta(workplane: PlacementWorkplane, degrees: number) {
-  const axis = new THREE.Vector3(workplane.normal.x, workplane.normal.y, workplane.normal.z);
+/** The turn by so many degrees about the workplane's normal, or about another axis given. */
+export function geometryRotationDelta(workplane: PlacementWorkplane, degrees: number, about?: THREE.Vector3) {
+  const axis = about?.clone() ?? new THREE.Vector3(workplane.normal.x, workplane.normal.y, workplane.normal.z);
   if (axis.lengthSq() < 0.000001) {
     axis.set(0, 1, 0);
   } else {
@@ -48,25 +50,37 @@ export function composedShapeRotation(outer: ShapeRotation, inner: ShapeRotation
   return rotationPatchFromQuaternion(quaternionForShape(outer).multiply(quaternionForShape(inner)));
 }
 
+/** A body's own angle about X, Y or Z as the panel shows it. `axis` is the inside one: z is the panel's Y, which counts the other way (#182). */
+export function shownTurn(shape: ShapeRotation, axis: "x" | "y" | "z") {
+  return signedDegrees(axis === "x" ? shape.rotationX ?? 0 : axis === "z" ? displayYTurn(shape.rotationZ ?? 0) : shape.rotation);
+}
+
 /**
- * The angle a typed turn at a rotation arrow starts from (#2579). A typed value is the body's angle about that axis only
- * while the other two angles are 0, because then the arrow's axis is the field's own; a body already turned about another
- * axis is turned by what is typed, so the field starts at 0.
+ * The axis a rotation arrow turns about, pointing so that a turn counts as the panel's angles do: inside, z runs towards
+ * the viewer and the user's Y towards the back (#182). What is typed at the arrow, the angle shown while it is dragged and a
+ * notch of the mouse wheel all count about it.
+ */
+export function turnArrowVector(axis: "x" | "y" | "z", frame: { xAxis: THREE.Vector3; yAxis: THREE.Vector3; zAxis: THREE.Vector3 }) {
+  if (axis === "x") return frame.xAxis.clone().normalize();
+  if (axis === "z") return frame.zAxis.clone().normalize().negate();
+  return frame.yAxis.clone().normalize();
+}
+
+/**
+ * The angle a typed turn at a rotation arrow starts from (#2579), as the panel shows it. A typed value is the body's
+ * angle about that axis only while the other two angles are 0, because then the arrow's axis is the field's own; a body
+ * already turned about another axis is turned by what is typed, so the field starts at 0.
  */
 export function typedTurnBase(shape: ShapeRotation, axis: "x" | "y" | "z", onBasePlane = true) {
   // On a raised or side-face workplane the arrows follow its axes, not the field's own.
   if (!onBasePlane) return 0;
-  const x = shape.rotationX ?? 0;
-  const y = shape.rotation;
-  const z = shape.rotationZ ?? 0;
-  if (axis === "x") return y === 0 && z === 0 ? x : 0;
-  if (axis === "z") return x === 0 && y === 0 ? z : 0;
-  return x === 0 && z === 0 ? y : 0;
+  const others = (["x", "y", "z"] as const).filter((other) => other !== axis);
+  return others.every((other) => shownTurn(shape, other) === 0) ? shownTurn(shape, axis) : 0;
 }
 
-/** The turn in degrees a typed value makes from that base: an unedited field (shown to one decimal) turns nothing. */
+/** The turn in degrees a typed value makes from that base: an unedited field (shown to two decimals, as an angle is kept) turns nothing. */
 export function typedTurnChange(value: number, base: number) {
-  return value === Number(base.toFixed(1)) ? 0 : value - base;
+  return value === Number(base.toFixed(2)) ? 0 : value - base;
 }
 
 export function quaternionForShape(shape: ShapeRotation) {
@@ -92,6 +106,23 @@ export function directionIsOwnShapeAxis(shape: ShapeRotation, direction: { x: nu
   const quaternion = quaternionForShape(shape);
   return [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
     .some((axis) => Math.abs(axis.applyQuaternion(quaternion).dot(wanted)) > 1 - 1e-6);
+}
+
+/** Half of the hundredth of a degree an angle is kept to: a turn below it is rounding noise. */
+const LEAST_TURN_SINE = Math.sin(THREE.MathUtils.degToRad(0.005) / 2);
+
+/**
+ * Whether a turn turns anything. Asked of the axis part of the quaternion: its w stays so close to 1 near no turn that
+ * a limit on it took a tenth of a degree for none, although the fields keep hundredths (#3012).
+ */
+export function turnsAtAll(quaternion: THREE.Quaternion) {
+  return Math.hypot(quaternion.x, quaternion.y, quaternion.z) > LEAST_TURN_SINE;
+}
+
+/** The angle shown while turning: as many decimals as the finest wheel notch needs, none that say nothing (#3012). */
+export function turnReadout(degrees: number, decimals = 2) {
+  const rounded = Number(degrees.toFixed(decimals));
+  return `${rounded === 0 ? 0 : rounded}°`;
 }
 
 /** An angle in degrees between -180 and 180. */
@@ -123,6 +154,24 @@ export function rotationPatchFromQuaternion(quaternion: THREE.Quaternion) {
     rotation: cleanRotationDegrees(y),
     rotationZ: cleanRotationDegrees(z),
   };
+}
+
+/**
+ * A body with the same turn in the angles a person would write, where its own are the odd set: a part turned by 120
+ * degrees came out of its group as X 180, 60, 180. The body itself when its angles are the readable ones already, or
+ * when its mesh would leave the yaw of the readable ones out: a standing cylinder or cone, whose facets would turn
+ * (meshYawDegrees), keeps the odd set. The set is counted over, not taken from the turn anew, so nothing is rounded;
+ * where an angle of it would count as straight (179.97 as 0) the body keeps its own too.
+ */
+export function withReadableAngles(shape: WorkplaneShape): WorkplaneShape {
+  const other = [(shape.rotationX ?? 0) + 180, 180 - shape.rotation, (shape.rotationZ ?? 0) + 180];
+  const [rotationX, rotation, rotationZ] = other.map((angle) => cleanRotationDegrees(angle));
+  if ([rotationX, rotation, rotationZ].some((angle, index) => Math.abs(signedDegrees(angle - other[index])) > 1e-6)) return shape;
+  const readable = { rotationX, rotation, rotationZ };
+  const tilt = (turn: ShapeRotation) => Math.abs(signedDegrees(turn.rotationX ?? 0)) + Math.abs(signedDegrees(turn.rotationZ ?? 0));
+  if (tilt(readable) >= tilt(shape) - 0.05) return shape;
+  const next = { ...shape, ...readable };
+  return meshYawDegrees(next) === next.rotation ? next : shape;
 }
 
 export function rotatedGeometryShapePatch(

@@ -1,7 +1,11 @@
 import type { ProjectAsset, ProjectAssetSourceFormat, WorkplaneShape } from "@/types/layerling";
 
-function exactArrayBuffer(bytes: Uint8Array) {
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+function digestSource(bytes: Uint8Array): BufferSource {
+  if (bytes.buffer instanceof ArrayBuffer) {
+    return bytes as Uint8Array<ArrayBuffer>;
+  }
+  // Web Crypto rejects SharedArrayBuffer (and cross-realm buffers); copy only then into a plain ArrayBuffer.
+  return new Uint8Array(bytes);
 }
 
 const SHA256_INITIAL_STATE = [
@@ -105,7 +109,7 @@ function sha256HexFallback(bytes: Uint8Array) {
 export async function sha256Hex(bytes: Uint8Array) {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) return sha256HexFallback(bytes);
-  const digest = await subtle.digest("SHA-256", exactArrayBuffer(bytes));
+  const digest = await subtle.digest("SHA-256", digestSource(bytes));
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
@@ -159,6 +163,21 @@ export function dedupeProjectAssets(assets: ProjectAsset[]) {
   const byHash = new Map<string, ProjectAsset>();
   assets.forEach((asset) => {
     const normalized = normalizeProjectAsset(asset);
+    if (!byHash.has(normalized.sha256)) byHash.set(normalized.sha256, normalized);
+  });
+  return [...byHash.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
+ * Deduplicates immutable editor assets by SHA-256 without cloning existing Uint8Array buffers,
+ * so `encodedAssetPayloads` (WeakMap keyed by `asset.bytes`) hits on every autosave.
+ */
+export function dedupeProjectAssetsKeepingBytes(assets: ProjectAsset[]) {
+  const byHash = new Map<string, ProjectAsset>();
+  assets.forEach((asset) => {
+    const normalized = asset.bytes instanceof Uint8Array && asset.byteLength === asset.bytes.byteLength
+      ? asset
+      : normalizeProjectAsset(asset);
     if (!byHash.has(normalized.sha256)) byHash.set(normalized.sha256, normalized);
   });
   return [...byHash.values()].sort((a, b) => a.id.localeCompare(b.id));

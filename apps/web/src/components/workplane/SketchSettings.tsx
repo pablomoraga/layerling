@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { AppThemePreference } from "@/lib/appTheme";
-import { readStartView, writeStartView } from "@/lib/designView";
+import { readStartView, START_VIEW_CHANGED_EVENT, START_VIEW_STORAGE_KEY, writeStartView } from "@/lib/designView";
 import { setDetail } from "@/lib/detailLevel";
+import { editorStageActive } from "@/lib/editorKeyTargets";
 import {
+  EDITOR_VIEW_PREFERENCE_EVENT,
   MOVE_DIMENSIONS_ENABLED_STORAGE_KEY,
   ORIGIN_DIMENSIONS_ENABLED_STORAGE_KEY,
   readMoveDimensionsEnabled,
@@ -41,16 +43,46 @@ export function SketchSettings({ workspace, snap, themePreference, onThemePrefer
   const [hasStartView, setHasStartView] = useState(() => readStartView() !== null);
 
   useEffect(() => {
+    const syncViewPrefs = () => {
+      setMoveDimensions(readMoveDimensionsEnabled());
+      setOriginDimensions(readOriginDimensionsEnabled());
+      setPerspective(readStartInPerspective());
+    };
+    const syncStartView = () => setHasStartView(readStartView() !== null);
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === null
+        || event.key === MOVE_DIMENSIONS_ENABLED_STORAGE_KEY
+        || event.key === ORIGIN_DIMENSIONS_ENABLED_STORAGE_KEY
+        || event.key === START_IN_PERSPECTIVE_STORAGE_KEY
+      ) {
+        syncViewPrefs();
+      }
+      if (event.key === null || event.key === START_VIEW_STORAGE_KEY) syncStartView();
+    };
+    window.addEventListener(EDITOR_VIEW_PREFERENCE_EVENT, syncViewPrefs);
+    window.addEventListener(START_VIEW_CHANGED_EVENT, syncStartView);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(EDITOR_VIEW_PREFERENCE_EVENT, syncViewPrefs);
+      window.removeEventListener(START_VIEW_CHANGED_EVENT, syncStartView);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener("layerling:open-workspace-settings", show);
     return () => window.removeEventListener("layerling:open-workspace-settings", show);
   }, []);
 
   // The sketch and the editor listen for keys on the window; while this is open, they must not draw or delete. On the
-  // document, so that it holds wherever the focus is, and after the window's own fields have had the key.
+  // document, so that it holds wherever the focus is, and after the window's own fields have had the key. Left open, it
+  // holds nothing on the start page in front of the editor.
   useEffect(() => {
     if (!open) return;
     const holdKeys = (event: KeyboardEvent) => {
+      if (!editorStageActive()) return;
       event.stopPropagation();
       if (event.isComposing || event.keyCode === 229) return;
       if (event.key !== "Escape" || event.defaultPrevented) return;

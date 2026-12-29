@@ -3,15 +3,21 @@ import * as THREE from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import type { ClearanceVec3 } from "@/lib/clearanceCheck";
 import { boxAround, type Finding, type FindingLevel } from "@/lib/findings";
-import { paddedCutterShape, shapeToManifoldSolid } from "@/lib/editorBooleans";
+import { targetsToManifoldSolid } from "@/lib/editorBooleans";
 import { getManifoldRuntime, type ManifoldSolid } from "@/lib/editorMeshCore";
 import { numberLocale, t, tPlural } from "@/lib/i18n";
+import { isProgramLoadErrorMessage } from "@/lib/programLoadError";
+import { localizedErrorDetail } from "@/lib/userErrors";
 import { createLocalId } from "@/lib/localIds";
 import { splitShapeFromWorldPositions } from "@/lib/modelSplit";
+import { displayShapeName } from "@/lib/shapeCatalog";
 import { canonicalizeShape, isNonSolidShape } from "@/lib/workplaneShapes";
-import type { WorkplaneShape } from "@/types/layerling";
+import { formatLengthWithUnit } from "@/lib/measurementUnits";
+import { DEFAULT_WORKPLANE_WORKSPACE } from "@/lib/workplaneSettings";
+import type { MeasurementAccuracy, WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
 import { PRINTER_PRESETS } from "@/lib/printerPresets.generated";
 import { SLIP_CLIPS, SLIP_MAKES, slipMold, type SlipClips, type SlipMake, type SlipPartName, type SlipReport } from "@/lib/slipMold";
+import { freeManifold, noteManifoldFault } from "@/lib/manifoldHandle";
 
 /**
  * Molds and dies made from a part, the master, in one step (asked for in the Layerling User Group on Facebook):
@@ -229,6 +235,8 @@ export type MoldOptions = {
   slipBase: boolean;
   slipBaseSeam: number;
   slipTurn: number;
+  /** slip: the seams placed for the vessel (through a handle, say): the pieces above are kept where they come off, else the fewest that do. */
+  slipAuto: boolean;
   /** slip: the plaster's setting expansion from its data sheet, %, and the spare's height above the rim, mm. */
   plasterExpansion: number;
   spare: number;
@@ -241,6 +249,8 @@ export type MoldOptions = {
   slipPlay: number;
   slipStraps: boolean;
   slipSpout: boolean;
+  /** slip: thicken the base case plate (and its flange) so full base-seam keys stay inside it with no bosses or supports. */
+  slipThickBase: boolean;
   /** slip: the printer's plate, width and depth, and how high it prints (0 not known), mm: case panels larger are made in pieces. The editor's own workplane, not a setting. */
   slipPlate: [number, number, number];
 };
@@ -253,7 +263,7 @@ export const MOLD_DEFAULTS: MoldOptions = {
   ventsOff: [], sprueShiftX: 0, sprueShiftY: 0, output: "print", ownOpenings: false, openings: [],
   pieces: "two", pour: "top", wick: false, wickDiameter: 2, seal: false, boxShape: "rect", shellSplit: true, drain: false, drainDiameter: 8, moldMaterial: "silicone",
   allowance: 10, mixA: 100, mixB: 100, price: 0,
-  slipSides: 3, slipBase: true, slipBaseSeam: 8, slipTurn: 0, plasterExpansion: 0.21, spare: 30, slipMake: "cases", slipClips: "printed", slipFitTest: false, slipPlay: 0.25, slipStraps: true, slipSpout: false, slipPlate: [256, 256, 0],
+  slipSides: 3, slipBase: true, slipBaseSeam: 8, slipTurn: 0, slipAuto: false, plasterExpansion: 0.21, spare: 30, slipMake: "cases", slipClips: "printed", slipFitTest: false, slipPlay: 0.25, slipStraps: true, slipSpout: false, slipThickBase: true, slipPlate: [256, 256, 0],
 };
 
 /** The ranges each setting is kept to, in mm (parting in %). */
@@ -261,7 +271,7 @@ export const MOLD_LIMITS = {
   wall: [2, 20], gap: [3, 50], parting: [5, 95], keySize: [4, 20], keyFit: [0, 0.6], sprueDiameter: [4, 20], ventDiameter: [1.5, 5],
   boltDiameter: [2, 8], floor: [1.2, 10], above: [3, 40], material: [0.1, 5], depth: [1, 30], base: [3, 15], pinDiameter: [3, 10],
   pinFit: [0, 0.6], rounding: [0, 5], shrinkage: [0, 20], density: [0.3, 4], draftLimit: [0, 10], screwDiameter: [2, 8], sprueShiftX: [-100, 100], sprueShiftY: [-100, 100],
-  openTilt: [0, 90], openTurn: [-180, 180], slipSides: [1, 6], slipBaseSeam: [0, 200], slipTurn: [0, 359], slipPlay: [0.05, 1], plasterExpansion: [0, 2], spare: [0, 80], wickDiameter: [1, 5], drainDiameter: [3, 30], allowance: [0, 50], mixA: [1, 1000], mixB: [0, 1000], price: [0, 100000],
+  openTilt: [0, 90], openTurn: [-180, 180], slipSides: [1, 6], slipBaseSeam: [0, 200], slipTurn: [0, 359.9], slipPlay: [0.05, 1], plasterExpansion: [0, 2], spare: [0, 80], wickDiameter: [1, 5], drainDiameter: [3, 30], allowance: [0, 50], mixA: [1, 1000], mixB: [0, 1000], price: [0, 100000],
 } as const;
 type Limited = keyof typeof MOLD_LIMITS;
 
@@ -339,6 +349,41 @@ export function normalizeMoldOpenings(value: unknown): MoldOpening[] {
   return openings;
 }
 
+/**
+ * Validates MCP `make_mold` kind and slip-mold parameters against the schema bounds instead of silently clamping
+ * out-of-range numbers or falling back on wrong types. Undefined and null count as omitted.
+ */
+export function validateMoldMcpParams(raw: Record<string, unknown>) {
+  if (raw.kind !== undefined && raw.kind !== null && (typeof raw.kind !== "string" || !(MOLD_KINDS as readonly string[]).includes(raw.kind))) {
+    throw new Error(`kind must be one of ${MOLD_KINDS.join(", ")}`);
+  }
+  if (raw.slipSides !== undefined && raw.slipSides !== null) {
+    if (typeof raw.slipSides !== "number" || !Number.isInteger(raw.slipSides) || raw.slipSides < MOLD_LIMITS.slipSides[0] || raw.slipSides > MOLD_LIMITS.slipSides[1]) {
+      throw new Error(`slipSides must be a whole number from ${MOLD_LIMITS.slipSides[0]} to ${MOLD_LIMITS.slipSides[1]}`);
+    }
+  }
+  for (const key of ["slipBaseSeam", "slipTurn", "plasterExpansion", "spare", "slipPlay"] as const) {
+    const value = raw[key];
+    if (value === undefined || value === null) continue;
+    const [min, max] = MOLD_LIMITS[key];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+      throw new Error(`${key} must be a number from ${min} to ${max}`);
+    }
+  }
+  for (const key of ["slipBase", "slipAuto", "slipFitTest", "slipStraps", "slipSpout", "slipThickBase"] as const) {
+    const value = raw[key];
+    if (value !== undefined && value !== null && typeof value !== "boolean") {
+      throw new Error(`${key} must be true or false`);
+    }
+  }
+  if (raw.slipMake !== undefined && raw.slipMake !== null && (typeof raw.slipMake !== "string" || !(SLIP_MAKES as readonly string[]).includes(raw.slipMake))) {
+    throw new Error(`slipMake must be ${SLIP_MAKES.join(" or ")}`);
+  }
+  if (raw.slipClips !== undefined && raw.slipClips !== null && (typeof raw.slipClips !== "string" || !(SLIP_CLIPS as readonly string[]).includes(raw.slipClips))) {
+    throw new Error(`slipClips must be ${SLIP_CLIPS.join(" or ")}`);
+  }
+}
+
 /** The settings kept to what is offered; anything missing or out of range takes the default or the nearest end. */
 export function normalizeMoldOptions(value?: Partial<Record<keyof MoldOptions, unknown>> | null, defaults: MoldOptions = MOLD_DEFAULTS): MoldOptions {
   const raw = value ?? {};
@@ -381,12 +426,14 @@ export function normalizeMoldOptions(value?: Partial<Record<keyof MoldOptions, u
     prySlots: flag(raw.prySlots, defaults.prySlots),
     pins: flag(raw.pins, defaults.pins),
     slipBase: flag(raw.slipBase, defaults.slipBase),
+    slipAuto: flag(raw.slipAuto, defaults.slipAuto),
     slipSides: Math.round(numbers.slipSides),
     slipMake: pickOne(raw.slipMake, SLIP_MAKES, defaults.slipMake),
     slipClips: pickOne(raw.slipClips, SLIP_CLIPS, defaults.slipClips),
     slipFitTest: flag(raw.slipFitTest, defaults.slipFitTest),
     slipStraps: flag(raw.slipStraps, defaults.slipStraps),
     slipSpout: flag(raw.slipSpout, defaults.slipSpout),
+    slipThickBase: flag(raw.slipThickBase, defaults.slipThickBase),
     slipPlate: Array.isArray(raw.slipPlate) && raw.slipPlate.length === 3 && raw.slipPlate.every((v) => typeof v === "number" && Number.isFinite(v))
       ? [Math.max(50, raw.slipPlate[0] as number), Math.max(50, raw.slipPlate[1] as number), Math.max(0, raw.slipPlate[2] as number)]
       : defaults.slipPlate,
@@ -951,6 +998,8 @@ function contourHalf(
     if (Math.min(Math.abs(near - zp), Math.abs(far - zp)) < flange) area = keep(area.add(flangeRect));
     if (previous) area = keep(area.add(keep(previous.offset(-(length / count), "Round", 2, 32))));
     if (bosses && (up ? far > box.max[2] - 1 : false)) area = keep(area.add(bosses));
+    // Simplify each layer's outline so iterative round offsets do not multiply micro-segments across layers.
+    area = keep(area.simplify(0.02));
     if (area.area() > 1e-3) bands.push(keep(keep(area.extrude(length / count + 0.01)).translate([0, 0, Math.min(near, far) - (up ? 0.005 : 0.005)])));
     previous = area;
   }
@@ -2561,11 +2610,11 @@ export function moldForSolid(runtime: ManifoldToplevel, body: ManifoldSolid, giv
     } else if (options.kind === "slip") {
       // A plaster mold for slip casting in the pieces asked for (slipMold.ts): what is poured is the plaster.
       const made = slipMold(runtime, created, master, {
-        sides: options.slipSides, base: options.slipBase, baseSeam: options.slipBaseSeam, turn: options.slipTurn,
+        auto: options.slipAuto, sides: options.slipSides, base: options.slipBase, baseSeam: options.slipBaseSeam, turn: options.slipTurn,
         clayShrinkage: options.shrinkage, plasterExpansion: options.plasterExpansion, plaster: options.gap, spare: options.spare,
         keys: options.keys, keySize: options.keySize, keyFit: options.keyFit,
         make: options.slipMake, caseWall: options.wall, clips: options.slipClips, fitTest: options.slipFitTest, plate: options.slipPlate,
-        play: options.slipPlay, straps: options.slipStraps, spout: options.slipSpout,
+        play: options.slipPlay, straps: options.slipStraps, spout: options.slipSpout, thickBase: options.slipThickBase,
       });
       const roles: Record<SlipPartName, MoldPartRole> = {
         side: "slipSide", base: "slipBase", frame: "slipFrame", arc: "slipArc", floor: "slipFloor", baseRing: "slipBaseRing", basePlate: "slipBasePlate",
@@ -2690,11 +2739,11 @@ export function moldForSolid(runtime: ManifoldToplevel, body: ManifoldSolid, giv
       let made: ReturnType<typeof reliefField> | null = null;
       const fieldOf = () => (made ??= reliefField(master, cell, bx0 - c - 2 * cell, by0 - c - 2 * cell, bx1 + c + 2 * cell, by1 + c + 2 * cell, bz0));
       if (asItIs) {
-        // The master's bottom on the plate's top, welded to it by a thin slice of its own footprint.
-        const foot = Math.min(0.05, height / 4);
+        // The master's bottom on the plate's top, welded to it across its full projected footprint so tapered walls do
+        // not leave a coplanar annular rim grazing the plate's top face.
+        const weld = Math.min(0.002, height / 4);
         punchParts.push(keep(created, master.translate([0, 0, b - bz0])));
-        const footprint = keep(created, master.slice(bz0 + foot));
-        if (footprint.area() > 1e-3) punchParts.push(prismOf(created, footprint, b - 0.01, b + foot));
+        if (outline.area() > 1e-3) punchParts.push(prismOf(created, outline, b - 0.01, b + weld));
       } else if (relief) {
         const field = fieldOf();
         punchParts.push(terrain(runtime, field.x0, field.y0, cell, field.nx, field.ny, () => b - 0.01, (i, j) => b + field.node(i, j), created));
@@ -2837,7 +2886,7 @@ export function moldForSolid(runtime: ManifoldToplevel, body: ManifoldSolid, giv
     return { error: "kernel", message: error instanceof Error ? error.message : String(error ?? "") };
   } finally {
     Array.from(new Set(created)).forEach((value) => {
-      if (!handed.has(value)) value.delete?.();
+      if (!handed.has(value)) freeManifold(value);
     });
   }
 }
@@ -2856,14 +2905,17 @@ export function moldPartName(role: MoldPartRole, name: string, number?: number, 
 
 /** The message for why no mold could be made. */
 export function moldErrorMessage(error: "notClosed" | "tooSmall" | "empty" | "kernel" | "noHollow", message?: string) {
-  if (error === "kernel") return t("mold.error.kernel", { message: message ?? "" });
+  if (error === "kernel") return isProgramLoadErrorMessage(message ?? "") ? localizedErrorDetail(message ?? "") : t("mold.error.kernel", { message: localizedErrorDetail(message ?? "") });
   return t(`mold.error.${error}`);
 }
 
 /** A warning in words; the one for openings left out says how many (`missed`), the one for a rim cut level by how much (`rimCut`, mm). */
-export function moldWarningText(warning: MoldWarning, missed = 0, rimCut = 0) {
+export function moldWarningText(warning: MoldWarning, missed = 0, rimCut = 0, workspace: WorkplaneWorkspaceSettings = DEFAULT_WORKPLANE_WORKSPACE) {
   if (warning === "openingMissed") return t("mold.warning.openingMissed", { count: missed });
-  if (warning === "rimCut") return t("mold.warning.rimCut", { mm: (Math.round(rimCut * 10) / 10).toLocaleString(numberLocale()) });
+  if (warning === "rimCut") {
+    const shown = workspace.units === "Metric (Default)" && workspace.scale === "1:1 (millimeters)" ? Math.round(rimCut * 10) / 10 : rimCut;
+    return t("mold.warning.rimCut", { mm: formatLengthWithUnit(shown, workspace) });
+  }
   return t(`mold.warning.${warning}`);
 }
 
@@ -2884,7 +2936,7 @@ export function moldMixNotes(mix: MoldMix) {
 }
 
 /** The warnings in words, and the volume, as the status line says them. */
-export function moldNotes(result: Extract<MoldResult, { parts: unknown }>, kind: MoldKind) {
+export function moldNotes(result: Extract<MoldResult, { parts: unknown }>, kind: MoldKind, workspace: WorkplaneWorkspaceSettings = DEFAULT_WORKPLANE_WORKSPACE) {
   const notes: string[] = [];
   // In ml and in US fluid ounces, the unit resin and silicone are sold by in the US.
   if (kind !== "die") notes.push(t(kind === "box" || kind === "skin" ? "mold.note.silicone" : kind === "slip" ? "mold.note.slip" : kind === "halves" ? "mold.note.poured" : "mold.note.volume", {
@@ -2910,8 +2962,11 @@ export function moldNotes(result: Extract<MoldResult, { parts: unknown }>, kind:
   if (result.ownOpenings) notes.push(t("mold.note.openings", { sprues: result.sprues, vents: result.vents }));
   else if (result.sprues > 1) notes.push(tPlural(result.sprues, "mold.note.sprues", "mold.note.sprues"));
   if (result.parting !== undefined) notes.push(t(result.partingFound ? "mold.note.partingFound" : "mold.note.parting", { percent: result.parting.toLocaleString(numberLocale()) }));
-  if (result.clearance !== undefined) notes.push(t("mold.note.clearance", { mm: result.clearance.toLocaleString(numberLocale()) }));
-  for (const warning of result.warnings) notes.push(moldWarningText(warning, result.ownOpenings?.missed, result.rimCut));
+  if (result.clearance !== undefined) {
+    const clearanceWs = { ...workspace, accuracy: Math.max(workspace.accuracy, 2) as MeasurementAccuracy };
+    notes.push(t("mold.note.clearance", { mm: formatLengthWithUnit(result.clearance, clearanceWs) }));
+  }
+  for (const warning of result.warnings) notes.push(kind === "slip" && warning === "undercut" ? t("mold.slipStuck") : moldWarningText(warning, result.ownOpenings?.missed, result.rimCut, workspace));
   return notes;
 }
 
@@ -2919,23 +2974,7 @@ export type MoldShapeResult = { parts: WorkplaneShape[]; notes: string[]; analys
 
 /** The master's solid from the shapes: the bodies joined, the holes among them taken off. */
 function masterOf(runtime: ManifoldToplevel, targets: readonly WorkplaneShape[], created: ManifoldSolid[]) {
-  const solids = targets.filter((shape) => !shape.hole && !isNonSolidShape(shape));
-  // Padded as a grouped cut pads them (Antigravity round 34): a hole flush with the master's top left a skin a few
-  // thousandths of a millimetre thin over its cavity, and the mold half above fell apart round a loose core.
-  const holes = targets.filter((shape) => shape.hole).map(paddedCutterShape);
-  const ok = (part: ManifoldSolid | null): part is ManifoldSolid => Boolean(part && part.status() === "NoError" && part.numTri() > 0);
-  const built = solids.map((shape) => shapeToManifoldSolid(runtime, shape, created));
-  const cutters = holes.map((shape) => shapeToManifoldSolid(runtime, shape, created));
-  if (!built.length || !built.every(ok) || !cutters.every(ok)) return null;
-  let body = built.length === 1 ? built[0] : runtime.Manifold.union(built as ManifoldSolid[]);
-  created.push(body);
-  if (cutters.length) {
-    const together = runtime.Manifold.union(cutters as ManifoldSolid[]);
-    created.push(together);
-    body = body.subtract(together);
-    created.push(body);
-  }
-  return body;
+  return targetsToManifoldSolid(runtime, targets, created);
 }
 
 /** The figures of a mold made: what is poured (a two-part mold's cavity with its sprues), the mix, and the warnings. */
@@ -2970,7 +3009,7 @@ function analyseMoldOfMaster(runtime: ManifoldToplevel, master: ManifoldSolid, o
  * of it but the analysis and the figures.
  */
 export async function analyseMoldForShapes(targets: readonly WorkplaneShape[], given: MoldOptions): Promise<MoldAnalysisResult> {
-  const solids = targets.filter((shape) => !shape.hole && !isNonSolidShape(shape));
+  const solids = targets.filter((shape) => !shape.hidden && !shape.hole && !isNonSolidShape(shape));
   if (!solids.length) return { analysis: null, error: t("mold.error.needsBody") };
   const created: ManifoldSolid[] = [];
   try {
@@ -2979,14 +3018,15 @@ export async function analyseMoldForShapes(targets: readonly WorkplaneShape[], g
     if (!master) return { analysis: null, error: moldErrorMessage("notClosed") };
     return analyseMoldOfMaster(runtime, master, normalizeMoldOptions(given), created);
   } catch (error) {
+    noteManifoldFault(error);
     return { analysis: null, error: moldErrorMessage("kernel", error instanceof Error ? error.message : String(error ?? "")) };
   } finally {
-    Array.from(new Set(created)).forEach((value) => value.delete?.());
+    Array.from(new Set(created)).forEach(freeManifold);
   }
 }
 
 /** The master the geometry worker keeps for the mold panel's live check: its solid, and the ratings of its directions. */
-let keptMoldMaster: { key: number; master: ManifoldSolid; memo: MoldRatingMemo } | null = null;
+let keptMoldMaster: { key: number; runtime: ManifoldToplevel; master: ManifoldSolid; memo: MoldRatingMemo } | null = null;
 
 /**
  * analyseMoldForShapes for the panel, where the same master is checked after every change of a setting (Discussion
@@ -2998,10 +3038,11 @@ export async function analyseKeptMoldMaster(key: number, targets: readonly Workp
   const created: ManifoldSolid[] = [];
   try {
     const runtime = await getManifoldRuntime();
-    if (keptMoldMaster?.key !== key) {
+    // One of a kernel lost since is none: its body lies in that kernel's memory.
+    if (keptMoldMaster?.key !== key || keptMoldMaster.runtime !== runtime) {
       if (!targets) return { missing: true };
       forgetMoldMaster();
-      if (!targets.some((shape) => !shape.hole && !isNonSolidShape(shape))) return { analysis: null, error: t("mold.error.needsBody") };
+      if (!targets.some((shape) => !shape.hidden && !shape.hole && !isNonSolidShape(shape))) return { analysis: null, error: t("mold.error.needsBody") };
       const parts: ManifoldSolid[] = [];
       let master: ManifoldSolid | null = null;
       try {
@@ -3009,28 +3050,30 @@ export async function analyseKeptMoldMaster(key: number, targets: readonly Workp
       } finally {
         // The bodies the master was joined from are not needed again (nor those made before one of them failed); the
         // master itself stays.
-        Array.from(new Set(parts)).filter((part) => part !== master).forEach((part) => part.delete?.());
+        Array.from(new Set(parts)).filter((part) => part !== master).forEach(freeManifold);
       }
       if (!master) return { analysis: null, error: moldErrorMessage("notClosed") };
-      keptMoldMaster = { key, master, memo: new Map() };
+      keptMoldMaster = { key, runtime, master, memo: new Map() };
     }
     return analyseMoldOfMaster(runtime, keptMoldMaster.master, normalizeMoldOptions(given), created, keptMoldMaster.memo);
   } catch (error) {
+    noteManifoldFault(error);
     return { analysis: null, error: moldErrorMessage("kernel", error instanceof Error ? error.message : String(error ?? "")) };
   } finally {
-    Array.from(new Set(created)).forEach((value) => value.delete?.());
+    Array.from(new Set(created)).forEach(freeManifold);
   }
 }
 
 /** The master kept for the panel is let go (the panel closed, or another master is checked). */
 export function forgetMoldMaster() {
-  keptMoldMaster?.master.delete?.();
+  const master = keptMoldMaster?.master;
   keptMoldMaster = null;
+  freeManifold(master);
 }
 
 /** The mold or die for the selected shapes, as new bodies beside them; the shapes stay as they are. */
-export async function moldForShapes(targets: readonly WorkplaneShape[], given: MoldOptions): Promise<MoldShapeResult> {
-  const solids = targets.filter((shape) => !shape.hole && !isNonSolidShape(shape));
+export async function moldForShapes(targets: readonly WorkplaneShape[], given: MoldOptions, workspace: WorkplaneWorkspaceSettings = DEFAULT_WORKPLANE_WORKSPACE): Promise<MoldShapeResult> {
+  const solids = targets.filter((shape) => !shape.hidden && !shape.hole && !isNonSolidShape(shape));
   if (!solids.length) return { parts: null, error: t("mold.error.needsBody") };
   const created: ManifoldSolid[] = [];
   try {
@@ -3051,16 +3094,17 @@ export async function moldForShapes(targets: readonly WorkplaneShape[], given: M
         const offset = mesh.triVerts[index] * mesh.numProp;
         positions.push(mesh.vertProperties[offset], mesh.vertProperties[offset + 1], mesh.vertProperties[offset + 2]);
       }
-      const shape = splitShapeFromWorldPositions(source, positions, createLocalId(`${source.id}-mold-${part.role}${part.number ?? ""}${part.piece ? `-${part.piece}` : ""}`), moldPartName(part.role, source.name, part.number, part.piece));
+      const shape = splitShapeFromWorldPositions(source, positions, createLocalId(`${source.id}-mold-${part.role}${part.number ?? ""}${part.piece ? `-${part.piece}` : ""}`), moldPartName(part.role, displayShapeName(source), part.number, part.piece));
       if (!shape) return { parts: null, error: moldErrorMessage("empty") };
       // Each part knows its master and the settings, so "Make the mold again" can open the tool with them (one group id
       // for the parts of one mold, so all of them are replaced).
       shapes.push(canonicalizeShape({ ...shape, hidden: false, hole: false, locked: false, moldOf: { master: source.id, group, settings: { ...options } } }));
     }
-    return { parts: shapes, notes: moldNotes(result, options.kind), analysis: result.analysis ?? null, figures: options.kind === "die" ? null : moldFigures(result) };
+    return { parts: shapes, notes: moldNotes(result, options.kind, workspace), analysis: result.analysis ?? null, figures: options.kind === "die" ? null : moldFigures(result) };
   } catch (error) {
+    noteManifoldFault(error);
     return { parts: null, error: moldErrorMessage("kernel", error instanceof Error ? error.message : String(error ?? "")) };
   } finally {
-    Array.from(new Set(created)).forEach((value) => value.delete?.());
+    Array.from(new Set(created)).forEach(freeManifold);
   }
 }

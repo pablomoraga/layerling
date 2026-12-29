@@ -36,12 +36,12 @@ function frame(settings: PictureFrameSettings = {}): WorkplaneShape {
   return { ...shape, pictureFrame: { ...shape.pictureFrame, ...settings }, ...pictureFrameNaturalSize({ ...shape.pictureFrame, ...settings }) };
 }
 
-function mount(shape: WorkplaneShape, onUpdate: (patch: Partial<WorkplaneShape>) => void = () => {}) {
+function mount(shape: WorkplaneShape, onUpdate: (patch: Partial<WorkplaneShape>) => void = () => {}, split: { pieces: number | null } | null = null, onSplit?: () => void) {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   act(() => {
-    root!.render(createElement(ShapeInspector, { shape, snap: DEFAULT_SNAP_GRID, snapOpen: false, workspace: DEFAULT_WORKPLANE_WORKSPACE, onUpdate, onSnapChange: () => {}, onSnapOpenChange: () => {} }));
+    root!.render(createElement(ShapeInspector, { shape, snap: DEFAULT_SNAP_GRID, snapOpen: false, workspace: DEFAULT_WORKPLANE_WORKSPACE, onUpdate, onSnapChange: () => {}, onSnapOpenChange: () => {}, pictureFrameSplit: split, onPictureFrameSplit: onSplit }));
   });
   return container;
 }
@@ -66,6 +66,19 @@ describe("The picture frame in the settings panel", () => {
     expect([...selectWith(panel, "zigzag")!.options].map((option) => option.value)).toEqual(["plain", "waves", "scallops", "pearls", "zigzag"]);
     expect(selectWith(panel, "acrylic1")!.value).toBe("acrylic1");
     expect(selectWith(panel, "A4")!.value).toBe("13x18");
+  });
+
+  it("offers a hinge that closes flat only where there is a hinge, and says how far it stands out (Discussion #2883)", () => {
+    expect(text(mount(frame()))).not.toContain("Closes flat");
+    expect(text(mount(frame({ pictures: "hinge", outline: "oval" })))).not.toContain("Closes flat");
+    const patches: Partial<WorkplaneShape>[] = [];
+    const panel = mount(frame({ pictures: "hinge" }), (patch) => patches.push(patch));
+    expect(text(panel)).toContain("stands out 3.7 mm at the front");
+    const row = [...panel.querySelectorAll<HTMLElement>("label, .property-toggle, .toggle-property")].find((entry) => entry.textContent?.includes("Closes flat"))!;
+    const control = row.querySelector<HTMLElement>("input, button") ?? row;
+    act(() => control.click());
+    expect(patches[0].pictureFrame?.hingeFlat).toBe(false);
+    expect(patches[0].height).toBeLessThan(pictureFrameNaturalSize({ pictures: "hinge", hingeFlat: true }).height - 3);
   });
 
   it("says what glass, mat and backing are cut to and how deep the rabbet is", () => {
@@ -98,6 +111,25 @@ describe("The picture frame in the settings panel", () => {
     expect(a4.depth).toBeGreaterThan(shape.depth!);
   });
 
+  it("swaps portrait and landscape with a button, and the ready sizes follow (Discussion #2980)", () => {
+    const patches: Partial<WorkplaneShape>[] = [];
+    const swap = (panel: HTMLElement) => panel.querySelector<HTMLButtonElement>("[data-testid=picture-frame-swap]")!;
+    const upright = mount(frame(), (patch) => patches.push(patch));
+    expect(swap(upright).textContent).toBe("Swap portrait and landscape");
+    act(() => swap(upright).click());
+    expect(patches.at(-1)?.pictureFrame).toMatchObject({ artWidth: 180, artHeight: 130 });
+    expect(patches.at(-1)!.width!).toBeGreaterThan(patches.at(-1)!.depth!);
+
+    const landscape = mount(frame({ artWidth: 180, artHeight: 130 }), (patch) => patches.push(patch));
+    const sizes = selectWith(landscape, "A4")!;
+    expect(sizes.value).toBe("13x18");
+    expect(sizes.selectedOptions[0].textContent).toBe("18 × 13 cm");
+    choose(sizes, "A4");
+    expect(patches.at(-1)?.pictureFrame).toMatchObject({ artWidth: 297, artHeight: 210 });
+
+    expect(swap(mount(frame({ artWidth: 200, artHeight: 200 }))).disabled).toBe(true);
+  });
+
   it("offers keyhole hangers, says what fits in them, and says when the moulding has no room (Discussion #2690)", () => {
     const patches: Partial<WorkplaneShape>[] = [];
     const panel = mount(frame(), (patch) => patches.push(patch));
@@ -112,5 +144,66 @@ describe("The picture frame in the settings panel", () => {
     expect(text(two)).toMatch(/The two slots are \d+ mm apart\./);
     const narrow = mount(frame({ hangers: "center", profileWidth: 10, overlap: 2 }));
     expect(text(narrow)).toContain("No room for hangers: make the moulding wider or higher.");
+  });
+
+  it("offers turn buttons that hold the backing, says how many and how far they reach, and when there is no room (Discussion #2883)", () => {
+    const patches: Partial<WorkplaneShape>[] = [];
+    const panel = mount(frame(), (patch) => patches.push(patch));
+    const buttons = selectWith(panel, "one")!;
+    expect([...buttons.options].map((option) => option.textContent)).toEqual(["None", "One on each side", "Two on each side"]);
+    expect(buttons.value).toBe("none");
+    choose(buttons, "one");
+    expect(patches.at(-1)?.pictureFrame?.turnButtons).toBe("one");
+    const one = mount(frame({ turnButtons: "one" }));
+    expect(text(one)).toMatch(/4 turn buttons print in place in pockets on the back\..*it reaches [\d.]+ mm over the backing and holds it\./);
+    const narrow = mount(frame({ turnButtons: "one", profileWidth: 12 }));
+    expect(text(narrow)).toContain("No room for turn buttons: make the moulding wider or higher.");
+  });
+
+  it("offers two pictures side by side or with a hinge, and says how the hinge goes together (Discussion #2883)", () => {
+    const patches: Partial<WorkplaneShape>[] = [];
+    const panel = mount(frame(), (patch) => patches.push(patch));
+    const pictures = selectWith(panel, "joined")!;
+    expect([...pictures.options].map((option) => option.textContent)).toEqual(["One picture", "Two side by side", "Two with a hinge"]);
+    expect(pictures.value).toBe("single");
+    choose(pictures, "joined");
+    expect(patches.at(-1)?.pictureFrame?.pictures).toBe("joined");
+    expect(text(mount(frame({ pictures: "joined" })))).toContain("share one bar in the middle.");
+    expect(text(mount(frame({ pictures: "hinge" })))).toMatch(/push \d+ mm of 1\.75 mm filament through each hinge/);
+    expect(text(mount(frame({ pictures: "hinge", outline: "oval" })))).toContain("This shape has no straight side for a hinge");
+  });
+
+  it("offers Split to fit the printer and says whether the frame fits whole or how many pieces it takes", () => {
+    let opened = 0;
+    const button = (panel: HTMLElement) => panel.querySelector<HTMLButtonElement>("[data-testid=picture-frame-split]");
+    const hint = (panel: HTMLElement) => panel.querySelector("[data-testid=picture-frame-split-hint]")?.textContent;
+    const six = mount(frame(), () => {}, { pieces: 6 }, () => { opened += 1; });
+    expect(button(six)?.textContent).toBe("Split to fit the printer");
+    expect(hint(six)).toBe("Split, in “Fit printer”, cuts the frame into 6 pieces that fit the plate and are joined with connectors.");
+    act(() => button(six)!.click());
+    expect(opened).toBe(1);
+    expect(hint(mount(frame(), () => {}, { pieces: 1 }, () => {}))).toBe("The frame fits the plate whole.");
+    expect(hint(mount(frame(), () => {}, { pieces: null }, () => {}))).toBe("Split, in “Fit printer”, cuts the frame into pieces that fit the plate and are joined with connectors.");
+    // Without the editor's handler (a locked frame, the history view) there is neither line nor button.
+    const none = mount(frame());
+    expect(button(none)).toBeNull();
+    expect(hint(none)).toBeUndefined();
+  });
+
+  it("says at the three sizes on top that they only stretch the frame, openly once it is stretched (Discussion #2980)", () => {
+    const line = "The outside size of the whole frame.";
+    const lines = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>(".property-hint")].filter((hint) => hint.textContent?.startsWith(line));
+    const open = (panel: HTMLElement) => lines(panel).map((hint) => !hint.hidden);
+    const own = frame();
+    const panel = mount(own);
+    expect(lines(panel)[0].textContent).toContain("use “Picture width” and “Picture height” below");
+    expect(open(panel)).toEqual([false, false, false]);
+    // One line is enough: the first stretched size shows it, the others keep it behind their i.
+    expect(open(mount({ ...own, depth: own.depth! + 20 }))).toEqual([true, false, false]);
+    expect(open(mount({ ...own, width: own.width! + 20, height: own.height + 5 }))).toEqual([false, true, false]);
+    expect(open(mount({ ...own, height: own.height + 5 }))).toEqual([false, false, true]);
+    // Rounding is not a stretch, and neither is another picture size, which builds the frame anew.
+    expect(open(mount({ ...own, depth: own.depth! + 0.01 }))).toEqual([false, false, false]);
+    expect(open(mount(frame({ artWidth: 297, artHeight: 210, hangers: "two", edge: "waves" })))).toEqual([false, false, false]);
   });
 });

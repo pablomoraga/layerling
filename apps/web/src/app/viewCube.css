@@ -54,7 +54,7 @@
   width: 82px;
   height: 82px;
   perspective: 420px;
-  color: #afa294;
+  color: #6d5c4a;
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
@@ -117,18 +117,18 @@
 
 .cube-bottom {
   transform: rotateX(90deg) translateZ(29px);
-  color: #bcb1a6;
+  color: #6b5a48;
   background: rgba(247, 243, 238, 0.9);
 }
 
 .cube-front {
   transform: translateZ(29px);
-  color: #a49686;
+  color: #665543;
 }
 
 .cube-back {
   transform: rotateY(180deg) translateZ(29px);
-  color: #bcb1a6;
+  color: #6e5d4b;
 }
 
 .cube-right {
@@ -147,6 +147,33 @@
 
 .cube-zone:hover {
   background: rgba(185, 118, 46, 0.26);
+}
+
+/* On the cube's corner while a view button holds the view to its side; a click goes back, as Esc does. */
+.view-lock-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  place-items: center;
+  color: #8e4b06;
+  background: #f4efe5;
+  border: 1px solid #d48a3d;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(84, 59, 32, 0.14);
+  cursor: pointer;
+}
+
+.view-lock-badge:hover {
+  background: #fbe9d2;
+}
+
+.view-lock-badge:focus-visible {
+  outline: 2px solid #c56808;
+  outline-offset: 2px;
 }
 
 /* A narrow window: the cube shrinks a little and moves closer to the edge. */
@@ -179,7 +206,7 @@ html[data-theme="dark"] .cube-top {
 }
 
 html[data-theme="dark"] .cube-bottom {
-  color: #8c7761;
+  color: #bea994;
   background: rgba(42, 32, 21, 0.94);
 }
 
@@ -192,6 +219,16 @@ html[data-theme="dark"] .cube-face:focus-visible {
 
 html[data-theme="dark"] .cube-zone:hover {
   background: rgba(212, 134, 54, 0.34);
+}
+
+html[data-theme="dark"] .view-lock-badge {
+  color: #f2b26b;
+  background: rgba(40, 30, 20, 0.97);
+  border-color: #b87430;
+}
+
+html[data-theme="dark"] .view-lock-badge:hover {
+  background: rgba(84, 66, 46, 0.9);
 }
 
 /* ---------------------------------------------------------------------------

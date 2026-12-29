@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { PositionAxisLetter } from "@/components/workplane/PositionAxisLetter";
 import { moveDimensionAxisName, type MoveDimensionAxis, type MoveDimensionOverlayData } from "@/lib/moveDimensionLines";
 import { sceneDimensionAxis } from "@/lib/dimensionAxisColors";
 import { selectWholeValue } from "@/lib/numberField";
 import { markEscapeHandled } from "@/lib/escapeHandled";
-import { t } from "@/lib/i18n";
+import { shownNumber, t } from "@/lib/i18n";
 import { useTouchSecondTap } from "@/lib/touchSecondTap";
 
 export function MoveDimensionOverlay({
@@ -20,9 +21,11 @@ export function MoveDimensionOverlay({
   const [editing, setEditing] = useState<{ axis: MoveDimensionAxis; value: string } | null>(null);
   const nextEditingAxisRef = useRef<MoveDimensionAxis | null>(null);
   const cancelEditRef = useRef(false);
+  const editedRef = useRef(false);
 
   useEffect(() => {
     if (active) {
+      editedRef.current = false;
       setEditing(null);
     }
   }, [active]);
@@ -70,17 +73,23 @@ export function MoveDimensionOverlay({
               value={editing.value}
               autoFocus
               inputMode="text"
+              data-wheel-step="length"
               spellCheck={false}
               style={styleForLine(line)}
               onFocus={(event) => selectWholeValue(event.currentTarget)}
-              onChange={(event) => setEditing({ axis: line.axis, value: event.target.value })}
+              onInput={() => { editedRef.current = true; }}
+              onChange={(event) => {
+                editedRef.current = true;
+                setEditing((current) => current ? { ...current, value: event.target.value } : null);
+              }}
               onBlur={() => {
                 const nextAxis = nextEditingAxisRef.current;
                 nextEditingAxisRef.current = null;
-                if (!cancelEditRef.current) {
+                if (!cancelEditRef.current && editedRef.current) {
                   onCommit(line.axis, editing.value);
                 }
                 cancelEditRef.current = false;
+                editedRef.current = false;
                 const nextLine = nextAxis ? overlay.lines.find((candidate) => candidate.axis === nextAxis) : null;
                 setEditing(nextLine ? { axis: nextLine.axis, value: nextLine.label } : null);
               }}
@@ -97,28 +106,30 @@ export function MoveDimensionOverlay({
         return active ? (
           <span
             key={line.axis}
-            className="dimension-label move-dimension-value"
+            className="dimension-label position-dimension move-dimension-value"
             data-axis={sceneDimensionAxis(line.axis)}
             style={styleForLine(line)}
           >
-            {line.label}
+            <PositionAxisLetter axis={sceneDimensionAxis(line.axis)} />
+            {shownNumber(line.label)}
           </span>
         ) : (
           <button
             key={line.axis}
-            className={armed === line.axis ? "dimension-label move-dimension-value armed" : "dimension-label move-dimension-value"}
+            className={armed === line.axis ? "dimension-label position-dimension move-dimension-value armed" : "dimension-label position-dimension move-dimension-value"}
             data-axis={sceneDimensionAxis(line.axis)}
             type="button"
             aria-label={t("aria.axisMovement", { axis: moveDimensionAxisName(line.axis) })}
             style={styleForLine(line)}
-            onClick={() => { if (accept(line.axis)) setEditing({ axis: line.axis, value: line.label }); }}
+            onClick={() => { if (accept(line.axis)) { editedRef.current = false; setEditing({ axis: line.axis, value: line.label }); } }}
             onPointerDown={stopPointerPropagation}
             onContextMenu={(event) => {
               event.preventDefault();
               event.stopPropagation();
             }}
           >
-            {line.label}
+            <PositionAxisLetter axis={sceneDimensionAxis(line.axis)} />
+            {shownNumber(line.label)}
           </button>
         );
       })}

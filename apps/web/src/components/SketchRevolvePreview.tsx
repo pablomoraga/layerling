@@ -9,7 +9,7 @@ import { installSafariBufferUploads } from "@/lib/safariBufferUploads";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { disposeOrbitControls } from "@/components/workplane/viewportScene";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
-import { cameraButtonsFor, installDragZoom } from "@/lib/cameraMouseButtons";
+import { cameraButtonsFor, guardOrbitCameraDrags, installDragZoom } from "@/lib/cameraMouseButtons";
 import { wheelZoomDelta } from "@/lib/wheelZoom";
 import type { MouseScheme } from "@/types/layerling";
 import { useMovablePanel, type MovablePanelOptions } from "@/lib/useMovablePanel";
@@ -45,19 +45,17 @@ export function SketchRevolvePreview({ positions, mouseScheme }: { positions: nu
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
 
+    // No cast shadows here: the 3D view lays them on the workplane only, never on a body, and this preview has no workplane.
+    // It had them, whatever the settings said, cut off at the edges of the light's 10 mm wide shadow camera (Issue #3180).
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 5000);
     const material = new THREE.MeshStandardMaterial({ color: "#8ccf79", roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
     scene.add(mesh);
     scene.add(new THREE.HemisphereLight("#ffffff", "#b7cadd", 2.2));
     const key = new THREE.DirectionalLight("#ffffff", 3.2);
     key.position.set(-3, 5, 4);
-    key.castShadow = true;
     scene.add(key);
     const fill = new THREE.DirectionalLight("#b9ddff", 1.2);
     fill.position.set(4, 2, -3);
@@ -71,7 +69,11 @@ export function SketchRevolvePreview({ positions, mouseScheme }: { positions: nu
     const followScheme = (event: PointerEvent) => {
       Object.assign(controls.mouseButtons, cameraButtonsFor(mouseSchemeRef.current, event));
     };
+    const resetScheme = () => {
+      Object.assign(controls.mouseButtons, cameraButtonsFor(mouseSchemeRef.current));
+    };
     canvas.addEventListener("pointerdown", followScheme, { capture: true });
+    const cameraDragGuard = guardOrbitCameraDrags(controls, canvas, { onReset: resetScheme });
     // A wheel counted in lines or pages (Firefox, Windows with "scroll one screen at a time") zooms like any other, as in the main view.
     let lastWheelAt = Number.NEGATIVE_INFINITY;
     let wheelDeltaOverride: number | null = null;
@@ -115,6 +117,7 @@ export function SketchRevolvePreview({ positions, mouseScheme }: { positions: nu
       resetView.current = null;
       if (state.framed) savedView.current = { position: camera.position.clone(), target: controls.target.clone() };
       canvas.removeEventListener("pointerdown", followScheme, { capture: true });
+      cameraDragGuard.dispose();
       canvas.removeEventListener("wheel", countWheel, { capture: true });
       canvas.removeEventListener("wheel", endWheel);
       canvas.removeEventListener("webglcontextrestored", render);

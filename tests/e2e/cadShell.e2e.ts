@@ -281,24 +281,72 @@ describe("hollowing a solid with the real OCCT kernel", () => {
 
   it("builds sharp inner corners when the rounded ones cannot be built (forum 618422)", () => {
     // A traced outline of many short pieces defeated the arc joins at every wall thickness while sharp
-    // joins worked; a kernel whose arc joins always fail stands in for it.
-    const arcsFail = new Proxy(kernel, {
-      get(target, property) {
-        if (property === "shell") {
-          return (solid: ShapeHandle, faces: ShapeHandle[], wall: number, tolerance: number, join: JoinType) => {
-            if (join === JoinType.Arc) throw new Error("the arc joins failed");
-            return target.shell(solid, faces, wall, tolerance, join);
-          };
+    // joins worked; a kernel whose arc joins always fail stands in for it across both the 3D shell/offset
+    // path (front opening) and the 2D outline path (top opening).
+    const makeArcsFail = () => {
+      let arcRejected = 0;
+      let sharpCalls = 0;
+      const proxy = new Proxy(kernel, {
+        get(target, property) {
+          if (property === "shell") {
+            return (solid: ShapeHandle, faces: ShapeHandle[], wall: number, tolerance: number, join: JoinType) => {
+              if (join === JoinType.Arc) {
+                arcRejected += 1;
+                throw new Error("the arc joins failed");
+              }
+              sharpCalls += 1;
+              return target.shell(solid, faces, wall, tolerance, join);
+            };
+          }
+          if (property === "offset") {
+            return (solid: ShapeHandle, distance: number, tolerance: number, join: JoinType) => {
+              if (join === JoinType.Arc) {
+                arcRejected += 1;
+                throw new Error("the arc joins failed");
+              }
+              sharpCalls += 1;
+              return target.offset(solid, distance, tolerance, join);
+            };
+          }
+          if (property === "offsetWire2D") {
+            return (wire: ShapeHandle, distance: number, join: JoinType) => {
+              if (join === JoinType.Arc) {
+                arcRejected += 1;
+                throw new Error("the arc joins failed");
+              }
+              sharpCalls += 1;
+              return target.offsetWire2D(wire, distance, join);
+            };
+          }
+          const value = Reflect.get(target, property) as unknown;
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      return { proxy, counts: () => ({ arcRejected, sharpCalls }) };
+    };
+    const solid = lShape();
+    try {
+      for (const openings of [["front"] as const, "top" as const]) {
+        const { proxy, counts } = makeArcsFail();
+        const result = shellSolid(proxy, solid, 3, Array.isArray(openings) ? [...openings] : openings, "round");
+        const sharp = shellSolid(kernel, solid, 3, Array.isArray(openings) ? [...openings] : openings, "sharp");
+        try {
+          const { arcRejected, sharpCalls } = counts();
+          expect(arcRejected, String(openings)).toBeGreaterThan(0);
+          expect(sharpCalls, String(openings)).toBeGreaterThan(0);
+          expect(kernel.isValid(result), String(openings)).toBe(true);
+          const types = surfaceTypes(result);
+          expect(types.length, String(openings)).toBeGreaterThan(0);
+          expect(types.every((type) => type === "plane"), String(openings)).toBe(true);
+          expect(kernel.getVolume(result), String(openings)).toBeCloseTo(kernel.getVolume(sharp), 2);
+        } finally {
+          kernel.release(result);
+          kernel.release(sharp);
         }
-        const value = Reflect.get(target, property) as unknown;
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    });
-    const solid = box();
-    const result = shellSolid(arcsFail, solid, 2, "top", "round");
-    expectHollow(result, 40 * 30 * 20 - 36 * 26 * 18);
-    kernel.release(result);
-    kernel.release(solid);
+      }
+    } finally {
+      kernel.release(solid);
+    }
   });
 
   it("takes sliver faces out of the body before hollowing it (forum 618422)", () => {
@@ -618,5 +666,69 @@ describe("hollowing a solid with the real OCCT kernel", () => {
       kernel.release(result);
     }
     kernel.release(body);
+  });
+
+  it("hollows a slightly tipped box or cylinder along its own sides (#3043)", () => {
+    const tilt = (shape: ShapeHandle, degX: number, degZ: number) => {
+      let cur = shape;
+      if (degX) {
+        const next = kernel.rotate(cur, { point: { x: 0, y: 0, z: 0 }, direction: { x: 1, y: 0, z: 0 } }, (degX * Math.PI) / 180);
+        kernel.release(cur);
+        cur = next;
+      }
+      if (degZ) {
+        const next = kernel.rotate(cur, { point: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: 1 } }, (degZ * Math.PI) / 180);
+        kernel.release(cur);
+        cur = next;
+      }
+      return cur;
+    };
+
+    const expectedBox = 20 * 20 * 20 - 16 * 16 * 18;
+    const expectedCylinder = Math.PI * 10 * 10 * 20 - Math.PI * 8 * 8 * 18;
+    for (const degrees of [5, 10, 15, 18]) {
+      const tippedBox = tilt(yUp(kernel.makeBox(20, 20, 20)), 0, degrees);
+      const hollowedBox = shellSolid(kernel, tippedBox, 2, "top");
+      expect(kernel.isValid(hollowedBox), `box ${degrees}°`).toBe(true);
+      expect(kernel.subShapeCount(hollowedBox, "solid"), `box ${degrees}°`).toBe(1);
+      expect(kernel.getVolume(hollowedBox), `box ${degrees}°`).toBeCloseTo(expectedBox, 1);
+
+      const tippedCylinder = tilt(yUp(kernel.makeCylinder(10, 20)), 0, degrees);
+      const hollowedCylinder = shellSolid(kernel, tippedCylinder, 2, "top");
+      expect(kernel.isValid(hollowedCylinder), `cylinder ${degrees}°`).toBe(true);
+      expect(kernel.subShapeCount(hollowedCylinder, "solid"), `cylinder ${degrees}°`).toBe(1);
+      expect(kernel.getVolume(hollowedCylinder), `cylinder ${degrees}°`).toBeCloseTo(expectedCylinder, 1);
+
+      [tippedBox, hollowedBox, tippedCylinder, hollowedCylinder].forEach((handle) => kernel.release(handle));
+    }
+
+    // A taller body tilted on two axes stayed inside shellBelowSlopedTop's slice range past 20° too.
+    const tall = tilt(yUp(kernel.makeBox(20, 20, 60)), 12, 8);
+    const hollowedTall = shellSolid(kernel, tall, 2, "top");
+    expect(kernel.isValid(hollowedTall)).toBe(true);
+    expect(kernel.subShapeCount(hollowedTall, "solid")).toBe(1);
+    expect(kernel.getVolume(hollowedTall)).toBeCloseTo(20 * 20 * 60 - 16 * 16 * 58, 1);
+    [tall, hollowedTall].forEach((handle) => kernel.release(handle));
+  });
+
+  it("hollows a leaning prism with a flat bottom and sloped top along its leaning walls (#3043)", () => {
+    // A tilted 20 x 20 x 40 box trimmed flat at y = 0 and sloped at the top: flat bottom, sloped top, leaning walls.
+    // Its horizontal slices have identical area at every height, so area alone would mistake it for an upright prism.
+    const raw = kernel.rotate(
+      yUp(kernel.makeBox(20, 20, 40)),
+      { point: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: 1 } },
+      (12 * Math.PI) / 180,
+    );
+    const cutBottom = kernel.translate(kernel.makeBox(120, 40, 120), -60, -34, -60);
+    const body = kernel.cut(raw, cutBottom);
+    const hollowed = shellSolid(kernel, body, 2, "top");
+    const closed = shellSolid(kernel, body, 2, "none");
+    expect(kernel.isValid(hollowed)).toBe(true);
+    expect(kernel.subShapeCount(hollowed, "solid")).toBe(1);
+    // Opening the tilted top removes only its ~20 x 20 x 2 mm lid (not a vertical punch out the side wall).
+    const lid = kernel.getVolume(closed) - kernel.getVolume(hollowed);
+    expect(lid).toBeGreaterThan(15 * 15 * 2);
+    expect(lid).toBeLessThan(21 * 21 * 2.2);
+    [raw, cutBottom, body, hollowed, closed].forEach((handle) => kernel.release(handle));
   });
 });

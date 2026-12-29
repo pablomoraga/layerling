@@ -1,11 +1,12 @@
 import { groupBeforeEdgeTreatments, wasGroupBeforeEdgeTreatments } from "@/lib/edgeTreatmentHistory";
 import { restoreGroupedChildren } from "@/lib/editorBooleans";
+import { withReadableAngles } from "@/lib/geometryRotation";
 import { groupHeld } from "@/lib/shapeLock";
 import { shapeHasShapeDeform } from "@/lib/workplaneShapes";
 import type { WorkplaneShape } from "@/types/layerling";
 
 function isParametricPartGroup(shape: WorkplaneShape) {
-  return Boolean(shape.sbcBoard || shape.fan || shape.foldingHandle || shape.qrCode);
+  return Boolean(shape.sbcBoard || shape.fan || shape.stepperMotor || shape.foldingHandle || shape.frenchCleat || shape.energyChain || shape.toolInsert || shape.qrCode);
 }
 
 /**
@@ -29,7 +30,7 @@ export function hasGroupsInside(group: WorkplaneShape): boolean {
 /** The parts of one group where they stand; a group with a fillet or chamfer takes its edge features back first (#514). */
 export function ungroupedParts(group: WorkplaneShape): WorkplaneShape[] {
   const opened = group.groupedShapes?.length ? group : groupBeforeEdgeTreatments(group);
-  return opened ? restoreGroupedChildren(opened) : [];
+  return opened ? restoreGroupedChildren(opened).map(withReadableAngles) : [];
 }
 
 /** The parts of a group with the groups inside it taken apart as well, down to the last one. */

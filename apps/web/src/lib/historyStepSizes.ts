@@ -1,4 +1,7 @@
-import { historyEntryResources, type EditorHistoryEntry } from "@/lib/editorHistory";
+import { canonicalShapeList, historyEntryResources, type EditorHistoryEntry } from "@/lib/editorHistory";
+import { paintFileParts } from "@/lib/paintFiles";
+import { objectResourceSignature, stringResourceSignature } from "@/lib/resourceSignature";
+import type { EdgeTreatmentHistoryEntry, WorkplaneShape } from "@/types/layerling";
 
 /**
  * How much room the steps of the history take, and deleting single steps of it (memory 14.11.2026, after #1728: a
@@ -16,23 +19,137 @@ type EntryResources = { sceneBytes: number; resources: Map<string, number> };
 
 const entryResourceCache = new WeakMap<EditorHistoryEntry, EntryResources>();
 
+/** A shorter text of a picture stays in the scene, in the stored design too (lylProject.ts). */
+const PICTURE_MIN_CHARS = 2048;
+
+function checkPictureSetting(
+  settings: { imageOwn?: unknown; patternImage?: unknown } | undefined,
+  found: (key: string, bytes: number) => void,
+) {
+  if (!settings) return;
+  const data = ((settings.imageOwn ?? settings.patternImage) as { data?: unknown } | null | undefined)?.data;
+  if (typeof data === "string" && data.length >= PICTURE_MIN_CHARS) {
+    found(`picture:${stringResourceSignature(data).fingerprint}`, data.length * 2);
+  }
+}
+
+/**
+ * Texts that stand in the scene of a state while the stored design keeps them once: one's own height picture of a
+ * texture or a vase, and the paint of a finely painted body. Without this every step of a design with such a picture
+ * seemed to take a megabyte of its own, and "Delete the largest steps" took the whole history. What an edge step keeps
+ * is no part of the scene (rememberedResources).
+ */
+function textsKeptOnce(shapes: readonly WorkplaneShape[], found: (key: string, bytes: number) => void) {
+  for (let i = 0; i < shapes.length; i += 1) {
+    const shape = shapes[i];
+    if (shape.surfaceTexture) checkPictureSetting(shape.surfaceTexture as { imageOwn?: unknown; patternImage?: unknown }, found);
+    const layers = shape.surfaceTextureLayers;
+    if (layers) {
+      for (let j = 0; j < layers.length; j += 1) {
+        checkPictureSetting(layers[j] as { imageOwn?: unknown; patternImage?: unknown }, found);
+      }
+    }
+    if (shape.vase) checkPictureSetting(shape.vase as { imageOwn?: unknown; patternImage?: unknown }, found);
+    if (shape.paint?.length) {
+      for (const { strokes, chars } of paintFileParts(shape.paint).files) found(`paint:${objectResourceSignature(strokes).fingerprint}`, chars * 2);
+    }
+    if (shape.groupedShapes) textsKeptOnce(shape.groupedShapes, found);
+  }
+}
+
+/** The edge histories of these bodies and of the parts of groups, not those a remembered body has itself. */
+function edgeHistories(shapes: readonly WorkplaneShape[], found: (history: EdgeTreatmentHistoryEntry[]) => void) {
+  for (let i = 0; i < shapes.length; i += 1) {
+    const shape = shapes[i];
+    if (shape.edgeTreatmentHistory?.length) found(shape.edgeTreatmentHistory);
+    if (shape.groupedShapes) edgeHistories(shape.groupedShapes, found);
+  }
+}
+
+function hasEdgeHistoryResource(resources: Map<string, number>) {
+  if (resources.size === 0) return false;
+  for (const key of resources.keys()) {
+    if (key.startsWith("edgeTreatmentHistory:")) return true;
+  }
+  return false;
+}
+
+type RememberedEdgeEntry = EntryResources & { key: string; pairs: Array<[string, number]> };
+
+/** By the list itself, which every state of a body that is only moved shares. */
+const rememberedResourceCache = new WeakMap<readonly EdgeTreatmentHistoryEntry[], RememberedEdgeEntry>();
+
+function resourcesOfShapes(shapes: WorkplaneShape[]): EntryResources {
+  const { sceneBytes: counted, resources } = historyEntryResources(shapes);
+  let sceneBytes = counted;
+  textsKeptOnce(shapes, (key, bytes) => {
+    sceneBytes -= bytes;
+    resources.set(key, bytes);
+  });
+  if (hasEdgeHistoryResource(resources)) {
+    let lastHistory: EdgeTreatmentHistoryEntry[] | null = null;
+    let seenHistories: Set<EdgeTreatmentHistoryEntry[]> | null = null;
+    edgeHistories(canonicalShapeList(shapes), (history) => {
+      if (history === lastHistory) return;
+      if (lastHistory !== null) {
+        if (!seenHistories) seenHistories = new Set([lastHistory]);
+        if (seenHistories.has(history)) return;
+        seenHistories.add(history);
+      }
+      lastHistory = history;
+      const cached = rememberedResourceCache.get(history);
+      const key = cached ? cached.key : `edgeTreatmentHistory:${objectResourceSignature(history).fingerprint}`;
+      if (!resources.has(key)) return;
+      const remembered = cached ?? rememberedResources(history, key);
+      resources.set(key, remembered.sceneBytes);
+      const pairs = remembered.pairs;
+      for (let i = 0; i < pairs.length; i += 1) {
+        const pair = pairs[i];
+        resources.set(pair[0], pair[1]);
+      }
+    });
+  }
+  return { sceneBytes: Math.max(0, sceneBytes), resources };
+}
+
+/**
+ * What the bodies hold that a rounded or hollowed one remembers from before each edge step. The stored design keeps
+ * their meshes and exact bodies under the same names as those of the scene: counted as one block with the edge history,
+ * the mesh of an import counted twice once the body was rounded, and "Delete the largest steps" took the step of the
+ * import and freed nothing, as the rounded body still held its mesh.
+ */
+function rememberedResources(history: EdgeTreatmentHistoryEntry[], key: string): RememberedEdgeEntry {
+  const cached = rememberedResourceCache.get(history);
+  if (cached) return cached;
+  const result = resourcesOfShapes(canonicalShapeList(history.map((entry) => entry.before)));
+  result.sceneBytes += JSON.stringify(history.map(({ before: _before, ...step }) => step)).length * 2;
+  // A texture's step has its settings beside the body, and one's own picture in them.
+  for (let i = 0; i < history.length; i += 1) {
+    const surfaceTexture = history[i].feature?.surfaceTexture;
+    if (surfaceTexture) {
+      checkPictureSetting(surfaceTexture as { imageOwn?: unknown; patternImage?: unknown }, (part, bytes) => {
+        result.sceneBytes -= bytes;
+        result.resources.set(part, bytes);
+      });
+    }
+  }
+  const entry: RememberedEdgeEntry = {
+    key,
+    sceneBytes: result.sceneBytes,
+    resources: result.resources,
+    pairs: [...result.resources.entries()],
+  };
+  rememberedResourceCache.set(history, entry);
+  return entry;
+}
+
 function resourcesOf(entry: EditorHistoryEntry): EntryResources {
   const cached = entryResourceCache.get(entry);
   if (cached) return cached;
-  const counted = historyEntryResources(entry.shapes);
-  const notesBytes = entry.notes?.length ? JSON.stringify(entry.notes).length * 2 : 0;
-  const result = { sceneBytes: counted.sceneBytes + notesBytes, resources: counted.resources };
+  const result = resourcesOfShapes(entry.shapes);
+  if (entry.notes?.length) result.sceneBytes += JSON.stringify(entry.notes).length * 2;
   entryResourceCache.set(entry, result);
   return result;
-}
-
-/** How many states hold each large part. */
-function referenceCounts(table: readonly EntryResources[]) {
-  const counts = new Map<string, number>();
-  table.forEach(({ resources }) => {
-    resources.forEach((_bytes, key) => counts.set(key, (counts.get(key) ?? 0) + 1));
-  });
-  return counts;
 }
 
 export type HistoryStepSizes = {
@@ -42,23 +159,53 @@ export type HistoryStepSizes = {
   total: number;
 };
 
-export function historyStepSizes(entries: readonly EditorHistoryEntry[]): HistoryStepSizes {
-  const table = entries.map(resourcesOf);
-  const counts = referenceCounts(table);
+/** The whole history in bytes, each large part counted once: for the memory bar and large-history notes without building per-step figures. */
+export function historyTotalBytes(entries: readonly EditorHistoryEntry[]): number {
   let total = 0;
-  const counted = new Set<string>();
-  const own = table.map(({ sceneBytes, resources }) => {
+  let counted: Set<string> | null = null;
+  for (let i = 0; i < entries.length; i += 1) {
+    const { sceneBytes, resources } = resourcesOf(entries[i]);
     total += sceneBytes;
-    let bytes = sceneBytes;
+    if (resources.size === 0) continue;
+    counted ??= new Set<string>();
     resources.forEach((size, key) => {
-      if (!counted.has(key)) {
-        counted.add(key);
+      if (!counted!.has(key)) {
+        counted!.add(key);
         total += size;
       }
-      if (counts.get(key) === 1) bytes += size;
     });
-    return bytes;
-  });
+  }
+  return total;
+}
+
+export function historyStepSizes(entries: readonly EditorHistoryEntry[]): HistoryStepSizes {
+  const table = entries.map(resourcesOf);
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (let i = 0; i < table.length; i += 1) {
+    const { sceneBytes, resources } = table[i];
+    total += sceneBytes;
+    if (resources.size > 0) {
+      resources.forEach((size, key) => {
+        const prev = counts.get(key);
+        if (prev === undefined) {
+          counts.set(key, 1);
+          total += size;
+        } else {
+          counts.set(key, prev + 1);
+        }
+      });
+    }
+  }
+  const own = counts.size === 0
+    ? table.map((entry) => entry.sceneBytes)
+    : table.map(({ sceneBytes, resources }) => {
+      let bytes = sceneBytes;
+      resources.forEach((size, key) => {
+        if (counts.get(key) === 1) bytes += size;
+      });
+      return bytes;
+    });
   return { own, total };
 }
 
@@ -67,25 +214,37 @@ export function historyStepSizes(entries: readonly EditorHistoryEntry[]): Histor
  * them, which adding up what each would free alone misses (two steps sharing one mesh free it only together).
  */
 export function historyFreedBytes(entries: readonly EditorHistoryEntry[], indices: Iterable<number>): number {
-  const chosen = new Set([...indices].filter((index) => Number.isInteger(index) && index >= 0 && index < entries.length));
+  const chosen = new Set<number>();
+  for (const index of indices) {
+    if (Number.isInteger(index) && index >= 0 && index < entries.length) chosen.add(index);
+  }
   if (chosen.size === 0) return 0;
-  const table = entries.map(resourcesOf);
-  const counts = referenceCounts(table);
-  const inChosen = new Map<string, number>();
   const sizes = new Map<string, number>();
   let bytes = 0;
   chosen.forEach((index) => {
-    bytes += table[index].sceneBytes;
-    table[index].resources.forEach((size, key) => {
-      inChosen.set(key, (inChosen.get(key) ?? 0) + 1);
+    const { sceneBytes, resources } = resourcesOf(entries[index]);
+    bytes += sceneBytes;
+    resources.forEach((size, key) => {
       if (!sizes.has(key)) sizes.set(key, size);
     });
   });
-  inChosen.forEach((count, key) => {
-    if (count === counts.get(key)) {
-      bytes += sizes.get(key) ?? 0;
+  if (sizes.size === 0) return bytes;
+  for (let index = 0; index < entries.length; index += 1) {
+    if (chosen.has(index)) continue;
+    const { resources } = resourcesOf(entries[index]);
+    if (resources.size === 0) continue;
+    if (sizes.size <= resources.size) {
+      sizes.forEach((_size, key) => {
+        if (resources.has(key)) sizes.delete(key);
+      });
+    } else {
+      resources.forEach((_size, key) => {
+        sizes.delete(key);
+      });
     }
-  });
+    if (sizes.size === 0) return bytes;
+  }
+  sizes.forEach((size) => { bytes += size; });
   return bytes;
 }
 

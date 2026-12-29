@@ -1,8 +1,17 @@
 
+import { offersSmoothLoft } from "@/lib/sketchLoft";
 import { shapeFinish } from "@/lib/shapeFinish";
 import { paintColors } from "@/lib/paint";
 import { loftEffectiveLips, loftMeasures } from "@/lib/loftGeometry";
+import { normalizeShapedFullness, normalizeShapedRim, normalizeShapedSide, normalizeShapedWall, normalizeShapedWidest, shapedBulges, shapedCylinderPlan } from "@/lib/shapedCylinder";
+import { TURNING_KNOB_KEYS, turningKnobFieldsOf, turningKnobPlan } from "@/lib/turningKnob";
+import { SHELF_CONNECTOR_KEYS, shelfConnectorFieldsOf, shelfConnectorPlan } from "@/lib/shelfConnector";
+import { CUSTOM_THREAD_INSERT } from "@/lib/threadInsert";
+import { corrugatedLayout } from "@/lib/corrugatedSheet";
+import { gemstoneLayout } from "@/lib/gemstone";
+import { normalizeProfileBarClearance, normalizeProfileBarType, PROFILE_BAR_SLOT_TYPES, profileBarLayout } from "@/lib/profileBar";
 import { roundSideCount } from "@/lib/roundSideCount";
+import { eggSides, isParametricEgg } from "@/lib/eggPlan";
 import { tubeProfileHasRoundCurve, tubeProfilesOf } from "@/lib/tubeProfile";
 import { tubeInnerDiameter } from "@/lib/tubeDiameters";
 import { washerSizeFor } from "@/lib/washerSizes";
@@ -10,18 +19,22 @@ import { customFontList } from "@/lib/textFonts";
 import { isCustomFontId } from "@/lib/customFonts";
 import { shapeDepth, shapeWidth } from "@/lib/workplaneShapes";
 import { offersGroupResize } from "@/lib/groupScale";
+import { drawnBlendRadius } from "@/lib/blendLimits";
 import { shapePivotWorld, type PivotPoint } from "@/lib/rotationPivot";
 import { MCP_SHAPE_SETTING_KEYS, mcpThreadSizeName } from "@/lib/mcpShapeSettings";
-import { DEFAULT_SKETCH_STROKE, normalizeSketchStroke } from "@/lib/sketchStroke";
+import { DEFAULT_SKETCH_STROKE, MAX_SKETCH_STROKE_WIDTH, MIN_SKETCH_STROKE_WIDTH, normalizeSketchStroke, SKETCH_STROKE_ALIGNS, SKETCH_STROKE_CAPS, SKETCH_STROKE_JOINS } from "@/lib/sketchStroke";
+import { DEFAULT_NARROWER_WIDTH } from "@/lib/textFillChoice";
 import { surfaceTextureEntry } from "@/lib/surfaceTextureShape";
 import { type LayerlingMcpShapeSummary } from "@/lib/layerlingMcpProtocol";
 import { vaseSettingsWithoutPictureData } from "@/lib/vaseRelief";
 import { vaseSettingsChanges } from "@/lib/vaseSettings";
-import { normalizePatties } from "@/lib/pattiesPattern";
+import { normalizePatties } from "@/lib/pattiesSettings";
 import { pictureFrameHangerLayout } from "@/lib/pictureFrame/frameHangers";
+import { pictureFrameTurnLayout } from "@/lib/pictureFrame/frameHolders";
+import { pictureFramePair } from "@/lib/pictureFrame/framePair";
 import { normalizePictureFrameSettings } from "@/lib/pictureFrame/frameSettings";
 import { GRIDFINITY_LABEL_FONTS, gridfinityOutlinePoints } from "@/lib/gridfinityGeometry";
-import type { ShapeKind, SketchProfile, WorkplaneShape } from "@/types/layerling";
+import type { ShapeKind, SketchProfile, SketchStroke, WorkplaneShape } from "@/types/layerling";
 
 export function debugShapeSummary(shape: WorkplaneShape): Record<string, unknown> {
   return {
@@ -84,7 +97,7 @@ export function compactShapeSummary(shape: WorkplaneShape, index: number) {
     `${index}:${shape.kind}${shape.hole ? "H" : "S"}${shape.importedMesh ? "I" : ""}${shape.imagePlate ? "P" : ""}`,
     `g${shape.groupedShapes?.length ?? 0}`,
     `tri${shape.importedMesh?.triangleCount ?? 0}`,
-    `edge${shape.edgeTreatments?.map((feature) => `${feature.kind}:${feature.amount}:${feature.edgeCount}:${feature.chamferAngle ?? ""}${feature.endAmount !== undefined ? `>${feature.endAmount}` : ""}${feature.concave ? "~" : ""}`).join("|") ?? ""}`,
+    `edge${shape.edgeTreatments?.map((feature) => `${feature.kind}:${feature.amount}:${feature.edgeCount}:${feature.chamferAngle ?? ""}${feature.endAmount !== undefined ? `>${feature.endAmount}` : ""}${feature.sideAmount !== undefined ? `/${feature.sideAmount}` : ""}${feature.concave ? "~" : ""}`).join("|") ?? ""}`,
     `viewEdges${shape.cadDisplayEdges?.length ?? "auto"}v${shape.cadDisplayEdgesVersion ?? 0}`,
     `edgeResize${shape.edgeResizeMode ?? "scale"}`,
     `brep${shape.cadBrep?.length ?? 0}`,
@@ -125,6 +138,12 @@ function mcpShapeSettings(shape: WorkplaneShape): Record<string, string | number
       settings[key] = JSON.stringify(normalizePictureFrameSettings(shape.pictureFrame));
       // Hangers asked for where the moulding has no room for them are left out; the AI hears it, as the panel says it.
       if (pictureFrameHangerLayout(shape.pictureFrame).noRoom) settings.pictureFrameHangersNoRoom = true;
+      // A hinge between two pictures gives way to a shared bar where the outline has no straight side for it.
+      if (pictureFramePair(shape.pictureFrame).noRoom) settings.pictureFrameHingeNoRoom = true;
+      // So are turn buttons; a frame that has room for some of them says how many it got.
+      const turn = pictureFrameTurnLayout(shape.pictureFrame);
+      if (turn.noRoom) settings.pictureFrameTurnButtonsNoRoom = true;
+      else if (turn.buttons.length) settings.pictureFrameTurnButtons = turn.buttons.length;
     } else if (key === "patties" && shape.patties) {
       // A pattern plate's settings go out whole, as text: sent back as they are, they give the same plate.
       settings[key] = JSON.stringify(normalizePatties(shape.patties));
@@ -140,8 +159,48 @@ function mcpShapeSettings(shape: WorkplaneShape): Record<string, string | number
     settings.sides = roundSideCount(undefined, shapeWidth(shape), shapeDepth(shape));
     settings.sidesFollowSize = true;
   }
+  // An egg says how many sides it is drawn with: halves that go into each other are never coarser than their size asks.
+  if (isParametricEgg(shape)) {
+    settings.sides = eggSides(shape);
+    if (shape.sides === undefined) settings.sidesFollowSize = true;
+  }
   // Ein Uebergang meldet seine Enden so, wie der Koerper sie zeigt, nicht wie sie gespeichert sind (#188).
   if (shape.kind === "loft") Object.assign(settings, mcpLoftSettings(shape));
+  // A shaped cylinder reports its bulges, rims and wall as built (shapedCylinderPlan), matching ShapeInspector.
+  if (shape.kind === "shapedCylinder" && !shape.importedMesh && !shape.groupedShapes?.length) Object.assign(settings, mcpShapedCylinderSettings(shape));
+  // A turning knob reports only the active grip's and centre's resolved values (turningKnobPlan), matching ShapeInspector.
+  if (shape.kind === "turningKnob" && !shape.importedMesh && !shape.groupedShapes?.length) {
+    for (const key of TURNING_KNOB_KEYS) delete settings[key];
+    Object.assign(settings, mcpTurningKnobSettings(shape));
+  }
+  // A shelf connector reports only active resolved values (shelfConnectorPlan), matching ShapeInspector.
+  if (shape.kind === "shelfConnector" && !shape.importedMesh && !shape.groupedShapes?.length) {
+    for (const key of SHELF_CONNECTOR_KEYS) delete settings[key];
+    Object.assign(settings, mcpShelfConnectorSettings(shape));
+  }
+  // So do a corrugated sheet and a profile bar: the stored measures may be more than the section takes.
+  if ((shape.kind === "corrugatedSheet" || shape.kind === "profileBar") && !shape.importedMesh && !shape.groupedShapes?.length) {
+    Object.assign(settings, shape.kind === "profileBar" ? mcpProfileBarSettings(shape) : mcpCorrugatedSettings(shape));
+    // A slot, bore or second cell the bar's type does not have is not there.
+    const type = shape.kind === "profileBar" ? normalizeProfileBarType(shape.profileBarType) : null;
+    if (type && type !== "slotted") {
+      delete settings.profileBarBore;
+      delete settings.profileBarDouble;
+    } else if (type === "slotted" && !settings.profileBarDouble) {
+      delete settings.profileBarDouble;
+    }
+    if (type && !PROFILE_BAR_SLOT_TYPES.has(type)) delete settings.profileBarSlot;
+  }
+  // And a gemstone: its rim as built, and only what its cut has.
+  if (shape.kind === "gemstone" && !shape.importedMesh && !shape.groupedShapes?.length) {
+    const gem = gemstoneLayout({ ...shape, width: shapeWidth(shape), depth: shapeDepth(shape) });
+    settings.gemGirdle = gem.girdle;
+    if (gem.flatBack) delete settings.gemCrown;
+    if (gem.cut === "cabochon") {
+      delete settings.gemTable;
+      delete settings.gemFlatBack;
+    }
+  }
   // Durchmesser und Steigung sagen einer KI nicht, dass hier ein G1/2 steht;
   // der Name aus dem Groessenmenue sagt es, und er laesst sich zuruecksenden.
   const threadSize = mcpThreadSizeName(shape);
@@ -182,7 +241,41 @@ export function mcpPushFaceTargets(params: Record<string, unknown>): Array<strin
   });
 }
 
+/** How many parts of one object an answer describes in full, over all its levels; a perforated plate has hundreds. */
+const MCP_PARTS_IN_FULL = 30;
+
+/** The parts of a group: the first ones in full, each further one with what names it (audit gp34-77). */
+function mcpGroupParts(parts: WorkplaneShape[], left: { parts: number }): Pick<LayerlingMcpShapeSummary, "children" | "childrenInBrief"> {
+  const inFull = Math.min(left.parts, parts.length);
+  left.parts -= inFull;
+  const children = parts.map((part, index) => (index < inFull ? shapeSummary(part, left) : {
+    id: part.id,
+    name: part.name,
+    kind: part.kind,
+    hole: Boolean(part.hole),
+    ...(part.groupedShapes?.length ? { groupedCount: part.groupedShapes.length } : {}),
+  }));
+  return { ...(inFull < parts.length ? { childrenInBrief: parts.length - inFull } : {}), children };
+}
+
+/** A surface texture as the AI reads it: settings without raw pixel data or letter outlines, matching texture_surface. */
+function mcpSurfaceTextureSummary(shape: WorkplaneShape) {
+  const texture = shape.surfaceTexture;
+  if (!texture) return undefined;
+  const { masks, textOutline: _outline, imageOwn, ...rest } = texture;
+  return {
+    ...rest,
+    imageOwn: imageOwn ? { width: imageOwn.width, height: imageOwn.height } : null,
+    masks: masks.length,
+    changeable: Boolean(surfaceTextureEntry(shape)),
+  };
+}
+
 export function mcpShapeSummary(shape: WorkplaneShape): LayerlingMcpShapeSummary {
+  return shapeSummary(shape, { parts: MCP_PARTS_IN_FULL });
+}
+
+function shapeSummary(shape: WorkplaneShape, left: { parts: number }): LayerlingMcpShapeSummary {
   return {
     id: shape.id,
     name: shape.name,
@@ -221,11 +314,17 @@ export function mcpShapeSummary(shape: WorkplaneShape): LayerlingMcpShapeSummary
     // What a group does with its parts when it is resized (Discussion #526).
     ...(offersGroupResize(shape) ? { groupResize: shape.groupResize ?? "stretch" } : {}),
     // A hull: whether its parts' own holes stay open (Discussion #1440).
-    ...(shape.groupOperation === "hull" ? { keepHoles: Boolean(shape.hullKeepHoles) } : {}),
+    ...(shape.groupOperation === "hull" && shape.groupedShapes?.length ? { keepHoles: Boolean(shape.hullKeepHoles) } : {}),
+    // A loft through three sketches or more: whether its walls run smoothly through them (Discussion #3164).
+    ...(offersSmoothLoft(shape) ? { smooth: Boolean(shape.sketchLoftSmooth) } : {}),
+    // A blend: how its parts flow into each other (Discussion #2166).
+    ...(shape.groupOperation === "blend" && shape.groupedShapes?.length ? { blendRadius: drawnBlendRadius(shape), blendDetail: shape.blendDetail ?? "medium" } : {}),
     importedTriangles: shape.importedMesh?.triangleCount ?? 0,
     cadDisplayEdgeCount: shape.cadDisplayEdges?.length ?? null,
     sketchPointCount: shape.sketchProfile?.points.length ?? 0,
     sketchSegmentCount: shape.sketchProfile?.segments.length ?? 0,
+    ...(shape.sketchOperation ? { sketchOperation: shape.sketchOperation } : {}),
+    ...(shape.sketchRevolve?.smoothness ? { revolveSmoothness: shape.sketchRevolve.smoothness } : {}),
     ...(shape.sketchProfile && shape.sketchOperation !== "revolve" && shape.sketchOperation !== "sweep"
       ? { sketchStroke: shape.sketchProfile.stroke ?? null, silhouette: Boolean(shape.sketchProfile.silhouette), sketchInset: shape.sketchProfile.inset ?? null }
       : {}),
@@ -234,9 +333,12 @@ export function mcpShapeSummary(shape: WorkplaneShape): LayerlingMcpShapeSummary
     // A name tag's key ring hole (#215), on the layers it goes through; the bottom one carries the ear.
     ...(shape.kind === "text" && shape.textKeyring ? { textKeyring: shape.textKeyring } : {}),
     ...(shape.kind === "text" && shape.textKeyring2 ? { textKeyring2: shape.textKeyring2 } : {}),
+    ...(shape.textCable ? { textCable: shape.textCable } : {}),
+    ...((shape.textFlush ?? shape.sketchProfile?.flush) ? { textFlush: shape.textFlush ?? shape.sketchProfile!.flush } : {}),
     // The text on a tag's back, and the part that fills it with a colour.
     ...(shape.textBack ? { textBack: shape.textBack } : {}),
     ...(shape.textBackFill ? { textBackFill: true } : {}),
+    ...(shape.cylinderWrap ? { cylinderWrap: shape.cylinderWrap } : {}),
     ...(shape.transparent ? { transparent: true } : {}),
     ...(shape.keepShapeZone ? { keepShapeZone: true } : {}),
     // A rounded box's own radius at each corner (back left, back right, front right, front left); cornerFillet set
@@ -256,14 +358,76 @@ export function mcpShapeSummary(shape: WorkplaneShape): LayerlingMcpShapeSummary
     ...(shape.qrCode ? { qrCode: shape.qrCode } : {}),
     ...(shape.sbcBoard ? { sbcBoard: shape.sbcBoard } : {}),
     ...(shape.fan ? { fan: shape.fan } : {}),
+    ...(shape.stepperMotor ? { stepperMotor: shape.stepperMotor } : {}),
+    ...(shape.energyChain ? { energyChain: shape.energyChain } : {}),
     ...(shape.foldingHandle ? { foldingHandle: shape.foldingHandle } : {}),
-    // A surface texture: its settings, the masks as a count, and whether the body under it is kept to change or remove it.
-    ...(shape.surfaceTexture ? { surfaceTexture: { ...shape.surfaceTexture, masks: shape.surfaceTexture.masks.length, changeable: Boolean(surfaceTextureEntry(shape)) } } : {}),
+    ...(shape.frenchCleat ? { frenchCleat: shape.frenchCleat } : {}),
+    // The settings only: the pockets' outlines are long and say nothing a caller needs.
+    ...(shape.toolInsert ? { toolInsert: { settings: shape.toolInsert.settings, pockets: shape.toolInsert.pockets.rings.length } } : {}),
+    // A surface texture: its settings (without raw pixel data or letter outlines), masks as a count, and whether it can still be changed.
+    ...(shape.surfaceTexture ? { surfaceTexture: mcpSurfaceTextureSummary(shape) } : {}),
     ...(shape.surfaceTextureLayers?.length ? { surfaceTextureLayers: shape.surfaceTextureLayers.map((layer) => ({ pattern: layer.pattern, faces: layer.faces.length, ...(layer.region ? { region: layer.region.points.length } : {}) })) } : {}),
     // Paint (paint.ts): how many strokes the body carries and the colours they show.
     ...(shape.paint?.length ? { paint: { strokes: shape.paint.length, colors: paintColors(shape) } } : {}),
-    children: shape.groupedShapes?.map(mcpShapeSummary),
+    ...(shape.groupedShapes ? mcpGroupParts(shape.groupedShapes, left) : {}),
   };
+}
+
+/**
+ * Validates and merges an MCP `stroke` object for sketch or text bodies: refuses non-objects, unknown align/join/cap
+ * words, and non-finite or out-of-range widths/edges; treats null subfields as omitted (edge: null or 0 clears edge).
+ */
+export function mcpStrokeParam(
+  value: unknown,
+  base: SketchStroke | undefined,
+  options?: { requireWidth?: boolean; textNarrowerDefault?: boolean; /** A text: no open line, so no side either. */ closedOnly?: boolean },
+): SketchStroke {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("stroke must be an object with width, align, join or cap, or null for filled");
+  }
+  const raw = value as Record<string, unknown>;
+  if (raw.align !== undefined && raw.align !== null && (typeof raw.align !== "string" || !(SKETCH_STROKE_ALIGNS as readonly string[]).includes(raw.align))) {
+    throw new Error(`stroke.align must be one of ${SKETCH_STROKE_ALIGNS.join(", ")}`);
+  }
+  if (raw.join !== undefined && raw.join !== null && (typeof raw.join !== "string" || !(SKETCH_STROKE_JOINS as readonly string[]).includes(raw.join))) {
+    throw new Error(`stroke.join must be one of ${SKETCH_STROKE_JOINS.join(", ")}`);
+  }
+  if (raw.cap !== undefined && raw.cap !== null && (typeof raw.cap !== "string" || !(SKETCH_STROKE_CAPS as readonly string[]).includes(raw.cap))) {
+    throw new Error(`stroke.cap must be one of ${SKETCH_STROKE_CAPS.join(", ")}`);
+  }
+  if (raw.side !== undefined && raw.side !== null && raw.side !== "left" && raw.side !== "right") {
+    throw new Error("stroke.side must be left or right, or null for a centred line");
+  }
+  if (raw.width !== undefined && raw.width !== null) {
+    if (typeof raw.width !== "number" || !Number.isFinite(raw.width) || raw.width < MIN_SKETCH_STROKE_WIDTH || raw.width > MAX_SKETCH_STROKE_WIDTH) {
+      throw new Error(`stroke.width must be a number from ${MIN_SKETCH_STROKE_WIDTH} to ${MAX_SKETCH_STROKE_WIDTH} mm`);
+    }
+  } else if (options?.requireWidth && !base) {
+    throw new Error(`stroke.width must be a number from ${MIN_SKETCH_STROKE_WIDTH} to ${MAX_SKETCH_STROKE_WIDTH} mm`);
+  }
+  if (raw.edge !== undefined && raw.edge !== null) {
+    if (typeof raw.edge !== "number" || !Number.isFinite(raw.edge) || raw.edge < 0 || raw.edge > MAX_SKETCH_STROKE_WIDTH) {
+      throw new Error(`stroke.edge must be a number from 0 to ${MAX_SKETCH_STROKE_WIDTH} mm`);
+    }
+  }
+  const nextAlign = (raw.align ?? base?.align ?? DEFAULT_SKETCH_STROKE.align) as SketchStroke["align"];
+  const defaultWidth = options?.textNarrowerDefault && !base && nextAlign === "shrink" ? DEFAULT_NARROWER_WIDTH : DEFAULT_SKETCH_STROKE.width;
+  const merged: Record<string, unknown> = {
+    ...DEFAULT_SKETCH_STROKE,
+    width: defaultWidth,
+    ...base,
+    ...(raw.width !== undefined && raw.width !== null ? { width: raw.width } : {}),
+    ...(raw.align !== undefined && raw.align !== null ? { align: raw.align } : {}),
+    ...(raw.join !== undefined && raw.join !== null ? { join: raw.join } : {}),
+    ...(raw.cap !== undefined && raw.cap !== null ? { cap: raw.cap } : {}),
+  };
+  if (raw.edge === null || raw.edge === 0) delete merged.edge;
+  else if (typeof raw.edge === "number") merged.edge = raw.edge;
+  if (raw.side === null || options?.closedOnly) delete merged.side;
+  else if (raw.side !== undefined) merged.side = raw.side;
+  const stroke = normalizeSketchStroke(merged);
+  if (!stroke) throw new Error(`stroke.width must be a number from ${MIN_SKETCH_STROKE_WIDTH} to ${MAX_SKETCH_STROKE_WIDTH} mm`);
+  return stroke;
 }
 
 /**
@@ -272,6 +436,9 @@ export function mcpShapeSummary(shape: WorkplaneShape): LayerlingMcpShapeSummary
  * makes it an area again; `silhouette` leaves the holes out or brings them back.
  */
 export function mcpSketchFillProfile(profile: SketchProfile, params: Record<string, unknown>): SketchProfile | null {
+  if (params.silhouette !== undefined && params.silhouette !== null && typeof params.silhouette !== "boolean") {
+    throw new Error("silhouette must be true or false");
+  }
   const strokeRequested = params.stroke !== undefined;
   const silhouetteRequested = typeof params.silhouette === "boolean";
   if (!strokeRequested && !silhouetteRequested) return null;
@@ -280,9 +447,7 @@ export function mcpSketchFillProfile(profile: SketchProfile, params: Record<stri
     if (params.stroke === null || params.stroke === false) {
       delete next.stroke;
     } else {
-      const stroke = normalizeSketchStroke({ ...DEFAULT_SKETCH_STROKE, ...profile.stroke, ...(params.stroke as object) });
-      if (!stroke) throw new Error("stroke needs a width above 0, or null for an area");
-      next.stroke = stroke;
+      next.stroke = mcpStrokeParam(params.stroke, profile.stroke);
     }
   }
   if (silhouetteRequested) {
@@ -323,4 +488,147 @@ function mcpLoftSettings(shape: WorkplaneShape): Record<string, string | number>
     // Sections between the ends (#1034) go out as JSON text, as the flat answer has no lists; it is taken back as such.
     ...(m.middles.length ? { loftSections: JSON.stringify(m.middles), loftThrough: m.through } : {}),
   };
+}
+
+/** A measure as asked for, or as it was built where the shape held it to less or more. */
+function builtMeasure(asked: number | undefined, made: number) {
+  return asked !== undefined && Math.abs(asked - made) < 0.005 ? asked : Math.floor(made * 100 + 1e-6) / 100;
+}
+
+/** The sheet's measures as its section takes them, as the properties show them. */
+function mcpCorrugatedSettings(shape: WorkplaneShape): Record<string, string | number> {
+  const layout = corrugatedLayout({ ...shape, width: shapeWidth(shape) });
+  return {
+    corrugatedType: layout.type,
+    corrugatedThickness: builtMeasure(shape.corrugatedThickness, layout.thickness),
+    corrugatedPitch: builtMeasure(shape.corrugatedPitch, layout.pitch),
+  };
+}
+
+/** The bar's measures as its section takes them, as the properties show them: those its type has. */
+function mcpProfileBarSettings(shape: WorkplaneShape): Record<string, string | number> {
+  const layout = profileBarLayout({ ...shape, width: shapeWidth(shape), hole: false });
+  // The filler of a slotted bar has that bar's slot for its section: its play is all it can be asked for.
+  if (shape.profileBarFill) return { profileBarType: "insert", profileBarClearance: shape.profileBarFill.play, ...(shape.profileBarFill.snap !== undefined ? { profileBarSnap: shape.profileBarFill.snap } : {}), ...(shape.profileBarFill.of ? { profileBarFillerOf: shape.profileBarFill.of } : {}) };
+  return {
+    profileBarType: layout.type,
+    profileBarWeb: builtMeasure(shape.profileBarWeb, layout.web),
+    profileBarFlange: builtMeasure(shape.profileBarFlange, layout.flange),
+    profileBarRadius: builtMeasure(shape.profileBarRadius, layout.radius),
+    ...(PROFILE_BAR_SLOT_TYPES.has(layout.type) ? { profileBarSlot: builtMeasure(shape.profileBarSlot, layout.slot) } : {}),
+    ...(layout.type === "slotted" ? { profileBarBore: builtMeasure(shape.profileBarBore, layout.bore) } : {}),
+    ...(shape.profileBarClearance !== undefined ? { profileBarClearance: builtMeasure(shape.profileBarClearance, normalizeProfileBarClearance(shape.profileBarClearance)) } : {}),
+  };
+}
+
+/** The shaped cylinder's values as built (shapedCylinderPlan), matching ShapeInspector. */
+function mcpShapedCylinderSettings(shape: WorkplaneShape): Record<string, string | number> {
+  const plan = shapedCylinderPlan({ width: shapeWidth(shape), depth: shapeDepth(shape), height: shape.height }, shape);
+  const bulges = shapedBulges(shape);
+  const built = builtMeasure;
+  return {
+    shapedTop: built(bulges.top, plan.top),
+    shapedBottom: built(bulges.bottom, plan.bottom),
+    shapedBottomMode: bulges.mode,
+    shapedTopRim: built(normalizeShapedRim(shape.shapedTopRim), plan.topRim),
+    shapedBottomRim: built(normalizeShapedRim(shape.shapedBottomRim), plan.bottomRim),
+    shapedWall: plan.wall === null ? 0 : built(normalizeShapedWall(shape.shapedWall) ?? plan.wall, plan.wall),
+    shapedSide: normalizeShapedSide(shape.shapedSide),
+    shapedWidest: normalizeShapedWidest(shape.shapedWidest),
+    shapedFullness: normalizeShapedFullness(shape.shapedFullness),
+  };
+}
+
+/** The turning knob's active grip, collar and centre values as built (turningKnobPlan), matching ShapeInspector. */
+function mcpTurningKnobSettings(shape: WorkplaneShape): Record<string, string | number> {
+  const plan = turningKnobPlan(turningKnobFieldsOf(shape));
+  const out: Record<string, string | number> = {
+    turningKnobGrip: plan.grip,
+  };
+  if (plan.grip === "star") {
+    out.turningKnobDiameter = plan.diameter;
+    out.turningKnobLobes = plan.lobes;
+    out.turningKnobNotchDepth = plan.notchDepth;
+    out.turningKnobTipRadius = plan.tipRadius;
+  } else if (plan.grip === "wing" || plan.grip === "pointer") {
+    out.turningKnobLength = plan.length;
+    out.turningKnobHubDiameter = plan.hubDiameter;
+    out.turningKnobArmWidth = plan.armWidth;
+    out.turningKnobArmTipWidth = plan.armTipWidth;
+  } else {
+    out.turningKnobDiameter = plan.diameter;
+    out.turningKnobFlutes = plan.flutes;
+    out.turningKnobFluteDepth = plan.fluteDepth;
+  }
+  out.turningKnobCollarHeight = plan.collarHeight;
+  if (plan.collarHeight > 0) out.turningKnobCollarDiameter = plan.collarDiameter;
+  out.turningKnobChamfer = plan.chamfer;
+  out.turningKnobCenter = plan.center;
+  if (plan.center === "hex") {
+    out.turningKnobHexSize = plan.hexSize;
+    if (plan.hexSize === "custom") {
+      out.turningKnobHexAcrossFlats = plan.hexAcrossFlats;
+      out.turningKnobHexHoleDiameter = plan.hexHoleDiameter;
+    }
+    out.turningKnobPocketDepth = plan.pocketDepth;
+    out.turningKnobPocketSide = plan.pocketSide;
+    out.turningKnobPocketRoom = plan.pocketRoom;
+  } else if (plan.center === "insert") {
+    out.turningKnobInsertSize = plan.insertSize;
+    if (plan.insertSize === CUSTOM_THREAD_INSERT) {
+      out.turningKnobInsertDiameter = plan.insertDiameter;
+      out.turningKnobInsertLength = plan.insertLength;
+    }
+  } else if (plan.center === "shaft") {
+    out.centerHoleSize = plan.centerHoleSize;
+    if (plan.boreForm && plan.boreForm !== "round") {
+      out.boreForm = plan.boreForm;
+      out.boreFlat = plan.boreFlat;
+      if (plan.boreForm === "spline") out.boreTeeth = plan.boreTeeth;
+      if (plan.boreRotation !== 0) out.boreRotation = plan.boreRotation;
+    }
+    if (plan.boreClearance > 0) out.boreClearance = plan.boreClearance;
+    out.turningKnobHoleDepth = plan.holeDepth;
+  } else if (plan.center === "round") {
+    out.centerHoleSize = plan.centerHoleSize;
+    out.turningKnobHoleDepth = plan.holeDepth;
+  }
+  return out;
+}
+
+/** The shelf connector's active values as built (shelfConnectorPlan), matching ShapeInspector. */
+function mcpShelfConnectorSettings(shape: WorkplaneShape): Record<string, string | number | boolean> {
+  const plan = shelfConnectorPlan(shelfConnectorFieldsOf(shape));
+  const is3d = plan.type === "corner3d";
+  const out: Record<string, string | number | boolean> = {
+    shelfConnectorType: plan.type,
+    ...(is3d ? { shelfConnectorStandOnCorner: plan.standOnCorner } : {}),
+    shelfConnectorPerArm: plan.perArm,
+    shelfConnectorClearance: plan.clearance,
+    shelfConnectorArmLength: plan.armLength,
+    ...(!is3d ? { shelfConnectorGripDepth: plan.gripDepth } : {}),
+    shelfConnectorWall: plan.wall,
+    ...(!is3d ? { shelfConnectorBase: plan.base, shelfConnectorBaseScrews: plan.baseScrewsEnabled } : {}),
+    shelfConnectorSideScrews: plan.sideScrewsEnabled,
+  };
+  if (plan.perArm) {
+    if (plan.arms.includes("right")) out.shelfConnectorBoardRight = plan.armBoards.right;
+    if (plan.arms.includes("left")) out.shelfConnectorBoardLeft = plan.armBoards.left;
+    if (plan.arms.includes("front")) out.shelfConnectorBoardFront = plan.armBoards.front;
+    if (plan.arms.includes("back")) out.shelfConnectorBoardBack = plan.armBoards.back;
+    if (plan.arms.includes("bottom")) out.shelfConnectorBoardBottom = plan.armBoards.bottom;
+    if (plan.arms.includes("side")) out.shelfConnectorBoardSide = plan.armBoards.side;
+    if (plan.hasUnequalOpposite) out.shelfConnectorAlign = plan.align;
+  } else {
+    out.shelfConnectorBoardThickness = plan.boardThickness;
+  }
+  if (plan.type !== "straight") {
+    out.shelfConnectorBrace = plan.brace;
+    if (plan.brace !== "none") out.shelfConnectorBraceSize = plan.braceSize;
+  }
+  if ((!is3d && plan.baseScrewsEnabled) || plan.sideScrewsEnabled) {
+    out.shelfConnectorScrewHole = plan.screwHole;
+    out.shelfConnectorScrewHead = plan.screwHead;
+  }
+  return out;
 }

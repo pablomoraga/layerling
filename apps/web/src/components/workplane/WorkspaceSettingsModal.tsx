@@ -1,15 +1,24 @@
 "use client";
 
+import { BROWSER_BACK_EVENT, BROWSER_BACK_LEAVES_STORAGE_KEY, readBrowserBackLeaves, writeBrowserBackLeaves } from "@/lib/browserBackGuard";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { RibbonButtonsSetting } from "@/components/workplane/RibbonButtonsSetting";
 import { ViewBarButtonsSetting } from "@/components/workplane/ViewBarButtonsSetting";
+import { MAX_SHAPED_BULGE, MAX_SHAPED_RIM, MAX_SHAPED_WALL, MAX_SHAPED_WIDEST, MIN_SHAPED_WIDEST, normalizeShapedBottomMode, SHAPED_BOTTOM_MODES, SHAPED_CYLINDER_DEFAULTS } from "@/lib/shapedCylinderSettings";
 import type { GuideSection } from "@/lib/guideLinks";
+import {
+  DEFAULT_EGG_BEAD, DEFAULT_EGG_HEIGHT, DEFAULT_EGG_HOLE, DEFAULT_EGG_NECK, DEFAULT_EGG_PARTS, DEFAULT_EGG_PITCH, DEFAULT_EGG_WALL, DEFAULT_EGG_WIDTH, EGG_PARTS, MAX_EGG_BEAD, MAX_EGG_GAP, MAX_EGG_HOLE,
+  MAX_EGG_NECK, MAX_EGG_PITCH, MAX_EGG_SIDES, MAX_EGG_SIZE, MAX_EGG_WALL, MIN_EGG_BEAD, MIN_EGG_GAP, MIN_EGG_NECK, MIN_EGG_PITCH, MIN_EGG_SIDES, MIN_EGG_SIZE, MIN_EGG_WALL, eggGapStart, eggSides, normalizeEggSides,
+} from "@/lib/eggPlan";
+import {
+  DEFAULT_EGG_CRACK_DEPTH, DEFAULT_EGG_CRACK_WIDTH, DEFAULT_EGG_TEETH, MAX_EGG_CRACK_DEPTH, MAX_EGG_CRACK_WIDTH, MAX_EGG_TEETH, MIN_EGG_CRACK_DEPTH, MIN_EGG_CRACK_WIDTH, MIN_EGG_TEETH,
+} from "@/lib/eggCrack";
 import { MAX_OVERHANG_ANGLE, MIN_OVERHANG_ANGLE } from "@/lib/overhangLimits";
 import { ArchiveRestore, ArrowDownWideNarrow, Box as BoxIcon, ChevronDown, ChevronUp, Download, GripVertical, Grid3X3, History, MousePointer2, Palette, PanelTop, Plus, RotateCcw, Ruler, Search, Trash2, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { isSaveShortcut } from "@/lib/keyPressed";
-import { escapeWasHandled } from "@/lib/escapeHandled";
+import { escapeWasHandled, markEscapeHandled } from "@/lib/escapeHandled";
 import { useSettingsSearch } from "@/lib/useSettingsSearch";
 import { useMovablePanel } from "@/lib/useMovablePanel";
 import { SpaceMouseSetting } from "@/components/workplane/SpaceMouseSetting";
@@ -20,6 +29,8 @@ import { WorkspaceProfiles } from "@/components/workplane/WorkspaceProfiles";
 import { SettingsFileButtons } from "@/components/workplane/SettingsFileButtons";
 import { FileBackupSettingsSection } from "@/components/workplane/FileBackupSettingsSection";
 import { createPortal } from "react-dom";
+import { BUILT_IN_TEXT_FONTS } from "@/lib/textFontNames";
+import { customFontList, onCustomFontsChanged, textFontLabel } from "@/lib/textFonts";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { APP_THEME_OPTIONS, type AppThemePreference } from "@/lib/appTheme";
 import { setToolbarSize, TOOLBAR_SIZE_OPTIONS, type ToolbarSize } from "@/lib/toolbarSize";
@@ -52,7 +63,6 @@ import {
   DEFAULT_THREAD_HEAD,
   DEFAULT_THREAD_PITCH,
   DEFAULT_THREAD_PROFILE,
-  DEFAULT_THREAD_QUALITY,
   DEFAULT_THREAD_ROLE,
   MAX_THREAD_CLEARANCE,
   MAX_THREAD_DIAMETER,
@@ -61,6 +71,7 @@ import {
   MIN_THREAD_DIAMETER,
   MIN_THREAD_QUALITY,
   threadPitchLimits,
+  threadQualityForDiameter,
   defaultThreadChamfer,
 } from "@/lib/threadGeometry";
 import {
@@ -102,12 +113,22 @@ import {
   MIN_BENT_TUBE_SIZE,
   MIN_BENT_TUBE_WALL,
 } from "@/lib/bentTubeGeometry";
-import { numberLocale, t, type MessageKey } from "@/lib/i18n";
+import { numberLocale, shownNumber, t, type MessageKey } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
-import { readStartCornerRulerPlace, readStartWithCornerRuler, writeStartCornerRulerPlace, writeStartWithCornerRuler, type StartCornerRulerPlace } from "@/lib/cornerRulerStore";
-import { measurementOptionLabel, normalizeScaleForUnits, parseMeasurementInput, scaleOptionsForUnits, WORKSPACE_UNIT_OPTIONS, parseLengthInput } from "@/lib/measurementUnits";
+import {
+  readStartCornerRulerPlace,
+  readStartWithCornerRuler,
+  START_CORNER_RULER_EVENT,
+  START_CORNER_RULER_PLACE_STORAGE_KEY,
+  START_WITH_CORNER_RULER_STORAGE_KEY,
+  writeStartCornerRulerPlace,
+  writeStartWithCornerRuler,
+  type StartCornerRulerPlace,
+} from "@/lib/cornerRulerStore";
+import { formatLengthWithUnit, lengthDisplayUnit, measurementOptionLabel, normalizeScaleForUnits, parseMeasurementInput, scaleOptionsForUnits, WORKSPACE_UNIT_OPTIONS, parseLengthInput } from "@/lib/measurementUnits";
 import { shapeAssetDefaultDimensions, shapeAssetLabel, shapeAssetSpecialDefaults, toolbarShapeAssets } from "@/lib/shapeCatalog";
-import { BOOLEAN_TRIANGLE_LIMIT_PRESETS, BOOLEAN_TRIANGLE_LIMIT_STEP, DEFAULT_WORKPLANE_WORKSPACE, HOLE_OPACITY_MAX, HOLE_OPACITY_MIN, effectiveHoleOpacity, ZOOM_SPEED_SLIDER_MAX, PAN_SPEED_SLIDER_MAX, MAX_BOOLEAN_TRIANGLE_LIMIT, MAX_CUSTOM_SHAPE_DIMENSION, MAX_HIGH_RESOLUTION_SIDES, MAX_HIGH_RESOLUTION_STEPS, MIN_BOOLEAN_TRIANGLE_LIMIT, MIN_CUSTOM_SHAPE_DIMENSION, booleanTriangleLimitPreset, workspaceForUnits, snapGridForUnits, type BooleanTriangleLimitPreset, DEFAULT_SNAP_GRID, MAX_CUSTOM_SNAP_GRID, MAX_CUSTOM_SNAP_GRID_NAME, MAX_CUSTOM_SNAP_GRIDS, MIN_CUSTOM_SNAP_GRID, customSnapGridDivisors, customSnapGridLabel, customSnapGridSize, moveCustomSnapGrid, normalizeMouseScheme, parseCustomSnapGrid, readWorkspaceDefault, resetGridInSavedDefault, snapGridOptions, sortCustomSnapGridsBySize, standardGridSettings, workspaceWithSavedDefault } from "@/lib/workplaneSettings";
+import { BOOLEAN_TRIANGLE_LIMIT_PRESETS, BOOLEAN_TRIANGLE_LIMIT_STEP, DEFAULT_HOLE_COLOR, DEFAULT_WORKPLANE_WORKSPACE, HOLE_OPACITY_MAX, HOLE_OPACITY_MIN, effectiveHoleOpacity, ZOOM_SPEED_SLIDER_MAX, PAN_SPEED_SLIDER_MAX, MAX_BOOLEAN_TRIANGLE_LIMIT, MAX_CUSTOM_SHAPE_DIMENSION, MAX_GRID_BLOCK_SIZE, MAX_HIGH_RESOLUTION_SIDES, MAX_HIGH_RESOLUTION_STEPS, MAX_WORKSPACE_SIZE, MIN_BOOLEAN_TRIANGLE_LIMIT, MIN_CUSTOM_SHAPE_DIMENSION, MIN_GRID_BLOCK_SIZE, MIN_WORKSPACE_SIZE, booleanTriangleLimitPreset, workspaceForUnits, snapGridForUnits, type BooleanTriangleLimitPreset, DEFAULT_SNAP_GRID, MAX_CUSTOM_SNAP_GRID, MAX_CUSTOM_SNAP_GRID_NAME, MAX_CUSTOM_SNAP_GRIDS, MIN_CUSTOM_SNAP_GRID, customSnapGridDivisors, customSnapGridLabel, customSnapGridSize, moveCustomSnapGrid, normalizeFlushFaces, normalizeHoleColorMode, normalizeMouseScheme, parseCustomSnapGrid, readWorkspaceDefault, resetGridInSavedDefault, snapGridOptions, sortCustomSnapGridsBySize, standardGridSettings, workspaceWithSavedDefault } from "@/lib/workplaneSettings";
+import { storeViewHabits } from "@/lib/viewHabits";
 import { DEFAULT_SKETCH_BACKGROUND, DEFAULT_SKETCH_GRID_COLOR, DEFAULT_SKETCH_PLATE_COLOR, IMPERIAL_GRID_BLOCK_PRESETS, inchGridPresetMm, workplaneGridPalette } from "@/lib/workplaneGrid";
 import type { BentTubeProfile, CustomSnapGrid, GearProfile, GearType, GridSize, MouseScheme, ShapeCustomization, ShapeKind, ThreadHand, ThreadHead, ThreadProfile, ThreadRole, WorkplaneWorkspaceSettings } from "@/types/layerling";
 import { DEFAULT_LOFT } from "@/lib/loftGeometry";
@@ -115,7 +136,7 @@ import { DEFAULT_GRIDFINITY_TRAY_SIZE, normalizeGridfinityType } from "@/lib/gri
 import { selectWholeValue } from "@/lib/numberField";
 import { normalizeHexColor } from "@/lib/coloredImport";
 import { SOLID_COLORS } from "@/lib/solidColors";
-import { capturePointer } from "@/lib/pointerCapture";
+import { capturePointer, dragHeldByAnotherPointer } from "@/lib/pointerCapture";
 import {
   DEFAULT_PULLEY_BELT_WIDTH,
   DEFAULT_PULLEY_BORE,
@@ -149,8 +170,80 @@ import {
   MIN_PULLEY_TEETH,
   normalizePulleyGroove,
 } from "@/lib/pulleyGeometry";
+import {
+  DEFAULT_BEARING_BORE,
+  DEFAULT_BEARING_CLEARANCE,
+  DEFAULT_BEARING_OUTER_DIAMETER,
+  DEFAULT_BEARING_RIDGE_DEPTH,
+  DEFAULT_BEARING_WIDTH,
+  MIN_BEARING_BORE,
+  MAX_BEARING_BORE,
+  MIN_BEARING_CLEARANCE,
+  MAX_BEARING_CLEARANCE,
+  MIN_BEARING_OUTER_DIAMETER,
+  MAX_BEARING_OUTER_DIAMETER,
+  MIN_BEARING_RIDGE_DEPTH,
+  MAX_BEARING_RIDGE_DEPTH,
+  MIN_BEARING_WIDTH,
+  MAX_BEARING_WIDTH,
+} from "@/lib/bearingGeometry";
 import { MAX_TEXT_LENGTH } from "@/lib/textLength";
 import { DEFAULT_KEYHOLE_LIP, DEFAULT_KEYHOLE_SHANK, MIN_KEYHOLE_LIP, MIN_KEYHOLE_MARGIN } from "@/lib/keyholeShape";
+import { CORRUGATED_TYPES, corrugatedDefaultsForType, corrugatedLayout, corrugatedStartFields, MIN_CORRUGATED_PITCH, MIN_CORRUGATED_THICKNESS, normalizeCorrugatedType } from "@/lib/corrugatedSheet";
+import { DEFAULT_GEM_CROWN, DEFAULT_GEM_CUT, DEFAULT_GEM_GIRDLE, DEFAULT_GEM_TABLE, GEM_CUTS, gemstoneLayout, MAX_GEM_CROWN, MAX_GEM_TABLE, MIN_GEM_CROWN, MIN_GEM_GIRDLE, MIN_GEM_TABLE } from "@/lib/gemstone";
+import {
+  DEFAULT_TURNING_KNOB_CENTER,
+  DEFAULT_TURNING_KNOB_CHAMFER,
+  DEFAULT_TURNING_KNOB_COLLAR_DIAMETER,
+  DEFAULT_TURNING_KNOB_COLLAR_HEIGHT,
+  DEFAULT_TURNING_KNOB_DIAMETER,
+  DEFAULT_TURNING_KNOB_FLUTES,
+  DEFAULT_TURNING_KNOB_GRIP,
+  DEFAULT_TURNING_KNOB_HEX_SIZE,
+  DEFAULT_TURNING_KNOB_HUB_DIAMETER,
+  DEFAULT_TURNING_KNOB_LOBES,
+  DEFAULT_TURNING_KNOB_POINTER_LENGTH,
+  DEFAULT_TURNING_KNOB_WING_LENGTH,
+  TURNING_KNOB_MAX_DIAMETER,
+  TURNING_KNOB_MAX_LOBES,
+  TURNING_KNOB_METRIC_HEX_SIZES,
+  TURNING_KNOB_MIN_LOBES,
+  turningKnobPlan,
+} from "@/lib/turningKnob";
+import {
+  DEFAULT_SHELF_CONNECTOR_ARM_LENGTH,
+  DEFAULT_SHELF_CONNECTOR_BASE,
+  DEFAULT_SHELF_CONNECTOR_BOARD,
+  DEFAULT_SHELF_CONNECTOR_BRACE,
+  DEFAULT_SHELF_CONNECTOR_BRACE_SIZE,
+  DEFAULT_SHELF_CONNECTOR_CLEARANCE,
+  DEFAULT_SHELF_CONNECTOR_GRIP_DEPTH,
+  DEFAULT_SHELF_CONNECTOR_SCREW_HEAD,
+  DEFAULT_SHELF_CONNECTOR_SCREW_HOLE,
+  DEFAULT_SHELF_CONNECTOR_TYPE,
+  DEFAULT_SHELF_CONNECTOR_WALL,
+  SHELF_CONNECTOR_BRACES,
+  SHELF_CONNECTOR_MAX_ARM_LENGTH,
+  SHELF_CONNECTOR_MAX_BASE,
+  SHELF_CONNECTOR_MAX_BOARD,
+  SHELF_CONNECTOR_MAX_CLEARANCE,
+  SHELF_CONNECTOR_MAX_GRIP_DEPTH,
+  SHELF_CONNECTOR_MAX_SCREW_HEAD,
+  SHELF_CONNECTOR_MAX_SCREW_HOLE,
+  SHELF_CONNECTOR_MAX_WALL,
+  SHELF_CONNECTOR_MIN_ARM_LENGTH,
+  SHELF_CONNECTOR_MIN_BASE,
+  SHELF_CONNECTOR_MIN_BOARD,
+  SHELF_CONNECTOR_MIN_BRACE_SIZE,
+  SHELF_CONNECTOR_MIN_CLEARANCE,
+  SHELF_CONNECTOR_MIN_GRIP_DEPTH,
+  SHELF_CONNECTOR_MIN_SCREW_HOLE,
+  SHELF_CONNECTOR_MIN_WALL,
+  SHELF_CONNECTOR_TYPES,
+  shelfConnectorPlan,
+} from "@/lib/shelfConnector";
+import { MAX_PROFILE_BAR_CLEARANCE, MIN_PROFILE_BAR_SLOT, MIN_PROFILE_BAR_WALL, normalizeProfileBarType, PROFILE_BAR_TYPES, profileBarClearancePatch, profileBarDefaultsForType, profileBarLayout, profileBarStartFields, profileBarStartSize } from "@/lib/profileBar";
+import { DEFAULT_ARROW_ANGLE, DEFAULT_ARROW_HEAD, DEFAULT_ARROW_HEAD_WIDTH, DEFAULT_ARROW_SHAFT, MAX_ARROW_ANGLE, MIN_ARROW_ANGLE, MIN_ARROW_HEAD, MIN_ARROW_SHAFT } from "@/lib/arrowShape";
 import { DEFAULT_HIRTH_BORE, DEFAULT_HIRTH_TEETH, MAX_HIRTH_TEETH, MIN_HIRTH_TEETH, MIN_HIRTH_TOOTH_HEIGHT, hirthBoreLimit, hirthToothHeightLimit } from "@/lib/hirthGeometry";
 
 type WorkspaceSettings = WorkplaneWorkspaceSettings;
@@ -158,13 +251,13 @@ type WorkspaceSettingsSection = "appearance" | "controls" | "output" | "ribbon" 
 // The question mark of each tab opens that tab's own part of the guide.
 const SETTINGS_HELP_SECTION: Record<WorkspaceSettingsSection, GuideSection> = {
   appearance: "settingsAppearance",
-  controls: "settingsControls",
-  output: "exporting",
+  controls: "settingsSelecting",
+  output: "settingsOutput",
   ribbon: "ribbonButtons",
   measurement: "settingsMeasurement",
   workplane: "settingsWorkplane",
-  shapes: "shapeSettings",
-  history: "backingUp",
+  shapes: "settingsShapes",
+  history: "settingsHistory",
   backups: "fileBackups",
 };
 
@@ -187,10 +280,6 @@ const MOUSE_SCHEME_HINTS: Record<MouseScheme, MessageKey> = {
   solidworks: "workspace.mouseSchemeSolidWorksHint",
   slicer: "workspace.mouseSchemeSlicerHint",
 };
-const MIN_WORKSPACE_SIZE = 60;
-const MAX_WORKSPACE_SIZE = 5000;
-const MIN_GRID_BLOCK_SIZE = 1;
-const MAX_GRID_BLOCK_SIZE = 200;
 const WORKSPACE_SIZE_PRESETS = [
   { label: "200 x 200 mm", width: 200, depth: 200 },
   { label: "300 x 300 mm", width: 300, depth: 300 },
@@ -239,7 +328,6 @@ const BOOLEAN_LIMIT_PRESET_LABEL_KEYS: Record<BooleanTriangleLimitPreset, Messag
   fast: "workspace.booleanTriangleLimitFast",
 };
 const HISTORY_CUSTOM_DEFAULT = 250;
-const TEXT_FONT_OPTIONS = ["Multilanguage", "Sans", "Serif", "Script", "Monospace", "Rounded", "Stencil", "Japanese"];
 const GEAR_TYPE_OPTIONS: Array<{ value: GearType; label: MessageKey }> = [
   { value: "spur", label: "gear.spur" },
   { value: "helical", label: "gear.helical" },
@@ -289,19 +377,27 @@ const BENT_TUBE_PROFILE_OPTIONS: Array<{ value: BentTubeProfile; label: MessageK
   { value: "hexagon", label: "bentTube.profileHexagon" },
   { value: "octagon", label: "bentTube.profileOctagon" },
 ];
-/** The bent tube's own outer profiles also have the rectangle (its width is a setting of its own); the inner one and the straight tube keep the four. */
+/** The bent tube's own outer profiles also have the rectangle and the U channel (their width is a setting of its own); the inner one and the straight tube keep the four. */
 const BENT_TUBE_OUTER_PROFILE_OPTIONS: Array<{ value: BentTubeProfile; label: MessageKey }> = [
   ...BENT_TUBE_PROFILE_OPTIONS,
   { value: "rectangle", label: "bentTube.profileRectangle" },
+  { value: "uChannel", label: "bentTube.profileUChannel" },
 ];
 
-type ShapeSpecialNumberKey = "steps" | "sides" | "keyholeShank" | "keyholeLip" | "bevel" | "segments" | "topRadius" | "baseRadius" | "teeth" | "toothSize" | "toothWidth" | "centerHoleSize" | "helixAngle" | "helixQuality" | "gearPressureAngle" | "gearBacklash" | "gearRim" | "threadDiameter" | "threadPitch" | "threadClearance" | "threadBoltClearance" | "threadAxialClearance" | "threadQuality" | "threadChamfer" | "threadHeadChamfer" | "springTurns" | "springWire" | "springInner" | "springQuality" | "topWidth" | "topDepth" | "starPoints" | "starInnerSize" | "starOuterFillet" | "starInnerFillet" | "starQuality" | "heartTipFillet" | "heartQuality" | "crescentThickness" | "crescentTipFillet" | "crescentQuality" | "honeycombCellSize" | "honeycombWallThickness" | "honeycombFrameWidth" | "dovetailNeckWidth" | "dovetailClearance" | "skadisClearance" | "skadisFillet" | "skadisRound" | "skadisArm" | "skadisArmThickness" | "skadisTip" | "skadisOpening" | "skadisForkGap" | "skadisLabelHeight" | "skadisLabelThickness" | "skadisNotchWidth" | "skadisNotchDepth" | "hingeKnuckles" | "hingePinDiameter" | "hingeLeafThickness" | "hingeClearance" | "screwHoleShaft" | "screwHoleHeadDepth" | "screwHoleAngle" | "cornerFillet" | "topBottomFillet" | "roundedBoxQuality" | "bentTubeSize" | "bentTubeProfileWidth" | "bentTubeWall" | "bentTubeQuality" | "knurlCount" | "knurlDepth" | "knurlAngle" | "knurlChamfer"
+type ShapeSpecialNumberKey = "corrugatedThickness" | "corrugatedPitch" | "profileBarWeb" | "profileBarFlange" | "profileBarRadius" | "profileBarSlot" | "profileBarBore" | "profileBarClearance" | "steps" | "sides" | "arrowShaft" | "arrowHead" | "arrowHeadWidth" | "arrowAngle" | "keyholeShank" | "keyholeLip" | "bevel" | "segments" | "topRadius" | "baseRadius" | "teeth" | "toothSize" | "toothWidth" | "centerHoleSize" | "helixAngle" | "helixQuality" | "gearPressureAngle" | "gearBacklash" | "gearRim" | "threadDiameter" | "threadPitch" | "threadClearance" | "threadBoltClearance" | "threadAxialClearance" | "threadQuality" | "threadChamfer" | "threadHeadChamfer" | "springTurns" | "springWire" | "springInner" | "springQuality" | "topWidth" | "topDepth" | "starPoints" | "starInnerSize" | "starOuterFillet" | "starInnerFillet" | "starQuality" | "heartTipFillet" | "heartQuality" | "crescentThickness" | "crescentTipFillet" | "crescentQuality" | "honeycombCellSize" | "honeycombWallThickness" | "honeycombFrameWidth" | "dovetailNeckWidth" | "dovetailClearance" | "skadisClearance" | "skadisFillet" | "skadisRound" | "skadisArm" | "skadisArmThickness" | "skadisTip" | "skadisOpening" | "skadisForkGap" | "skadisLabelHeight" | "skadisLabelThickness" | "skadisNotchWidth" | "skadisNotchDepth" | "hingeKnuckles" | "hingePinDiameter" | "hingeLeafThickness" | "hingeClearance" | "screwHoleShaft" | "screwHoleHeadDepth" | "screwHoleAngle" | "cornerFillet" | "topBottomFillet" | "roundedBoxQuality" | "bentTubeSize" | "bentTubeProfileWidth" | "bentTubeWall" | "bentTubeQuality" | "knurlCount" | "knurlDepth" | "knurlAngle" | "knurlChamfer"
   | "loftBottomWidth" | "loftBottomDepth" | "loftTopWidth" | "loftTopDepth" | "loftWall"
   | "pulleyDiameter" | "pulleyGrooveAngle" | "pulleyGrooveDepth" | "pulleyGrooveWidth" | "pulleyRopeDiameter" | "pulleyBeltWidth" | "pulleyFlange" | "pulleyFlangeRise" | "pulleyHubHeight" | "pulleyHubDiameter"
-  | "wormStarts" | "wormDiameterFactor" | "ratchetToothDepth";
+  | "shapedTop" | "shapedBottom" | "shapedTopRim" | "shapedBottomRim" | "shapedWall" | "shapedSide" | "shapedWidest" | "shapedFullness"
+  | "turningKnobDiameter" | "turningKnobLobes" | "turningKnobLength" | "turningKnobHubDiameter" | "turningKnobFlutes" | "turningKnobCollarHeight" | "turningKnobCollarDiameter" | "turningKnobChamfer"
+  | "shelfConnectorBoardThickness" | "shelfConnectorClearance" | "shelfConnectorArmLength" | "shelfConnectorGripDepth" | "shelfConnectorWall" | "shelfConnectorBase" | "shelfConnectorBraceSize" | "shelfConnectorScrewHole" | "shelfConnectorScrewHead"
+  | "eggWidth" | "eggHeight" | "eggHole" | "eggWall" | "eggNeck" | "eggPitch" | "eggGap" | "eggBead" | "eggTeeth" | "eggCrackWidth" | "eggCrackDepth"
+  | "bearingBore" | "bearingOuterDiameter" | "bearingWidth" | "bearingClearance" | "bearingRidgeDepth"
+  | "wormStarts" | "wormDiameterFactor" | "ratchetToothDepth"
+  | "gemTable" | "gemCrown" | "gemGirdle"
+  | "trapezohedronTopFlat" | "trapezohedronBottomFlat";
 type ShapeSpecialField =
   | { type: "number"; key: ShapeSpecialNumberKey; label: string; defaultValue: number; min: number; max: number; step?: number; unit?: string }
-  | { type: "select"; key: "font" | "gearType" | "gearProfile" | "wormHand" | "ratchetDirection" | "pulleyGroove" | "threadRole" | "threadHead" | "threadHand" | "threadProfile" | "springHand" | "springForm" | "springPattern" | "springEnds" | "bentTubeProfile" | "bentTubeInnerProfile" | "knurlPattern" | "gridfinityType" | "loftBottomOutline" | "loftTopOutline"; label: string; defaultValue: string; options: Array<{ value: string; label: string }> }
+  | { type: "select"; key: "font" | "gearType" | "gearProfile" | "wormHand" | "ratchetDirection" | "pulleyGroove" | "threadRole" | "threadHead" | "threadHand" | "threadProfile" | "springHand" | "springForm" | "springPattern" | "springEnds" | "bentTubeProfile" | "bentTubeInnerProfile" | "knurlPattern" | "gridfinityType" | "loftBottomOutline" | "loftTopOutline" | "arrowStyle" | "eggParts" | "profileBarType" | "corrugatedType" | "gemCut" | "shapedBottomMode" | "turningKnobGrip" | "turningKnobCenter" | "turningKnobHexSize" | "shelfConnectorType" | "shelfConnectorBrace"; label: string; defaultValue: string; options: Array<{ value: string; label: string }> }
   | { type: "text"; key: "text"; label: string; defaultValue: string; maxLength: number };
 
 function clamp(value: number, min: number, max: number) {
@@ -319,6 +415,16 @@ function isHistoryLimitPreset(value: unknown): value is 30 | 50 | 100 {
   return value === 30 || value === 50 || value === 100;
 }
 
+/** The built-in fonts and those of one's own; a default this browser has no font for stays in the list, named as missing. */
+function textFontDefaultOptions(chosen: string | undefined) {
+  const options = [
+    ...BUILT_IN_TEXT_FONTS.map((value) => ({ value, label: value })),
+    ...customFontList().map((font) => ({ value: font.id, label: font.name })),
+  ];
+  if (chosen && !options.some((option) => option.value === chosen)) options.push({ value: chosen, label: textFontLabel(chosen) ?? t("font.missing") });
+  return options;
+}
+
 export function specialFieldsForShape(
   kind: ShapeKind,
   dimensions: { width: number; depth: number; height: number },
@@ -326,7 +432,7 @@ export function specialFieldsForShape(
   printerPlay: number | null = null,
 ): ShapeSpecialField[] {
   // A clearance that follows the printer's play starts from it here too, as a new shape of the kind does.
-  const defaults = { ...shapeAssetSpecialDefaults(kind, dimensions), ...printerPlayShapeStart(kind, printerPlay) };
+  const defaults = { ...shapeAssetSpecialDefaults(kind, dimensions), ...printerPlayShapeStart(kind, printerPlay, customization) };
   // Ohne eigene Angabe folgt die Seitenzahl der Groesse; hier steht, was das
   // bei den Vorgabemassen ergibt. Eine eingetragene Zahl haelt sie fest.
   // The curved cone's top and bend are kept as shares; "Save as default" on its card keeps them.
@@ -366,6 +472,51 @@ export function specialFieldsForShape(
   if (kind === "trapezohedron") {
     return [
       { type: "number", key: "sides", label: t("prop.sides"), defaultValue: defaults.sides ?? 5, min: 3, max: 24, step: 1 },
+      { type: "number", key: "trapezohedronTopFlat", label: t("prop.trapezohedronTopFlat"), defaultValue: defaults.trapezohedronTopFlat ?? 0, min: 0, max: 100, step: 1 },
+      { type: "number", key: "trapezohedronBottomFlat", label: t("prop.trapezohedronBottomFlat"), defaultValue: defaults.trapezohedronBottomFlat ?? 0, min: 0, max: 100, step: 1 },
+    ];
+  }
+  if (kind === "shapedCylinder") {
+    const number = (key: "shapedTop" | "shapedBottom" | "shapedTopRim" | "shapedBottomRim" | "shapedWall" | "shapedSide" | "shapedWidest" | "shapedFullness", min: number, max: number, step: number, unit?: string): ShapeSpecialField =>
+      ({ type: "number", key, label: t(`prop.${key}`), defaultValue: SHAPED_CYLINDER_DEFAULTS[key], min, max, step, ...(unit ? { unit } : {}) });
+    const mode = normalizeShapedBottomMode(customization.shapedBottomMode);
+    return [
+      number("shapedTop", -MAX_SHAPED_BULGE, MAX_SHAPED_BULGE, 0.5, "mm"),
+      { type: "select", key: "shapedBottomMode", label: t("prop.shapedBottomMode"), defaultValue: SHAPED_CYLINDER_DEFAULTS.shapedBottomMode, options: SHAPED_BOTTOM_MODES.map((value) => ({ value, label: t(`shapedBottomMode.${value}`) })) },
+      // Tied to the top the bottom has no measure of its own.
+      ...(mode === "own" ? [number("shapedBottom", -MAX_SHAPED_BULGE, MAX_SHAPED_BULGE, 0.5, "mm")] : []),
+      number("shapedTopRim", 0, MAX_SHAPED_RIM, 0.1, "mm"),
+      number("shapedBottomRim", 0, MAX_SHAPED_RIM, 0.1, "mm"),
+      number("shapedWall", 0, MAX_SHAPED_WALL, 0.5, "mm"),
+      number("shapedSide", -100, 100, 1),
+      number("shapedWidest", MIN_SHAPED_WIDEST, MAX_SHAPED_WIDEST, 1),
+      number("shapedFullness", 0, 100, 1),
+    ];
+  }
+  if (kind === "egg") {
+    return [
+      { type: "select", key: "eggParts", label: t("prop.eggParts"), defaultValue: defaults.eggParts ?? DEFAULT_EGG_PARTS, options: EGG_PARTS.map((parts) => ({ value: parts, label: t(`eggParts.${parts}`) })) },
+      { type: "number", key: "eggWidth", label: t("prop.width"), defaultValue: defaults.eggWidth ?? DEFAULT_EGG_WIDTH, min: MIN_EGG_SIZE, max: MAX_EGG_SIZE, unit: "mm" },
+      { type: "number", key: "eggHeight", label: t("prop.height"), defaultValue: defaults.eggHeight ?? DEFAULT_EGG_HEIGHT, min: MIN_EGG_SIZE, max: MAX_EGG_SIZE, unit: "mm" },
+      { type: "number", key: "sides", label: t("prop.sides"), defaultValue: defaults.sides ?? eggSides({ ...defaults, ...customization }), min: MIN_EGG_SIDES, max: MAX_EGG_SIDES, step: 4 },
+      { type: "number", key: "eggHole", label: t("prop.eggHole"), defaultValue: defaults.eggHole ?? DEFAULT_EGG_HOLE, min: 0, max: MAX_EGG_HOLE, step: 0.5, unit: "mm" },
+      { type: "number", key: "eggWall", label: t("prop.bentTubeWall"), defaultValue: defaults.eggWall ?? DEFAULT_EGG_WALL, min: MIN_EGG_WALL, max: MAX_EGG_WALL, step: 0.1, unit: "mm" },
+      { type: "number", key: "eggNeck", label: t("prop.eggNeck"), defaultValue: defaults.eggNeck ?? DEFAULT_EGG_NECK, min: MIN_EGG_NECK, max: MAX_EGG_NECK, step: 0.5, unit: "mm" },
+      { type: "number", key: "eggPitch", label: t("prop.pitch"), defaultValue: defaults.eggPitch ?? DEFAULT_EGG_PITCH, min: MIN_EGG_PITCH, max: MAX_EGG_PITCH, step: 0.1, unit: "mm" },
+      { type: "number", key: "eggGap", label: t("prop.bearingClearance"), defaultValue: eggGapStart(customization.eggParts, printerPlay), min: MIN_EGG_GAP, max: MAX_EGG_GAP, step: 0.05, unit: "mm" },
+      { type: "number", key: "eggBead", label: t("prop.eggBead"), defaultValue: defaults.eggBead ?? DEFAULT_EGG_BEAD, min: MIN_EGG_BEAD, max: MAX_EGG_BEAD, step: 0.01, unit: "mm" },
+      { type: "number", key: "eggTeeth", label: t("prop.eggTeeth"), defaultValue: defaults.eggTeeth ?? DEFAULT_EGG_TEETH, min: MIN_EGG_TEETH, max: MAX_EGG_TEETH, step: 1 },
+      { type: "number", key: "eggCrackWidth", label: t("prop.eggCrackWidth"), defaultValue: defaults.eggCrackWidth ?? DEFAULT_EGG_CRACK_WIDTH, min: MIN_EGG_CRACK_WIDTH, max: MAX_EGG_CRACK_WIDTH, step: 0.1, unit: "mm" },
+      { type: "number", key: "eggCrackDepth", label: t("prop.eggCrackDepth"), defaultValue: defaults.eggCrackDepth ?? DEFAULT_EGG_CRACK_DEPTH, min: MIN_EGG_CRACK_DEPTH, max: MAX_EGG_CRACK_DEPTH, step: 0.1, unit: "mm" },
+    ];
+  }
+  if (kind === "bearing") {
+    return [
+      { type: "number", key: "bearingBore", label: t("prop.bearingBore"), defaultValue: defaults.bearingBore ?? DEFAULT_BEARING_BORE, min: MIN_BEARING_BORE, max: MAX_BEARING_BORE, step: 0.5, unit: "mm" },
+      { type: "number", key: "bearingOuterDiameter", label: t("prop.bearingOuterDiameter"), defaultValue: defaults.bearingOuterDiameter ?? DEFAULT_BEARING_OUTER_DIAMETER, min: MIN_BEARING_OUTER_DIAMETER, max: MAX_BEARING_OUTER_DIAMETER, step: 0.5, unit: "mm" },
+      { type: "number", key: "bearingWidth", label: t("prop.bearingWidth"), defaultValue: defaults.bearingWidth ?? DEFAULT_BEARING_WIDTH, min: MIN_BEARING_WIDTH, max: MAX_BEARING_WIDTH, step: 0.5, unit: "mm" },
+      { type: "number", key: "bearingClearance", label: t("prop.bearingClearance"), defaultValue: defaults.bearingClearance ?? DEFAULT_BEARING_CLEARANCE, min: MIN_BEARING_CLEARANCE, max: MAX_BEARING_CLEARANCE, step: 0.05, unit: "mm" },
+      { type: "number", key: "bearingRidgeDepth", label: t("prop.bearingRidgeDepth"), defaultValue: defaults.bearingRidgeDepth ?? DEFAULT_BEARING_RIDGE_DEPTH, min: MIN_BEARING_RIDGE_DEPTH, max: MAX_BEARING_RIDGE_DEPTH, step: 0.1, unit: "mm" },
     ];
   }
   if (kind === "polygon") return [{ type: "number", key: "sides", label: t("prop.sides"), defaultValue: defaults.sides ?? 6, min: 3, max: 24, step: 1 }];
@@ -376,13 +527,13 @@ export function specialFieldsForShape(
       { type: "select", key: "bentTubeProfile", label: t("prop.bentTubeProfile"), defaultValue: defaults.bentTubeProfile ?? DEFAULT_BENT_TUBE_PROFILE, options: profileOptions },
       { type: "select", key: "bentTubeInnerProfile", label: t("prop.bentTubeInnerProfile"), defaultValue: defaults.bentTubeInnerProfile ?? DEFAULT_BENT_TUBE_INNER_PROFILE, options: [{ value: "none", label: t("bentTube.innerNone") }, ...profileOptions] },
       { type: "number", key: "sides", label: t("prop.sides"), defaultValue: defaults.sides ?? automaticSideCount(dimensions.width, dimensions.depth), min: 3, max: MAX_HIGH_RESOLUTION_SIDES, step: 1 },
-      { type: "number", key: "bevel", label: t("prop.bentTubeWall"), defaultValue: defaults.bevel ?? 4, min: 0.2, max: 20, unit: "mm" },
+      { type: "number", key: "bevel", label: t("prop.bentTubeWall"), defaultValue: defaults.bevel ?? 4, min: 0.1, max: 20, unit: "mm" },
     ];
   }
   if (kind === "text") {
     return [
       { type: "text", key: "text", label: t("prop.text"), defaultValue: defaults.text ?? "TEXT", maxLength: MAX_TEXT_LENGTH },
-      { type: "select", key: "font", label: t("prop.font"), defaultValue: defaults.font ?? "Multilanguage", options: TEXT_FONT_OPTIONS.map((value) => ({ value, label: value })) },
+      { type: "select", key: "font", label: t("prop.font"), defaultValue: defaults.font ?? "Multilanguage", options: textFontDefaultOptions(customization.font) },
       { type: "number", key: "bevel", label: t("prop.bevel"), defaultValue: defaults.bevel ?? 0, min: 0, max: 8, unit: "mm" },
       { type: "number", key: "segments", label: t("prop.segments"), defaultValue: defaults.segments ?? 0, min: 0, max: 24, step: 1 },
     ];
@@ -438,7 +589,7 @@ export function specialFieldsForShape(
       { type: "number", key: "threadAxialClearance", label: t("prop.axialClearance"), defaultValue: defaults.threadAxialClearance ?? DEFAULT_THREAD_AXIAL_CLEARANCE, min: 0, max: threadAxialClearanceLimit(defaults.threadPitch ?? DEFAULT_THREAD_PITCH), step: 0.05, unit: "mm" },
       { type: "number", key: "threadBoltClearance", label: t("prop.boltClearance"), defaultValue: defaults.threadBoltClearance ?? DEFAULT_THREAD_BOLT_CLEARANCE, min: MIN_THREAD_BOLT_CLEARANCE, max: MAX_THREAD_BOLT_CLEARANCE, unit: "mm" },
       { type: "number", key: "threadChamfer", label: t("prop.chamfer"), defaultValue: defaults.threadChamfer ?? defaultThreadChamfer(defaults.threadPitch ?? DEFAULT_THREAD_PITCH, defaults.threadProfile ?? DEFAULT_THREAD_PROFILE, defaults.threadRole ?? DEFAULT_THREAD_ROLE), min: 0, max: 40, unit: "mm" },
-      { type: "number", key: "threadQuality", label: t("prop.quality"), defaultValue: defaults.threadQuality ?? DEFAULT_THREAD_QUALITY, min: MIN_THREAD_QUALITY, max: MAX_THREAD_QUALITY, step: 6 },
+      { type: "number", key: "threadQuality", label: t("prop.quality"), defaultValue: threadQualityForDiameter(diameter, customization.threadProfile ?? defaults.threadProfile ?? DEFAULT_THREAD_PROFILE, customization.threadFlankAngle ?? defaults.threadFlankAngle), min: MIN_THREAD_QUALITY, max: MAX_THREAD_QUALITY, step: 6 },
     );
     return fields;
   }
@@ -569,6 +720,103 @@ export function specialFieldsForShape(
       { type: "number", key: "screwHoleHeadDepth", label: t("prop.finishingWasherSeatDepth"), defaultValue: defaults.screwHoleHeadDepth ?? 2.45, min: 0, max: Math.max(0.1, dimensions.height - 0.2), unit: "mm" },
       { type: "number", key: "screwHoleAngle", label: t("prop.screwHoleAngle"), defaultValue: defaults.screwHoleAngle ?? 90, min: 30, max: 150, step: 1, unit: "°" },
       { type: "number", key: "sides", label: t("prop.sides"), defaultValue: defaults.sides ?? automaticSideCount(dimensions.width, dimensions.depth), min: 3, max: MAX_HIGH_RESOLUTION_SIDES, step: 1 },
+    ];
+  }
+  if (kind === "arrow") {
+    return [
+      { type: "select", key: "arrowStyle", label: t("prop.arrowStyle"), defaultValue: defaults.arrowStyle ?? "straight", options: [{ value: "straight", label: t("arrow.straight") }, { value: "curved", label: t("arrow.curved") }] },
+      { type: "number", key: "arrowShaft", label: t("prop.arrowShaft"), defaultValue: defaults.arrowShaft ?? DEFAULT_ARROW_SHAFT, min: MIN_ARROW_SHAFT, max: 100, step: 0.1, unit: "mm" },
+      { type: "number", key: "arrowHead", label: t("prop.arrowHead"), defaultValue: defaults.arrowHead ?? DEFAULT_ARROW_HEAD, min: MIN_ARROW_HEAD, max: 100, step: 0.1, unit: "mm" },
+      { type: "number", key: "arrowHeadWidth", label: t("prop.arrowHeadWidth"), defaultValue: defaults.arrowHeadWidth ?? DEFAULT_ARROW_HEAD_WIDTH, min: 0.2, max: 100, step: 0.1, unit: "mm" },
+      { type: "number", key: "arrowAngle", label: t("prop.arrowAngle"), defaultValue: defaults.arrowAngle ?? DEFAULT_ARROW_ANGLE, min: MIN_ARROW_ANGLE, max: MAX_ARROW_ANGLE, step: 1, unit: "°" },
+    ];
+  }
+  if (kind === "corrugatedSheet") {
+    const start = corrugatedStartFields(normalizeCorrugatedType(customization.corrugatedType), dimensions.height);
+    const { limits } = corrugatedLayout({ ...start, ...customization, width: dimensions.width, height: dimensions.height });
+    return [
+      { type: "select", key: "corrugatedType", label: t("prop.corrugatedType"), defaultValue: "wave", options: CORRUGATED_TYPES.map((value) => ({ value, label: t(`corrugated.${value}`) })) },
+      { type: "number", key: "corrugatedThickness", label: t("prop.corrugatedThickness"), defaultValue: start.corrugatedThickness, min: MIN_CORRUGATED_THICKNESS, max: Math.max(MIN_CORRUGATED_THICKNESS, limits.thickness), step: 0.1, unit: "mm" },
+      { type: "number", key: "corrugatedPitch", label: t("prop.corrugatedPitch"), defaultValue: start.corrugatedPitch, min: MIN_CORRUGATED_PITCH, max: Math.max(MIN_CORRUGATED_PITCH, limits.pitch), step: 0.1, unit: "mm" },
+    ];
+  }
+  if (kind === "gemstone") {
+    const layout = gemstoneLayout({ ...customization, width: dimensions.width, depth: dimensions.depth, height: dimensions.height });
+    const isCabochon = layout.cut === "cabochon";
+    return [
+      { type: "select", key: "gemCut", label: t("prop.gemCut"), defaultValue: DEFAULT_GEM_CUT, options: GEM_CUTS.map((value) => ({ value, label: t(`gem.cut.${value}`) })) },
+      ...(!isCabochon ? [{ type: "number" as const, key: "gemTable" as const, label: t("prop.gemTable"), defaultValue: DEFAULT_GEM_TABLE, min: MIN_GEM_TABLE, max: MAX_GEM_TABLE, step: 0.01 }] : []),
+      ...(!isCabochon && !layout.flatBack ? [{ type: "number" as const, key: "gemCrown" as const, label: t("prop.gemCrown"), defaultValue: DEFAULT_GEM_CROWN, min: MIN_GEM_CROWN, max: MAX_GEM_CROWN, step: 0.01 }] : []),
+      { type: "number", key: "gemGirdle", label: t("prop.gemGirdle"), defaultValue: DEFAULT_GEM_GIRDLE, min: MIN_GEM_GIRDLE, max: Math.max(MIN_GEM_GIRDLE, layout.limits.girdle.max), step: 0.1, unit: "mm" },
+    ];
+  }
+  if (kind === "turningKnob") {
+    const plan = turningKnobPlan({ ...customization, height: dimensions.height });
+    return [
+      { type: "select", key: "turningKnobGrip", label: t("prop.turningKnobGrip"), defaultValue: DEFAULT_TURNING_KNOB_GRIP, options: (["star", "wing", "pointer", "fluted"] as const).map((value) => ({ value, label: t(`turningKnob.grip.${value}`) })) },
+      // Each grip has its own measures; the knob's box follows from them.
+      ...(plan.grip === "wing" || plan.grip === "pointer" ? [
+        { type: "number" as const, key: "turningKnobLength" as const, label: t("prop.length"), defaultValue: plan.grip === "wing" ? DEFAULT_TURNING_KNOB_WING_LENGTH : DEFAULT_TURNING_KNOB_POINTER_LENGTH, min: plan.limits.minLength, max: plan.limits.maxLength, step: 1, unit: "mm" },
+        { type: "number" as const, key: "turningKnobHubDiameter" as const, label: t("prop.turningKnobHubDiameter"), defaultValue: DEFAULT_TURNING_KNOB_HUB_DIAMETER, min: plan.limits.minHubDiameter, max: plan.limits.maxHubDiameter, step: 1, unit: "mm" },
+      ] : [
+        { type: "number" as const, key: "turningKnobDiameter" as const, label: t("prop.diameter"), defaultValue: DEFAULT_TURNING_KNOB_DIAMETER, min: plan.limits.minDiameter, max: TURNING_KNOB_MAX_DIAMETER, step: 1, unit: "mm" },
+        plan.grip === "fluted"
+          ? { type: "number" as const, key: "turningKnobFlutes" as const, label: t("prop.turningKnobFlutes"), defaultValue: DEFAULT_TURNING_KNOB_FLUTES, min: plan.limits.minFlutes, max: plan.limits.maxFlutes, step: 1 }
+          : { type: "number" as const, key: "turningKnobLobes" as const, label: t("prop.knobLobes"), defaultValue: DEFAULT_TURNING_KNOB_LOBES, min: TURNING_KNOB_MIN_LOBES, max: TURNING_KNOB_MAX_LOBES, step: 1 },
+      ]),
+      { type: "number", key: "turningKnobCollarHeight", label: t("prop.collarHeight"), defaultValue: DEFAULT_TURNING_KNOB_COLLAR_HEIGHT, min: 0, max: 80, step: 0.5, unit: "mm" },
+      { type: "number", key: "turningKnobCollarDiameter", label: t("prop.collarDiameter"), defaultValue: DEFAULT_TURNING_KNOB_COLLAR_DIAMETER, min: plan.limits.minCollarDiameter, max: plan.limits.maxCollarDiameter, step: 0.5, unit: "mm" },
+      { type: "number", key: "turningKnobChamfer", label: t("prop.chamfer"), defaultValue: DEFAULT_TURNING_KNOB_CHAMFER, min: 0, max: plan.limits.maxChamfer, step: 0.1, unit: "mm" },
+      { type: "select", key: "turningKnobCenter", label: t("prop.turningKnobCenter"), defaultValue: DEFAULT_TURNING_KNOB_CENTER, options: (["hex", "insert", "shaft", "round", "none"] as const).map((value) => ({ value, label: t(`turningKnob.center.${value}`) })) },
+      { type: "select", key: "turningKnobHexSize", label: t("prop.turningKnobHexSize"), defaultValue: DEFAULT_TURNING_KNOB_HEX_SIZE, options: [...TURNING_KNOB_METRIC_HEX_SIZES.map((value) => ({ value, label: value })), { value: "custom", label: t("turningKnob.custom") }] },
+    ];
+  }
+  if (kind === "shelfConnector") {
+    const plan = shelfConnectorPlan(customization);
+    const is3d = plan.type === "corner3d";
+    return [
+      { type: "select", key: "shelfConnectorType", label: t("prop.shelfConnectorType"), defaultValue: DEFAULT_SHELF_CONNECTOR_TYPE, options: SHELF_CONNECTOR_TYPES.map((value) => ({ value, label: t(`shelfConnector.type.${value}`) })) },
+      { type: "number", key: "shelfConnectorBoardThickness", label: t("prop.shelfConnectorBoardThickness"), defaultValue: DEFAULT_SHELF_CONNECTOR_BOARD, min: SHELF_CONNECTOR_MIN_BOARD, max: SHELF_CONNECTOR_MAX_BOARD, step: 0.01, unit: "mm" },
+      { type: "number", key: "shelfConnectorClearance", label: t("prop.shelfConnectorClearance"), defaultValue: DEFAULT_SHELF_CONNECTOR_CLEARANCE, min: SHELF_CONNECTOR_MIN_CLEARANCE, max: SHELF_CONNECTOR_MAX_CLEARANCE, step: 0.01, unit: "mm" },
+      { type: "number", key: "shelfConnectorArmLength", label: t("prop.shelfConnectorArmLength"), defaultValue: DEFAULT_SHELF_CONNECTOR_ARM_LENGTH, min: SHELF_CONNECTOR_MIN_ARM_LENGTH, max: SHELF_CONNECTOR_MAX_ARM_LENGTH, step: 0.01, unit: "mm" },
+      ...(!is3d ? [
+        { type: "number" as const, key: "shelfConnectorGripDepth" as const, label: t("prop.shelfConnectorGripDepth"), defaultValue: DEFAULT_SHELF_CONNECTOR_GRIP_DEPTH, min: SHELF_CONNECTOR_MIN_GRIP_DEPTH, max: SHELF_CONNECTOR_MAX_GRIP_DEPTH, step: 0.01, unit: "mm" },
+      ] : []),
+      { type: "number", key: "shelfConnectorWall", label: t("prop.shelfConnectorWall"), defaultValue: DEFAULT_SHELF_CONNECTOR_WALL, min: SHELF_CONNECTOR_MIN_WALL, max: SHELF_CONNECTOR_MAX_WALL, step: 0.01, unit: "mm" },
+      ...(!is3d ? [
+        { type: "number" as const, key: "shelfConnectorBase" as const, label: t("prop.shelfConnectorBase"), defaultValue: DEFAULT_SHELF_CONNECTOR_BASE, min: SHELF_CONNECTOR_MIN_BASE, max: SHELF_CONNECTOR_MAX_BASE, step: 0.01, unit: "mm" },
+      ] : []),
+      ...(plan.type !== "straight" ? [
+        { type: "select" as const, key: "shelfConnectorBrace" as const, label: t(is3d ? "prop.shelfConnectorCorner" : "prop.shelfConnectorBrace"), defaultValue: DEFAULT_SHELF_CONNECTOR_BRACE, options: SHELF_CONNECTOR_BRACES.map((value) => ({ value, label: t(is3d && value === "none" ? "shelfConnector.corner.none" : `shelfConnector.brace.${value}`) })) },
+        ...(plan.brace !== "none" ? [
+          { type: "number" as const, key: "shelfConnectorBraceSize" as const, label: t(is3d ? "prop.shelfConnectorCornerSize" : "prop.shelfConnectorBraceSize"), defaultValue: DEFAULT_SHELF_CONNECTOR_BRACE_SIZE, min: SHELF_CONNECTOR_MIN_BRACE_SIZE, max: plan.armLength, step: 0.01, unit: "mm" },
+        ] : []),
+      ] : []),
+      { type: "number", key: "shelfConnectorScrewHole", label: t("prop.shelfConnectorScrewHole"), defaultValue: DEFAULT_SHELF_CONNECTOR_SCREW_HOLE, min: SHELF_CONNECTOR_MIN_SCREW_HOLE, max: SHELF_CONNECTOR_MAX_SCREW_HOLE, step: 0.01, unit: "mm" },
+      { type: "number", key: "shelfConnectorScrewHead", label: t("prop.shelfConnectorScrewHead"), defaultValue: DEFAULT_SHELF_CONNECTOR_SCREW_HEAD, min: plan.screwHole, max: SHELF_CONNECTOR_MAX_SCREW_HEAD, step: 0.01, unit: "mm" },
+    ];
+  }
+  if (kind === "profileBar") {
+    const type = normalizeProfileBarType(customization.profileBarType);
+    const start = profileBarStartFields(type, dimensions.width, dimensions.height, { double: customization.profileBarDouble, clearance: customization.profileBarClearance ?? defaults.profileBarClearance });
+    const { limits, flange } = profileBarLayout({ ...start, ...customization, width: dimensions.width, height: dimensions.height });
+    const slotted = type === "slotted";
+    // A C purlin's lip is measured from the outside, so it is at least as long as its side is thick (lib/profileBar).
+    const minSlot = type === "c" ? flange : MIN_PROFILE_BAR_SLOT;
+    return [
+      { type: "select", key: "profileBarType", label: t("prop.profileBarType"), defaultValue: "i", options: PROFILE_BAR_TYPES.map((value) => ({ value, label: t(`profileBar.${value}`) })) },
+      { type: "number", key: "profileBarWeb", label: t("prop.profileBarWeb"), defaultValue: start.profileBarWeb, min: MIN_PROFILE_BAR_WALL, max: Math.max(MIN_PROFILE_BAR_WALL, limits.web), step: 0.1, unit: "mm" },
+      { type: "number", key: "profileBarFlange", label: t(slotted ? "prop.profileBarLip" : "prop.profileBarFlange"), defaultValue: start.profileBarFlange, min: MIN_PROFILE_BAR_WALL, max: Math.max(MIN_PROFILE_BAR_WALL, limits.flange), step: 0.1, unit: "mm" },
+      ...(type === "insert" ? [] : [
+        { type: "number" as const, key: "profileBarRadius" as const, label: t(slotted ? "prop.profileBarCorner" : "prop.profileBarRadius"), defaultValue: start.profileBarRadius, min: 0, max: Math.max(0.1, limits.radius), step: 0.1, unit: "mm" },
+      ]),
+      ...(slotted || type === "omega" || type === "c" ? [
+        { type: "number" as const, key: "profileBarSlot" as const, label: t(slotted ? "prop.profileBarSlot" : type === "c" ? "prop.profileBarLipLength" : "prop.profileBarHat"), defaultValue: Math.max(minSlot, start.profileBarSlot ?? minSlot), min: minSlot, max: Math.max(minSlot, limits.slot), step: 0.1, unit: "mm" },
+      ] : []),
+      ...(slotted ? [
+        { type: "number" as const, key: "profileBarBore" as const, label: t("prop.profileBarBore"), defaultValue: start.profileBarBore ?? 0, min: 0, max: Math.max(0.1, limits.bore), step: 0.1, unit: "mm" },
+      ] : []),
+      { type: "number", key: "profileBarClearance", label: t(type === "insert" ? "prop.snapFitClearance" : "prop.profileBarClearance"), defaultValue: defaults.profileBarClearance ?? 0.2, min: 0, max: MAX_PROFILE_BAR_CLEARANCE, step: 0.05, unit: "mm" },
     ];
   }
   if (kind === "keyhole") {
@@ -735,9 +983,35 @@ export function WorkspaceSettingsModal({
   // The play of the printer chosen here (Discussion #1406), as a new shape for it starts from.
   const { play: printerPlay } = usePrinterPlayFor(workspace.printer ?? "");
   const [activeSection, setActiveSection] = useState<WorkspaceSettingsSection>("appearance");
-  // A setting of this browser, not of the design: read when the window opens (#1386).
+  // A setting of this browser, not of the design: read when the window opens (#1386) and synced on settings import.
   const [startWithCornerRuler, setStartWithCornerRuler] = useState(readStartWithCornerRuler);
+  const [browserBackLeaves, setBrowserBackLeaves] = useState(readBrowserBackLeaves);
   const [startCornerRulerPlace, setStartCornerRulerPlace] = useState(readStartCornerRulerPlace);
+  useEffect(() => {
+    const sync = () => {
+      setStartWithCornerRuler(readStartWithCornerRuler());
+      setStartCornerRulerPlace(readStartCornerRulerPlace());
+      setBrowserBackLeaves(readBrowserBackLeaves());
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === null
+        || event.key === START_WITH_CORNER_RULER_STORAGE_KEY
+        || event.key === START_CORNER_RULER_PLACE_STORAGE_KEY
+        || event.key === BROWSER_BACK_LEAVES_STORAGE_KEY
+      ) {
+        sync();
+      }
+    };
+    window.addEventListener(START_CORNER_RULER_EVENT, sync);
+    window.addEventListener(BROWSER_BACK_EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(START_CORNER_RULER_EVENT, sync);
+      window.removeEventListener(BROWSER_BACK_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
   const [query, setQuery] = useState("");
   const { bodyRef, counts, noHits, searching, setMarkedQuery } = useSettingsSearch(query);
   const showsSection = (section: WorkspaceSettingsSection) => searching || activeSection === section;
@@ -788,24 +1062,33 @@ export function WorkspaceSettingsModal({
   const selectedShapeAsset = toolbarShapeAssets.find((asset) => asset.kind === selectedShapeKind) ?? toolbarShapeAssets[0];
   const selectedShapeCustomization = workspace.shapeCustomizations[selectedShapeKind] ?? {};
   // A Gridfinity tray (#837) starts at a tray's size, as a new one is made, not at the bin's.
-  const selectedShapeAppDefaults = selectedShapeKind === "gridfinity" && normalizeGridfinityType(selectedShapeCustomization.gridfinityType) === "tray" ? DEFAULT_GRIDFINITY_TRAY_SIZE : shapeAssetDefaultDimensions(selectedShapeKind);
+  const selectedShapeAppDefaults = selectedShapeKind === "gridfinity" && normalizeGridfinityType(selectedShapeCustomization.gridfinityType) === "tray" ? DEFAULT_GRIDFINITY_TRAY_SIZE
+    // A slotted profile bar (Discussion #3039) is square: one side given is both; an omega starts as a DIN rail.
+    : selectedShapeKind === "profileBar" ? profileBarStartSize({ ...printerPlayShapeStart("profileBar", printerPlay, selectedShapeCustomization), ...selectedShapeCustomization }) : shapeAssetDefaultDimensions(selectedShapeKind);
   const selectedShapeEffectiveDimensions = {
     width: selectedShapeCustomization.width ?? selectedShapeAppDefaults.width,
     depth: selectedShapeCustomization.depth ?? selectedShapeAppDefaults.depth,
     height: selectedShapeCustomization.height ?? selectedShapeAppDefaults.height,
   };
+  // The own fonts come with the editor; opened from the start page this window reads them itself. One that arrives later joins the list.
+  const [, setFontRound] = useState(0);
+  useEffect(() => {
+    const stop = onCustomFontsChanged(() => setFontRound((round) => round + 1));
+    void import("@/lib/customFontStore").then(({ loadMissingCustomFonts }) => loadMissingCustomFonts()).catch(() => undefined);
+    return stop;
+  }, []);
   const selectedShapeSpecialFields = specialFieldsForShape(selectedShapeKind, selectedShapeEffectiveDimensions, selectedShapeCustomization, printerPlay);
   // The fields whose starting value comes from the fit test: their line says so instead of "App".
-  const selectedShapePlayStart = printerPlayShapeStart(selectedShapeKind, printerPlay) as Record<string, number | undefined>;
+  const selectedShapePlayStart = printerPlayShapeStart(selectedShapeKind, printerPlay, selectedShapeCustomization) as Record<string, number | undefined>;
   // Breite und Tiefe eines Gewindes folgen dem Durchmesser; nur die Hoehe
   // laesst sich sinnvoll vorgeben. Ein Zylinder ist immer kreisrund, daher
   // nur ein Durchmesser- (= Breiten-)Feld statt Breite und Tiefe getrennt.
   // Ein gebogenes Rohr bekommt seinen Rahmen ganz aus Profil und Segmenten.
   // Ein Uebergang bekommt Breite und Tiefe aus seinen beiden Enden, nur die Hoehe ist frei.
-  // A GT2 pulley's box follows from its teeth, belt width, flanges and hub.
-  const selectedShapeDimensionKeys: Array<"width" | "depth" | "height"> = selectedShapeKind === "bentTube" || selectedShapeKind === "pulley"
+  // A GT2 pulley's box follows from its teeth, belt width, flanges and hub; a bearing's from its outer diameter and width.
+  const selectedShapeDimensionKeys: Array<"width" | "depth" | "height"> = selectedShapeKind === "bentTube" || selectedShapeKind === "pulley" || selectedShapeKind === "bearing" || selectedShapeKind === "egg" || selectedShapeKind === "braille" || selectedShapeKind === "shelfConnector"
     ? []
-    : selectedShapeKind === "loft"
+    : selectedShapeKind === "loft" || selectedShapeKind === "turningKnob"
     ? ["height"]
     : selectedShapeKind === "thread"
     ? ["height"]
@@ -832,6 +1115,8 @@ export function WorkspaceSettingsModal({
   }, [workspace.historyLimit]);
   const patchWorkspace = (patch: Partial<WorkspaceSettings>) => {
     setDefaultSaved(false);
+    // These two hold for every design in this browser, so they are kept before the design takes them (#2902).
+    storeViewHabits(patch);
     const next = { ...workspace, ...patch };
     onWorkspaceChange({ ...next, scale: normalizeScaleForUnits(next.units, next.scale) });
   };
@@ -854,17 +1139,25 @@ export function WorkspaceSettingsModal({
         ? { width: nextValue, depth: nextValue }
         : { [key]: nextValue });
   };
+  /** Another clearance of a saved profile bar: the size saved for an insert follows it, as in the properties (Discussion #3039). */
+  const savedBarClearance = (value: number): Partial<ShapeCustomization> => {
+    const saved = selectedShapeCustomization;
+    const { width, height } = selectedShapeEffectiveDimensions;
+    const change = profileBarClearancePatch({ ...printerPlayShapeStart("profileBar", printerPlay, saved), ...saved, width, height }, value) as Partial<ShapeCustomization>;
+    return Object.fromEntries(Object.entries(change).filter(([key]) => key === "profileBarClearance" || saved[key as keyof ShapeCustomization] !== undefined));
+  };
   const setShapeSpecialNumber = (field: Extract<ShapeSpecialField, { type: "number" }>, rawValue: string) => {
     if (!rawValue.trim()) {
-      patchShapeCustomization(selectedShapeKind, { [field.key]: undefined });
+      patchShapeCustomization(selectedShapeKind, { ...(field.key === "profileBarClearance" ? savedBarClearance(field.defaultValue) : {}), [field.key]: undefined });
       return;
     }
     const parsed = field.unit === "mm" ? parseLengthInput(rawValue) : parseMeasurementInput(rawValue);
     if (!Number.isFinite(parsed)) return;
     const clamped = clamp(parsed, field.min, field.max);
-    const nextValue = field.step === 1 ? Math.round(clamped) : clamped;
+    const nextValue = selectedShapeKind === "egg" && field.key === "sides" ? normalizeEggSides(clamped) ?? clamped : field.step === 1 ? Math.round(clamped) : clamped;
     patchShapeCustomization(selectedShapeKind, field.key === "baseRadius" && selectedShapeKind === "cone"
-      ? { baseRadius: nextValue, width: nextValue * 2 }
+      ? { baseRadius: nextValue, width: nextValue * 2, depth: nextValue * 2 }
+      : field.key === "profileBarClearance" ? savedBarClearance(nextValue)
       : { [field.key]: nextValue });
   };
   // The app's own colour is not stored, so the kind goes on following it (as with "Save as default").
@@ -998,6 +1291,8 @@ export function WorkspaceSettingsModal({
         // A theme or language list open over the settings takes this Escape first (window capture) and marks it.
         if (event.key === "Escape" && !event.nativeEvent.isComposing && !event.defaultPrevented && !escapeWasHandled(event.nativeEvent)) {
           event.preventDefault();
+          event.nativeEvent.stopPropagation();
+          markEscapeHandled(event.nativeEvent);
           onClose();
         }
       }}
@@ -1143,6 +1438,22 @@ export function WorkspaceSettingsModal({
                     presets={SURFACE_COLOR_PRESETS}
                     onChange={(nextSurface) => patchWorkspace({ surfaceColor: nextSurface })}
                   />
+                  <label className="workspace-range" data-help={t("workspace.surfaceOpacityBelow")} title={t("workspace.surfaceOpacityBelowHint")}>
+                    <span>{t("workspace.surfaceOpacityBelow")}: {workspace.surfaceOpacityBelow} %</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={workspace.surfaceOpacityBelow}
+                      onChange={(event) => patchWorkspace({ surfaceOpacityBelow: Number(event.currentTarget.value) })}
+                      onDoubleClick={() => patchWorkspace({ surfaceOpacityBelow: DEFAULT_WORKPLANE_WORKSPACE.surfaceOpacityBelow })}
+                    />
+                    <small>
+                      <span>{t("workspace.holeOpacityClear")}</span>
+                      <span>{t("workspace.holeOpacitySolid")}</span>
+                    </small>
+                  </label>
                   <WorkspaceToggle
                     label={t("workspace.showAxes")}
                     description={t("workspace.showAxesHint")}
@@ -1170,7 +1481,7 @@ export function WorkspaceSettingsModal({
                     checked={workspace.strongHoles}
                     onChange={(strongHoles) => patchWorkspace({ strongHoles })}
                   />
-                  <label className="workspace-range" data-help={t("workspace.holeOpacityHint")}>
+                  <label className="workspace-range" data-help={t("workspace.holeOpacity")} title={t("workspace.holeOpacityHint")}>
                     <span>
                       {t("workspace.holeOpacity")}: {effectiveHoleOpacity(workspace)} %
                       {workspace.holeOpacity ? "" : ` (${t("workspace.holeOpacityAuto")})`}
@@ -1187,6 +1498,38 @@ export function WorkspaceSettingsModal({
                       <span>{t("workspace.holeOpacityClear")}</span>
                       <span>{t("workspace.holeOpacitySolid")}</span>
                     </small>
+                  </label>
+                  <label className="workspace-select" data-help={t("workspace.holeColor")}>
+                    <span>{t("workspace.holeColor")}</span>
+                    <select
+                      value={workspace.holeColorMode}
+                      onChange={(event) => patchWorkspace({ holeColorMode: normalizeHoleColorMode(event.currentTarget.value) })}
+                    >
+                      <option value="grey">{t("workspace.holeColorGrey")}</option>
+                      <option value="body">{t("workspace.holeColorBody")}</option>
+                      <option value="custom">{t("workspace.holeColorCustom")}</option>
+                    </select>
+                    <small>{t("workspace.holeColorHint")}</small>
+                  </label>
+                  <ColorSettingControl
+                    label={t("workspace.holeColorOwn")}
+                    color={hexOrDefault(workspace.holeColor, DEFAULT_HOLE_COLOR)}
+                    defaultColor={DEFAULT_HOLE_COLOR}
+                    presets={HOLE_COLOR_PRESETS}
+                    disabled={workspace.holeColorMode !== "custom"}
+                    onChange={(holeColor) => patchWorkspace({ holeColor })}
+                  />
+                  <label className="workspace-select" data-help={t("workspace.flushFaces")}>
+                    <span>{t("workspace.flushFaces")}</span>
+                    <select
+                      value={workspace.flushFaces}
+                      onChange={(event) => patchWorkspace({ flushFaces: normalizeFlushFaces(event.currentTarget.value, undefined, undefined, DEFAULT_WORKPLANE_WORKSPACE.flushFaces) })}
+                    >
+                      <option value="calm">{t("workspace.flushFacesCalm")}</option>
+                      <option value="flicker">{t("workspace.flushFacesFlicker")}</option>
+                      <option value="hatch">{t("workspace.flushFacesHatch")}</option>
+                    </select>
+                    <small>{t("workspace.flushFacesHint")}</small>
                   </label>
                   <ColorSettingControl
                     label={t("workspace.sketchBackground")}
@@ -1279,6 +1622,14 @@ export function WorkspaceSettingsModal({
                       onChange={(hoverHintsOffOnWorkplaneOnly) => patchWorkspace({ hoverHintsOffOnWorkplaneOnly })}
                     />
                   )}
+                  {workspace.showHoverHints || workspace.hoverHintsOffOnWorkplaneOnly ? (
+                    <WorkspaceToggle
+                      label={t("workspace.showToolCards")}
+                      description={t("workspace.showToolCardsHint")}
+                      checked={workspace.showToolCards}
+                      onChange={(showToolCards) => patchWorkspace({ showToolCards })}
+                    />
+                  ) : null}
                   <WorkspaceToggle
                     label={t("workspace.startInPerspective")}
                     checked={startInPerspective}
@@ -1319,7 +1670,19 @@ export function WorkspaceSettingsModal({
                     checked={workspace.viewCubeKeepsTurn}
                     onChange={(viewCubeKeepsTurn) => patchWorkspace({ viewCubeKeepsTurn })}
                   />
-                  <div className="workspace-reset-row" data-help={t("workspace.startViewHint")}>
+                  <WorkspaceToggle
+                    label={t("workspace.viewCubeLocksSideView")}
+                    description={t("workspace.viewCubeLocksSideViewHint")}
+                    checked={workspace.viewCubeSideLock}
+                    onChange={(viewCubeSideLock) => patchWorkspace({ viewCubeSideLock })}
+                  />
+                  <WorkspaceToggle
+                    label={t("workspace.viewCentredOnOpenArea")}
+                    description={t("workspace.viewCentredOnOpenAreaHint")}
+                    checked={workspace.viewCentredOnOpenArea}
+                    onChange={(viewCentredOnOpenArea) => patchWorkspace({ viewCentredOnOpenArea })}
+                  />
+                  <div className="workspace-reset-row" data-help={t("workspace.startView")}>
                     <span>{t("workspace.startView")}</span>
                     <div className="property-defaults-actions">
                       {onSaveStartView ? (
@@ -1556,6 +1919,12 @@ export function WorkspaceSettingsModal({
                     onChange={(objectSnap) => patchWorkspace({ objectSnap })}
                   />
                   <WorkspaceToggle
+                    label={t("workspace.snapHighlight")}
+                    checked={workspace.snapHighlight}
+                    disabled={!workspace.objectSnap}
+                    onChange={(snapHighlight) => patchWorkspace({ snapHighlight })}
+                  />
+                  <WorkspaceToggle
                     label={t("workspace.cruise")}
                     checked={workspace.clickToPlaceShapes}
                     onChange={(clickToPlaceShapes) => patchWorkspace({ clickToPlaceShapes })}
@@ -1575,7 +1944,7 @@ export function WorkspaceSettingsModal({
                       <span>{t("workspace.fast")}</span>
                     </small>
                   </label>
-                  <label className="workspace-range" data-help={t("workspace.panSpeedHint")}>
+                  <label className="workspace-range" data-help={t("workspace.panSpeed")} title={t("workspace.panSpeedHint")}>
                     <span>{t("workspace.panSpeed")}</span>
                     <input
                       type="range"
@@ -1603,7 +1972,7 @@ export function WorkspaceSettingsModal({
                     </select>
                     <small>{t(MOUSE_SCHEME_HINTS[workspace.mouseScheme] ?? MOUSE_SCHEME_HINTS.layerling)}</small>
                   </label>
-                  <SpaceMouseSetting />
+                  <SpaceMouseSetting startPage={forNewDesigns} />
                   <WorkspaceToggle
                     label={t("workspace.cameraInertia")}
                     description={workspace.fastMode ? t("workspace.offInFastMode") : t("workspace.cameraInertiaHint")}
@@ -1727,6 +2096,43 @@ export function WorkspaceSettingsModal({
                       else if (!customSnapGrids.some((grid) => grid.size === current.size)) onSnapChange(workspace.units === "Imperial" ? "1/8 in" : DEFAULT_SNAP_GRID);
                     }}
                   />
+                  <WheelStepField
+                    id="workspace-wheel-field-step"
+                    label={t("workspace.wheelFieldStep")}
+                    description={t("workspace.wheelFieldStepHint")}
+                    value={workspace.wheelFieldStep}
+                    unitLabel={lengthDisplayUnit(workspace).label}
+                    perUnit={lengthDisplayUnit(workspace).millimetersPerUnit}
+                    allowAuto
+                    onChange={(wheelFieldStep) => patchWorkspace({ wheelFieldStep })}
+                  />
+                  <WheelStepField
+                    id="workspace-wheel-drag-step"
+                    label={t("workspace.wheelDragStep")}
+                    description={t("workspace.wheelDragStepHint")}
+                    value={workspace.wheelDragStep}
+                    unitLabel={lengthDisplayUnit(workspace).label}
+                    perUnit={lengthDisplayUnit(workspace).millimetersPerUnit}
+                    onChange={(wheelDragStep) => patchWorkspace({ wheelDragStep })}
+                  />
+                  <WheelStepField
+                    id="workspace-wheel-turn-step"
+                    label={t("workspace.wheelTurnStep")}
+                    description={t("workspace.wheelTurnStepHint")}
+                    value={workspace.wheelTurnStep}
+                    unitLabel="°"
+                    perUnit={1}
+                    onChange={(wheelTurnStep) => patchWorkspace({ wheelTurnStep })}
+                  />
+                  <WorkspaceToggle
+                    label={t("workspace.browserBackLeaves")}
+                    description={t("workspace.browserBackLeavesHint")}
+                    checked={browserBackLeaves}
+                    onChange={(on) => {
+                      setBrowserBackLeaves(on);
+                      writeBrowserBackLeaves(on);
+                    }}
+                  />
                   <WorkspaceToggle
                     label={t("workspace.startWithCornerRuler")}
                     description={t("workspace.startWithCornerRulerHint")}
@@ -1778,8 +2184,16 @@ export function WorkspaceSettingsModal({
                   <p className="workspace-printer-info">
                     {chosenPrinter
                       ? chosenPrinter.round
-                        ? t("workspace.printerInfoRound", { diameter: chosenPrinter.width, height: chosenPrinter.height })
-                        : t("workspace.printerInfo", { width: chosenPrinter.width, depth: chosenPrinter.depth, height: chosenPrinter.height })
+                        ? t("workspace.printerInfoRound", { diameter: formatLengthWithUnit(chosenPrinter.width, workspace), height: formatLengthWithUnit(chosenPrinter.height, workspace) })
+                        : t("workspace.printerInfo", {
+                            width: (() => {
+                              const text = formatLengthWithUnit(chosenPrinter.width, workspace);
+                              const suffix = ` ${lengthDisplayUnit(workspace).label}`;
+                              return text.endsWith(suffix) ? text.slice(0, -suffix.length) : text;
+                            })(),
+                            depth: formatLengthWithUnit(chosenPrinter.depth, workspace),
+                            height: formatLengthWithUnit(chosenPrinter.height, workspace),
+                          })
                       : t("workspace.printerHint")}
                   </p>
                   <PrinterPlaySetting
@@ -1818,6 +2232,7 @@ export function WorkspaceSettingsModal({
                       <input
                         type="text"
                         inputMode="decimal"
+                        data-wheel-step="mm"
                         onFocus={(event) => selectWholeValue(event.currentTarget)}
                         value={dimensionDrafts.width}
                         onChange={(event) => {
@@ -1836,6 +2251,7 @@ export function WorkspaceSettingsModal({
                       <input
                         type="text"
                         inputMode="decimal"
+                        data-wheel-step="mm"
                         onFocus={(event) => selectWholeValue(event.currentTarget)}
                         value={dimensionDrafts.depth}
                         onChange={(event) => {
@@ -1887,6 +2303,7 @@ export function WorkspaceSettingsModal({
                         <input
                           type="text"
                           inputMode="decimal"
+                          data-wheel-step="mm"
                           onFocus={(event) => selectWholeValue(event.currentTarget)}
                           value={gridBlockSizeDraft}
                           onChange={(event) => setGridBlockSizeDraft(event.currentTarget.value)}
@@ -1953,9 +2370,10 @@ export function WorkspaceSettingsModal({
                         <label data-help={t("workspace.shapeDefaults")} key={`${selectedShapeKind}-${key}`}>
                           <span>{t(key === "depth" ? "prop.length" : key === "width" ? (selectedShapeKind === "cylinder" ? "prop.diameter" : "prop.width") : "prop.height")}</span>
                           <input
-                            key={`${selectedShapeKind}-${key}-${selectedShapeCustomization[key] ?? "app"}`}
+                            key={`${selectedShapeKind}-${key}-${selectedShapeCustomization[key] ?? `app-${selectedShapeAppDefaults[key]}`}`}
                             type="text"
                             inputMode="decimal"
+                            data-wheel-step="mm"
                             onFocus={(event) => selectWholeValue(event.currentTarget)}
                             defaultValue={(selectedShapeCustomization[key] ?? selectedShapeAppDefaults[key]).toFixed(workspace.accuracy)}
                             onBlur={(event) => setShapeDefaultDimension(key, event.currentTarget.value)}
@@ -1963,7 +2381,7 @@ export function WorkspaceSettingsModal({
                               if (event.key === "Enter") event.currentTarget.blur();
                             }}
                           />
-                          <small>{t("workspace.appDefault", { value: `${selectedShapeAppDefaults[key]} mm` })}</small>
+                          <small>{t("workspace.appDefault", { value: `${shownNumber(selectedShapeAppDefaults[key])} mm` })}</small>
                         </label>
                       ))}
                     </div>
@@ -1983,7 +2401,7 @@ export function WorkspaceSettingsModal({
                                   <span>{field.label}</span>
                                   <select
                                     value={String(effectiveValue)}
-                                    onChange={(event) => patchShapeCustomization(selectedShapeKind, { [field.key]: event.currentTarget.value })}
+                                    onChange={(event) => patchShapeCustomization(selectedShapeKind, { [field.key]: event.currentTarget.value, ...(field.key === "arrowStyle" ? { width: undefined, depth: undefined } : field.key === "corrugatedType" ? corrugatedDefaultsForType(selectedShapeCustomization, normalizeCorrugatedType(event.currentTarget.value)) : field.key === "profileBarType" ? profileBarDefaultsForType(selectedShapeCustomization, normalizeProfileBarType(event.currentTarget.value)) : {}) })}
                                   >
                                     {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                                   </select>
@@ -2027,7 +2445,7 @@ export function WorkspaceSettingsModal({
                                   }}
                                 />
                                 <small>{t(selectedShapePlayStart[field.key] !== undefined ? "workspace.fitTestDefault" : "workspace.appDefault", {
-                                    value: `${field.step === 1 ? Math.round(field.defaultValue) : Number(field.defaultValue.toFixed(workspace.accuracy))}${field.unit ? ` ${field.unit}` : ""}`,
+                                    value: `${field.step === 1 ? Math.round(field.defaultValue) : shownNumber(Number(field.defaultValue.toFixed(workspace.accuracy)))}${field.unit ? ` ${field.unit}` : ""}`,
                                   })}</small>
                               </label>
                             );
@@ -2044,6 +2462,7 @@ export function WorkspaceSettingsModal({
                         key={`${selectedShapeKind}-limit-${selectedShapeCustomization.maxDimension ?? "app"}`}
                         type="text"
                         inputMode="decimal"
+                        data-wheel-step="mm"
                         onFocus={(event) => selectWholeValue(event.currentTarget)}
                         defaultValue={selectedShapeCustomization.maxDimension?.toFixed(workspace.accuracy) ?? ""}
                         placeholder={t("workspace.appLimits")}
@@ -2054,7 +2473,7 @@ export function WorkspaceSettingsModal({
                         }}
                       />
                     </label>
-                    <p className="workspace-shape-note">{t("workspace.shapeNote", { max: MAX_CUSTOM_SHAPE_DIMENSION })}</p>
+                    <p className="workspace-shape-note">{t("workspace.shapeNote", { max: formatLengthWithUnit(MAX_CUSTOM_SHAPE_DIMENSION, workspace) })}</p>
                   </div>
                 </section>
               ) : null}
@@ -2175,7 +2594,7 @@ export function WorkspaceSettingsModal({
           </div>
         </div>
       </div>
-      <button className="workspace-modal-backdrop" aria-label={t("workspace.close")} onClick={onClose} />
+      <button type="button" tabIndex={-1} className="workspace-modal-backdrop" aria-label={t("workspace.close")} onClick={onClose} />
     </div>
   );
 }
@@ -2228,6 +2647,16 @@ const SKETCH_GRID_PRESETS = [
   "#333333",
   "#0e69f1",
   "#2f8f5b",
+  "#ffffff",
+] as const;
+
+const HOLE_COLOR_PRESETS = [
+  DEFAULT_HOLE_COLOR,
+  "#e0842f",
+  "#0e69f1",
+  "#23a66f",
+  "#945bd4",
+  "#333333",
   "#ffffff",
 ] as const;
 
@@ -2596,6 +3025,67 @@ function WorkspaceToggle({
 }
 
 /**
+ * One step of the mouse wheel, typed in the unit shown (`perUnit` of the stored unit each). Emptied, a field that
+ * allows Auto goes back to it; otherwise an empty or unreadable entry keeps the step it had.
+ */
+function WheelStepField({
+  id,
+  label,
+  description,
+  value,
+  unitLabel,
+  perUnit,
+  allowAuto,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  value: number;
+  unitLabel: string;
+  perUnit: number;
+  allowAuto?: boolean;
+  onChange: (value: number) => void;
+}) {
+  const shown = allowAuto && value <= 0 ? "" : String(Math.round((value / perUnit) * 1e6) / 1e6);
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    setDraft(null);
+    if (draft.trim() === "") {
+      if (allowAuto) onChange(0);
+      return;
+    }
+    const parsed = parseMeasurementInput(draft);
+    if (Number.isFinite(parsed) && (parsed > 0 || (allowAuto && parsed === 0))) onChange(parsed * perUnit);
+  };
+  return (
+    <div className="workspace-select workspace-wheel-step" data-help={label}>
+      <label htmlFor={id}>{label}</label>
+      <span className="workspace-wheel-step-field">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          data-wheel-step="off"
+          value={draft ?? shown}
+          placeholder={allowAuto ? t("workspace.wheelAuto") : undefined}
+          onFocus={(event) => selectWholeValue(event.currentTarget)}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+        />
+        <span>{unitLabel}</span>
+      </span>
+      <small>{description}</small>
+    </div>
+  );
+}
+
+/**
  * The user's own snap measures: a name and a size in millimetres each. The
  * snap menu then offers every one whole, halved and quartered - for a key
  * unit of 19.05 mm that is 1U, 0.5U and 0.25U. The menu lists them in the
@@ -2614,7 +3104,7 @@ function CustomSnapGridList({
   const [sizeDrafts, setSizeDrafts] = useState<Record<number, string>>({});
   const [nameDrafts, setNameDrafts] = useState<Record<number, string>>({});
   // The row being dragged and where it would land; the rows show that order until the grip is let go.
-  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; pointerId: number; heldBy: Element | null } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   // A measure moved with the arrow keys keeps the focus on its grip, so the next press moves it further.
   const gripToFocus = useRef<number | null>(null);
@@ -2679,23 +3169,23 @@ function CustomSnapGridList({
                 aria-label={t("workspace.customSnapGridMove")}
                 title={t("workspace.customSnapGridMove")}
                 onPointerDown={(event) => {
-                  if (event.button !== 0) return;
+                  if (event.button !== 0 || dragHeldByAnotherPointer(drag, event.pointerId)) return;
                   capturePointer(event.currentTarget, event.pointerId);
-                  setDrag({ from: index, to: index });
+                  setDrag({ from: index, to: index, pointerId: event.pointerId, heldBy: event.currentTarget });
                 }}
                 onPointerMove={(event) => {
-                  if (drag?.from !== index) return;
+                  if (drag?.from !== index || drag.pointerId !== event.pointerId) return;
                   scrollNearEdge(event.clientY);
                   const to = dropIndexAt(event.clientY, index);
-                  if (to !== drag.to) setDrag({ from: index, to });
+                  if (to !== drag.to) setDrag({ ...drag, to });
                 }}
                 onPointerUp={(event) => {
-                  if (drag?.from !== index) return;
+                  if (drag?.from !== index || drag.pointerId !== event.pointerId) return;
                   setDrag(null);
                   move(index, dropIndexAt(event.clientY, index));
                 }}
-                onPointerCancel={() => setDrag(null)}
-                onLostPointerCapture={() => setDrag(null)}
+                onPointerCancel={(event) => { if (drag?.pointerId === event.pointerId) setDrag(null); }}
+                onLostPointerCapture={(event) => { if (drag?.pointerId === event.pointerId) setDrag(null); }}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
                   event.preventDefault();
@@ -2745,6 +3235,7 @@ function CustomSnapGridList({
             <input
               type="text"
               inputMode="decimal"
+              data-wheel-step="mm"
               value={sizeDrafts[index] ?? String(grid.size)}
               aria-label={t("workspace.customSnapGridSize")}
               onChange={(event) => {
@@ -2760,7 +3251,7 @@ function CustomSnapGridList({
             <span>mm</span>
           </label>
           <span className="workspace-custom-snap-steps" aria-hidden="true">
-            {customSnapGridDivisors(grid).map((divisor) => Number((grid.size / divisor).toFixed(4))).join(" · ")}
+            {customSnapGridDivisors(grid).map((divisor) => shownNumber(Number((grid.size / divisor).toFixed(4)))).join(" · ")}
           </span>
           <label className="workspace-custom-snap-parts">
             <input
@@ -2799,7 +3290,7 @@ function CustomSnapGridList({
           </button>
         ) : null}
         {grids.length > 1 ? (
-          <button type="button" className="workspace-custom-snap-add" data-help={t("workspace.customSnapGridSortHint")} disabled={sorted} onClick={() => reorder(sortCustomSnapGridsBySize(grids))}>
+          <button type="button" className="workspace-custom-snap-add" data-help={t("workspace.customSnapGridSort")} title={t("workspace.customSnapGridSortHint")} disabled={sorted} onClick={() => reorder(sortCustomSnapGridsBySize(grids))}>
             <ArrowDownWideNarrow size={15} />
             <span>{t("workspace.customSnapGridSort")}</span>
           </button>

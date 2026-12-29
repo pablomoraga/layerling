@@ -6,6 +6,7 @@ import {
   announcementsFileUrl,
   bundledAnnouncementList,
   fetchAnnouncements,
+  isDismissibleAt,
   parseAnnouncements,
 } from "@/lib/announcements";
 import bundledFile from "@/lib/announcements.json";
@@ -39,6 +40,42 @@ describe("parseAnnouncements", () => {
     expect(parseAnnouncements(null)).toEqual([]);
     expect(parseAnnouncements({ announcements: "x" })).toEqual([]);
   });
+
+  it("keeps dismissible: false when set, and omits it otherwise", () => {
+    const list = parseAnnouncements({
+      announcements: [
+        { ...entry("sticky", "2026-12-22T00:00:00+01:00", "2027-01-01T00:00:00+01:00"), dismissible: false },
+        { ...entry("normal", "2026-12-22T00:00:00+01:00", "2027-01-01T00:00:00+01:00"), dismissible: true },
+      ],
+    });
+    expect(list[0].dismissible).toBe(false);
+    expect(list[1]).not.toHaveProperty("dismissible");
+  });
+
+  it("keeps the day from which a fixed one can be hidden, and drops one that is no date or not needed", () => {
+    const fixed = { ...entry("fixed", "2026-12-22T00:00:00+01:00", "2027-01-01T00:00:00+01:00"), dismissible: false };
+    const list = parseAnnouncements({
+      announcements: [
+        { ...fixed, dismissibleFrom: "2026-12-26T00:00:00+01:00" },
+        { ...fixed, dismissibleFrom: "soon" },
+        { ...fixed, dismissible: true, dismissibleFrom: "2026-12-26T00:00:00+01:00" },
+      ],
+    });
+    expect(list.map((item) => item.dismissibleFrom)).toEqual(["2026-12-26T00:00:00+01:00", undefined, undefined]);
+    const before = Date.parse("2026-12-25T23:59:59+01:00");
+    const from = Date.parse("2026-12-26T00:00:00+01:00");
+    expect(list.map((item) => isDismissibleAt(item, before))).toEqual([false, false, true]);
+    expect(list.map((item) => isDismissibleAt(item, from))).toEqual([true, false, true]);
+  });
+
+  it("a day from which a built-in one can be hidden lies within its window, and stays fixed for older copies", () => {
+    for (const item of bundledFile.announcements as { from: string; until: string; dismissible?: boolean; dismissibleFrom?: string }[]) {
+      if (!item.dismissibleFrom) continue;
+      expect(item.dismissible).toBe(false);
+      expect(Date.parse(item.dismissibleFrom)).toBeGreaterThan(Date.parse(item.from));
+      expect(Date.parse(item.dismissibleFrom)).toBeLessThan(Date.parse(item.until));
+    }
+  });
 });
 
 describe("announcement pictures", () => {
@@ -49,6 +86,27 @@ describe("announcement pictures", () => {
   it("keeps a picture from the site's own announcement folder, with its link and size", () => {
     const announcement = withImage({ src: "/assets/announcements/talk.webp", href: "https://www.youtube.com/watch?v=x", width: 960, height: 540, alt: { en: "Two people" } });
     expect(announcement.image).toEqual({ src: "/assets/announcements/talk.webp", href: "https://www.youtube.com/watch?v=x", width: 960, height: 540, alt: { en: "Two people" } });
+  });
+
+  it("supports side layout, frameless cutouts, captions, and local announcement file downloads", () => {
+    const announcement = withImage({
+      src: "/assets/announcements/scene.webp",
+      href: "/assets/announcements/scene.lyl",
+      width: 600,
+      height: 600,
+      layout: "side",
+      frameless: true,
+      caption: { en: "Built with layerling — [Download .lyl](/assets/announcements/scene.lyl)" },
+    });
+    expect(announcement.image).toEqual({
+      src: "/assets/announcements/scene.webp",
+      href: "/assets/announcements/scene.lyl",
+      width: 600,
+      height: 600,
+      layout: "side",
+      frameless: true,
+      caption: { en: "Built with layerling — [Download .lyl](/assets/announcements/scene.lyl)" },
+    });
   });
 
   it("drops pictures from other places and links that are not web addresses", () => {
@@ -65,7 +123,7 @@ describe("announcement pictures", () => {
   it("names only pictures that exist in the built-in list", async () => {
     const { existsSync } = await import("node:fs");
     const { join } = await import("node:path");
-    for (const announcement of bundledAnnouncementList()) {
+    for (const announcement of await bundledAnnouncementList()) {
       if (announcement.image) expect(existsSync(join(process.cwd(), "apps/web/public", announcement.image.src))).toBe(true);
     }
   });
@@ -92,10 +150,12 @@ describe("activeAnnouncements", () => {
 });
 
 describe("announcementInlines", () => {
-  it("turns web addresses and the support page into links and leaves the rest as text", () => {
-    expect(announcementInlines("Ask in the [Discussions](https://github.com/x/y/discussions) or [support](support)!")).toEqual([
+  it("turns web addresses, local announcement files, and the support page into links and leaves the rest as text", () => {
+    expect(announcementInlines("Ask in the [Discussions](https://github.com/x/y/discussions), [download](/assets/announcements/scene.lyl) or [support](support)!")).toEqual([
       { kind: "text", text: "Ask in the " },
       { kind: "link", label: "Discussions", href: "https://github.com/x/y/discussions" },
+      { kind: "text", text: ", " },
+      { kind: "link", label: "download", href: "/assets/announcements/scene.lyl" },
       { kind: "text", text: " or " },
       { kind: "link", label: "support", href: "support" },
       { kind: "text", text: "!" },
@@ -141,8 +201,8 @@ describe("announcementClock", () => {
   });
 });
 
-describe("the built-in announcements", () => {
-  const list = bundledAnnouncementList();
+describe("the built-in announcements", async () => {
+  const list = await bundledAnnouncementList();
 
   it("all read and have ids of their own", () => {
     // The list may be empty between announcements; every entry it holds has to read.

@@ -163,6 +163,11 @@ const PROFILE_SHAPES: Record<PictureFrameProfile, { f: (t: number, w: number) =>
   },
 };
 
+/** The moulding's deliberate corners, to keep separate curves either side of a step. */
+export function pictureFrameProfileBreaks(profile: PictureFrameProfile, width: number) {
+  return PROFILE_SHAPES[profile].breaks(width);
+}
+
 /** The places across the face, as t from the outer edge (0) to the sight opening (1), where the face is worked out. */
 export function pictureFrameAcrossSamples(settings: NormalizedPictureFrameSettings, dims: PictureFrameDims): number[] {
   const w = dims.faceWidth;
@@ -170,9 +175,10 @@ export function pictureFrameAcrossSamples(settings: NormalizedPictureFrameSettin
   const n = shape.curved ? 40 : 6;
   const set = new Set<number>();
   for (let i = 0; i <= n; i += 1) set.add(i / n);
-  for (const b of shape.breaks(w)) if (b > 0 && b < 1) set.add(b);
+  for (const b of pictureFrameProfileBreaks(settings.profile, w)) if (b > 0 && b < 1) set.add(b);
   const c = settings.edgeBreak;
   if (c > 0) for (const b of [c / w, 1 - c / w]) if (b > 0 && b < 1) set.add(b);
+  for (const b of pictureFrameEdgeBreakClampBreaks(settings, dims)) if (b > 0 && b < 1) set.add(b);
   const list = [...set].sort((a, b) => a - b);
   // Places too close together are merged, so the face has no slivers.
   const out = [list[0]];
@@ -181,11 +187,7 @@ export function pictureFrameAcrossSamples(settings: NormalizedPictureFrameSettin
   return out;
 }
 
-/**
- * The face's height at t. outerWidth: the moulding's width at this station (wider where the outer edge's pattern
- * stands out). Never lower than the lip over the rabbet needs; only the chamfered edges may go below that at the rims.
- */
-export function pictureFrameFaceHeight(settings: NormalizedPictureFrameSettings, dims: PictureFrameDims, t: number, outerWidth: number) {
+function rawFaceHeight(settings: NormalizedPictureFrameSettings, dims: PictureFrameDims, t: number, outerWidth: number) {
   const shape = PROFILE_SHAPES[settings.profile];
   const top = dims.height;
   const low = Math.max(dims.minFace, top - settings.relief);
@@ -196,7 +198,57 @@ export function pictureFrameFaceHeight(settings: NormalizedPictureFrameSettings,
     const fromInner = (1 - t) * outerWidth;
     v -= Math.max(0, c - fromOuter) + Math.max(0, c - fromInner);
   }
-  return Math.max(v, dims.rabbet + 0.4);
+  return v;
+}
+
+/** Places across the face where a large edgeBreak meets the rabbet-ceiling floor, creating a slope kink. */
+export function pictureFrameEdgeBreakClampBreaks(settings: NormalizedPictureFrameSettings, dims: PictureFrameDims): number[] {
+  const c = settings.edgeBreak;
+  const w = dims.faceWidth;
+  if (!(c > 0) || !(w > 0)) return [];
+  const floor = dims.rabbet + 0.4;
+  if (dims.minFace - c >= floor - 1e-9) return [];
+  const shape = PROFILE_SHAPES[settings.profile];
+  const n = shape.curved ? 40 : 6;
+  const set = new Set<number>();
+  for (let i = 0; i <= n; i += 1) set.add(i / n);
+  for (const b of pictureFrameProfileBreaks(settings.profile, w)) if (b > 0 && b < 1) set.add(b);
+  for (const b of [c / w, 1 - c / w]) if (b > 0 && b < 1) set.add(b);
+  const grid = [...set].sort((a, b) => a - b);
+  const breaks: number[] = [];
+  const limit = c / w + 1e-9;
+  for (let i = 0; i < grid.length - 1; i += 1) {
+    const a = grid[i];
+    const b = grid[i + 1];
+    if (a >= limit && b <= 1 - limit) continue;
+    const da = rawFaceHeight(settings, dims, a, w) - floor;
+    const db = rawFaceHeight(settings, dims, b, w) - floor;
+    if ((da < -1e-9 && db > 1e-9) || (da > 1e-9 && db < -1e-9)) {
+      let lo = a;
+      let hi = b;
+      let dlo = da;
+      for (let step = 0; step < 48; step += 1) {
+        const mid = (lo + hi) / 2;
+        const dmid = rawFaceHeight(settings, dims, mid, w) - floor;
+        if ((dlo < 0 && dmid < 0) || (dlo > 0 && dmid > 0)) {
+          lo = mid;
+          dlo = dmid;
+        } else {
+          hi = mid;
+        }
+      }
+      breaks.push((lo + hi) / 2);
+    }
+  }
+  return breaks;
+}
+
+/**
+ * The face's height at t. outerWidth: the moulding's width at this station (wider where the outer edge's pattern
+ * stands out). Never lower than the lip over the rabbet needs; only the chamfered edges may go below that at the rims.
+ */
+export function pictureFrameFaceHeight(settings: NormalizedPictureFrameSettings, dims: PictureFrameDims, t: number, outerWidth: number) {
+  return Math.max(rawFaceHeight(settings, dims, t, outerWidth), dims.rabbet + 0.4);
 }
 
 /**

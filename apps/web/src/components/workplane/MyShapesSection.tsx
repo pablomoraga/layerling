@@ -10,6 +10,7 @@ import { cleanMyShapeName, MY_SHAPE_NAME_MAX } from "@/lib/myShapes";
 import { orderCustomShapes, searchCustomShapes, type CustomShapeOrder } from "@/lib/customShapeSearch";
 import { STORE_FOLDER_NAME_LIMIT, storeFolderNameProblem } from "@/lib/storeFolderName";
 import { MY_SHAPES_COLLAPSED_EVENT, readMyShapesCollapsed, storeMyShapesCollapsed } from "@/lib/shapeLibrarySections";
+import { clickIfWiggle, noteDragStart } from "@/lib/wiggleClick";
 
 const OPEN_FOLDERS_STORAGE_KEY = "layerling.myShapesOpenFolders";
 const ORDER_STORAGE_KEY = "layerling.myShapesOrder";
@@ -55,9 +56,11 @@ function folderProblemMessage(name: string, taken: string[]) {
     ? t("shared.folderNameBadStart")
     : problem === "chars"
       ? t("shared.folderNameBadChars")
-      : problem === "taken"
-        ? t("shared.folderNameTaken")
-        : "";
+      : problem === "reserved"
+        ? t("error.folderNameNotAllowed")
+        : problem === "taken"
+          ? t("shared.folderNameTaken")
+          : "";
 }
 
 /** One custom shape tile button: click puts it in, drag drops it onto the workplane. Reused by "Recently used" (#2664). */
@@ -81,8 +84,12 @@ export function MyShapeTileButton({
       onDragStart={(event) => {
         event.dataTransfer.effectAllowed = "copy";
         event.dataTransfer.setData("application/x-layerling-my-shape", shape.id);
+        noteDragStart(event);
       }}
-      onDragEnd={onDragDone}
+      onDragEnd={(event) => {
+        clickIfWiggle(event);
+        onDragDone();
+      }}
     >
       {shape.thumbnail ? <img src={shape.thumbnail} alt="" draggable={false} /> : <span className="my-shape-no-preview" />}
       <span translate="no">{shape.name}</span>
@@ -117,13 +124,28 @@ export function MyShapesSection(props: MyShapesSectionProps) {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const saveInputRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    const now = document.activeElement;
+    if (now && now !== document.body && sectionRef.current?.contains(now)) return;
+    const fallback = sectionRef.current?.querySelector<HTMLButtonElement>(".my-shape-tile-actions button, .my-shapes-toggle");
+    fallback?.focus({ preventScroll: true });
+  }, [confirmDelete, shapes.length, folders.length]);
 
   useEffect(() => {
     try {
       const stored = readMyShapesCollapsed();
       if (stored !== null) setCollapsed(stored);
-      const open = JSON.parse(window.localStorage.getItem(OPEN_FOLDERS_STORAGE_KEY) ?? "[]") as unknown;
-      if (Array.isArray(open)) setOpenFolders(open.filter((id): id is string => typeof id === "string"));
+      try {
+        const open = JSON.parse(window.localStorage.getItem(OPEN_FOLDERS_STORAGE_KEY) ?? "[]") as unknown;
+        if (Array.isArray(open)) setOpenFolders(open.filter((id): id is string => typeof id === "string"));
+      } catch {
+        // Damaged open-folders list falls back alone without affecting the sort order.
+      }
       if (window.localStorage.getItem(ORDER_STORAGE_KEY) === "name") setOrder("name");
     } catch {
       // Blocked storage: the section starts folded while it holds nothing, the folders closed.
@@ -359,16 +381,18 @@ export function MyShapesSection(props: MyShapesSectionProps) {
               {moving === shape.id ? renderMovePicker(shape) : confirmDelete === shape.id ? (
                 <>
                   <button
+                    key="delete-confirm"
                     type="button"
                     className="my-shape-tile-action danger"
                     onClick={() => {
+                      restoreFocusRef.current = true;
                       setConfirmDelete(null);
                       onDelete(shape.id);
                     }}
                   >
                     {t("myShapes.deleteConfirm")}
                   </button>
-                  <button type="button" className="my-shape-tile-action" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setConfirmDelete(null)}>
+                  <button key="delete-cancel" type="button" className="my-shape-tile-action" autoFocus aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => { restoreFocusRef.current = true; setConfirmDelete(null); }}>
                     <X aria-hidden="true" />
                   </button>
                 </>
@@ -481,7 +505,16 @@ export function MyShapesSection(props: MyShapesSectionProps) {
             </form>
           ) : (
             <>
-              <button className="my-shapes-folder-toggle" type="button" aria-expanded={open} onClick={() => setFolderOpen(folder.id, !open)}>
+              <button
+                className="my-shapes-folder-toggle"
+                type="button"
+                aria-expanded={open}
+                onClick={(event) => {
+                  // A double click on a folder opens it once instead of opening and closing at once.
+                  if (event.detail > 1) return;
+                  setFolderOpen(folder.id, !open);
+                }}
+              >
                 {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
                 <Folder aria-hidden="true" />
                 <span className="my-shapes-folder-name" translate="no">{folder.name}</span>
@@ -491,16 +524,18 @@ export function MyShapesSection(props: MyShapesSectionProps) {
                 {confirmDelete === deleteKey ? (
                   <>
                     <button
+                      key="folder-delete-confirm"
                       type="button"
                       className="my-shape-tile-action danger"
                       onClick={() => {
+                        restoreFocusRef.current = true;
                         setConfirmDelete(null);
                         onDeleteFolder(folder.id);
                       }}
                     >
                       {contents ? t("myShapes.deleteFolderConfirm", { count: contents }) : t("myShapes.deleteConfirm")}
                     </button>
-                    <button type="button" className="my-shape-tile-action" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setConfirmDelete(null)}>
+                    <button key="folder-delete-cancel" type="button" className="my-shape-tile-action" autoFocus aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => { restoreFocusRef.current = true; setConfirmDelete(null); }}>
                       <X aria-hidden="true" />
                     </button>
                   </>
@@ -592,7 +627,7 @@ export function MyShapesSection(props: MyShapesSectionProps) {
   const formLocation = serverAvailable ? saveLocation : "browser";
 
   return (
-    <section className="my-shapes-section" aria-label={t("myShapes.title")}>
+    <section ref={sectionRef} className="my-shapes-section" aria-label={t("myShapes.title")}>
       <div className="my-shapes-header">
         <button className="my-shapes-toggle" type="button" aria-expanded={!collapsed} title={collapsed && empty ? t("myShapes.empty") : undefined} onClick={toggleCollapsed}>
           {collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}

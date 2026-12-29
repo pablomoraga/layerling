@@ -1,11 +1,13 @@
 "use client";
 
+import { MAGNET_POCKET_SHAPES } from "@/lib/magnetPocket";
 import { useEffect, useState } from "react";
 
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { MAX_LID_DRAW_CLAMP, MAX_LID_DRAW_WIDTH, MIN_LID_DRAW_CLAMP, MIN_LID_DRAW_WIDTH, lidDrawLatchMeasures } from "@/lib/lidDrawLatch";
+import { MAX_LID_GASKET_DEPTH, MAX_LID_GASKET_RISE, MAX_LID_GASKET_WIDTH, MIN_LID_GASKET_DEPTH, MIN_LID_GASKET_RING, MIN_LID_GASKET_RISE, MIN_LID_GASKET_WIDTH, lidGasketRim, lidGasketRing } from "@/lib/lidGasket";
 import { MAX_LID_HOOK_LENGTH, MIN_LID_HOOK_LENGTH } from "@/lib/lidHookClasp";
 import { MAX_LID_TURN_LENGTH, MIN_LID_TURN_LENGTH, lidTurnButtonMeasures } from "@/lib/lidTurnButton";
 import { IconOptionSelector } from "@/components/workplane/IconOptionSelector";
@@ -74,6 +76,7 @@ import {
   hingeKnuckleRadius,
   lidClickBumpsOnFits, LID_CLICK_BUMPS_ON, lidClickBumpsFit,
   lidFlipTopFits,
+  lidGasketFits,
   lidHandleFits,
   lidHingeStyle,
   lidLatchesFit,
@@ -115,6 +118,11 @@ import {
   MIN_LID_GRIP_DEPTH,
   MAX_LID_GRIP_DEPTH,
   normalizeLidOptions,
+  lidSlideStopHeight,
+  lidSlideStopReach,
+  lidSlideStopsFit,
+  LID_SLIDE_STOP_BUMPS,
+  MIN_SLIDE_STOP_HEIGHT,
   slideFrameNeeded,
   type LidOptions,
   LID_LABEL_SIDES,
@@ -131,10 +139,11 @@ import {
 } from "@/lib/lidTool";
 import { MAX_LID_LATCHES, MAX_LID_LATCH_GRIP, MAX_LID_LATCH_WIDTH, MIN_LID_LATCH_GRIP, MIN_LID_LATCH_WIDTH, lidLatchMeasures } from "@/lib/lidLatch";
 import { numberLocale, t } from "@/lib/i18n";
+import { formatLengthWithUnit, lengthDisplayUnit } from "@/lib/measurementUnits";
 import { fromPrinterPlay } from "@/lib/printerPlay";
 import { useLanguage } from "@/lib/useLanguage";
 import { usePrinterPlay } from "@/lib/usePrinterPlay";
-import type { WorkplaneWorkspaceSettings } from "@/types/layerling";
+import type { MeasurementAccuracy, WorkplaneWorkspaceSettings } from "@/types/layerling";
 
 /**
  * A lid for a body open at the top (#1009): pushed into the opening, put over the outside, gripping the wall from both
@@ -190,7 +199,7 @@ export function LidPanel({
    * With labels, the body's compartments as Make lid numbers them (`lidRoomsForShapes`), seen from above: undefined while
    * they are measured, null for a body without an opening at the top.
    */
-  rooms?: { outline: [number, number][][]; rooms: { points: [number, number][]; centre: [number, number] }[] } | null;
+  rooms?: { outline: [number, number][][]; rooms: { points: [number, number][]; centre: [number, number] }[]; dividersFrom?: number } | null;
   /** The body has a lid from this tool already: the panel starts from its settings, and Apply changes that lid. */
   replaces?: boolean;
   /** The body has a lid on its other end only (it was turned over since): Apply makes a second lid, for this end. */
@@ -233,14 +242,22 @@ export function LidPanel({
   const magnetsFit = lidTakesMagnets(settings);
   const cornerScrews = settings.cornerScrews && magnetsFit;
   const tooThin = (settings.magnets || settings.cornerScrews) && magnetsFit && settings.thickness < needed - 1e-9;
-  const millimetres = (value: number) => value.toLocaleString(numberLocale());
+  const plainNum = (value: number) => value.toLocaleString(numberLocale());
+  const lenWs = { ...workspace, accuracy: Math.max(workspace.accuracy, 2) as MeasurementAccuracy };
+  const displayUnit = lengthDisplayUnit(workspace).label;
+  const unitSuffix = ` ${displayUnit}`;
+  const millimetres = (value: number) => formatLengthWithUnit(value, lenWs);
+  const lenNum = (value: number) => {
+    const text = millimetres(value);
+    return text.endsWith(unitSuffix) ? text.slice(0, -unitSuffix.length) : text;
+  };
   // A lip and a rim together would hit the back wall as the lid swings open: the hinge goes with a lip, a flat lid or a
   // cap, whose hinge sits below its rim (Discussion #1220).
   const hingeFits = LID_HINGE_TYPES.includes(settings.type);
   // A cap's hinge is always outside, below its rim: it has no style to pick.
   const hingeStyle = lidHingeStyle(settings);
   // What the split goes by: the hinge as Make lid applies it (a kind with no hinge has none), not the raw setting left over from another kind.
-  const splitHinge = { hinge: settings.hinge && hingeFits, hingeSide: settings.hingeSide };
+  const splitHinge = { hinge: settings.hinge && hingeFits, hingeSide: settings.hingeSide, split: settings.split };
   // Click bumps stand on a lip or a rim; a pivot lid has neither, nor an edge for a tab or a finger.
   const bumpsFit = lidClickBumpsFit(settings);
   const handleFits = lidHandleFits(settings);
@@ -267,8 +284,13 @@ export function LidPanel({
   const neckMiss = neckStandard && neckTop !== undefined ? lidNeckFit(neckStandard, neckTop) : null;
   // A slide-in lid's frame must leave the wall whole above the slot: thinner, it says how much is needed.
   const frameNeeds = slideFrameNeeded(settings);
+  // Whether the body has dividers a slide-in lid's stops click at: up to the rim, or lower but within the bumps' reach.
+  const divided = (rooms?.rooms.length ?? 0) > 1 || (rooms?.dividersFrom !== undefined && rooms.dividersFrom < lidSlideStopReach(settings));
   // Latches go on a plug or flat lid whose plate lies on the rim; a pivot lid lies in the opening.
   const latchesFit = lidLatchesFit(settings) && !(settings.hinge && hingeStyle === "pivot");
+  // A gasket lies in a rim the lid's plate presses on; its ring as it comes out of the settings.
+  const gasketFits = lidGasketFits(settings);
+  const gasketRing = lidGasketRing({ width: settings.gasketWidth, depth: settings.gasketDepth, rise: settings.gasketRise });
   return (
     <MovableToolPanel className="edge-modifier-panel shell-panel offset-panel lid-panel" ariaLabel={title}>
       {(handleProps) => (<>
@@ -344,7 +366,7 @@ export function LidPanel({
                 ? t("lid.neckNotRound")
                 : t(neckMiss ? "lid.neckSize" : "lid.neckFits", {
                   measured: millimetres(Math.round(200 * neckTop.outer) / 100), standard: standard.name,
-                  from: millimetres(Math.round(standard.neckFrom * 100) / 100), to: millimetres(Math.round(standard.neckTo * 100) / 100),
+                  from: lenNum(Math.round(standard.neckFrom * 100) / 100), to: millimetres(Math.round(standard.neckTo * 100) / 100),
                 })}
           </span>
           {neckTop !== undefined && (neckTop === null || neckMiss) ? (
@@ -395,7 +417,9 @@ export function LidPanel({
                 disabled={busy}
                 onClick={() => onChange({ gap: fit })}
               >
-                {t((["lid.fit.tight", "lid.fit.normal", "lid.fit.loose"] as const)[index], { gap: fit.toLocaleString(numberLocale()) })}
+                {t((["lid.fit.tight", "lid.fit.normal", "lid.fit.loose"] as const)[index], {
+                  gap: displayUnit === "mm" ? fit.toLocaleString(numberLocale()) : `${fit.toLocaleString(numberLocale())} mm`,
+                })}
               </button>
             ))}
           </div>
@@ -579,7 +603,7 @@ export function LidPanel({
         {standard ? (
           <span className="shell-openings-summary">{t("lid.screwStandardHint", {
             standard: standard.name, major: millimetres(standard.major), pitch: millimetres(standard.pitch), depth: millimetres(standard.capDepth),
-            from: millimetres(Math.round(standard.neckFrom * 100) / 100), to: millimetres(Math.round(standard.neckTo * 100) / 100),
+            from: lenNum(Math.round(standard.neckFrom * 100) / 100), to: millimetres(Math.round(standard.neckTo * 100) / 100),
           })}</span>
         ) : screw ? (
           <span className="shell-openings-summary">{t("lid.screwHint", { depth: millimetres(Math.round(thread.depth * 100) / 100), height: millimetres(Math.round(thread.height * 10) / 10) })}</span>
@@ -612,7 +636,7 @@ export function LidPanel({
             onChange={(value) => onChange({ bayonetDetent: value })}
           />
           <span className="shell-openings-summary">{t("lid.bayonetDetentHint")}</span>
-          <span className="shell-openings-summary">{t("lid.bayonetHint", { count: settings.bayonetLugs, turn: millimetres(settings.bayonetTurn || bayonetTurn(settings.bayonetLugs)) })}</span>
+          <span className="shell-openings-summary">{t("lid.bayonetHint", { count: settings.bayonetLugs, turn: plainNum(settings.bayonetTurn || bayonetTurn(settings.bayonetLugs)) })}</span>
         </>) : null}
         {/* The body widened below a screw cap to the cap's width, so the two close flush (Discussion #2148); not with a tether, whose ring goes round the body there. */}
         {lidFlushBaseFits(settings) && !settings.tether ? (<>
@@ -754,7 +778,7 @@ export function LidPanel({
                   disabled={busy}
                   onClick={() => withMagnet({ magnetDiameter: diameter, magnetHeight: height })}
                 >
-                  {t("lid.magnetSizeOption", { diameter: millimetres(diameter), height: millimetres(height) })}
+                  {t("lid.magnetSizeOption", { diameter: plainNum(diameter), height: plainNum(height) })}
                 </button>
               );
             })}
@@ -793,6 +817,16 @@ export function LidPanel({
           disabled={busy}
           onChange={(value) => onChange({ magnetGap: value })}
         />
+        <div className="edge-modifier-field shell-openings" role="radiogroup" aria-label={t("magnetPocket.shape")} title={t("magnetPocket.shapeHint")}>
+          <span>{t("magnetPocket.shape")}</span>
+          <div className="shell-opening-options">
+            {MAGNET_POCKET_SHAPES.map((shape) => (
+              <button key={shape} type="button" role="radio" aria-checked={settings.magnetShape === shape} className={settings.magnetShape === shape ? "active" : ""} disabled={busy} onClick={() => onChange({ magnetShape: shape })}>
+                {t(shape === "hex" ? "holePattern.form.hexagon" : "holePattern.form.round")}
+              </button>
+            ))}
+          </div>
+        </div>
         <span className="shell-openings-summary">{t("lid.magnetsHint")}</span>
       </>) : null}
 
@@ -1103,6 +1137,22 @@ export function LidPanel({
         </>) : null}
       </>) : null}
 
+      {/* A gasket: a groove all round in the rim and a soft ring for it, a part of its own beside the lid. */}
+      <label className="edge-modifier-field offset-copy">
+        <input type="checkbox" checked={settings.gasket && gasketFits} disabled={busy || !gasketFits} onChange={(event) => onChange({ gasket: event.target.checked })} data-testid="lid-gasket" />
+        <span>{t("lid.gasket")}</span>
+      </label>
+      {settings.gasket && !gasketFits ? <span className="shell-openings-summary">{t("lid.error.gasketType")}</span> : null}
+      {settings.gasket && gasketFits ? (<>
+        <EdgeModifierSlider label={t("lid.gasketWidth")} value={settings.gasketWidth} min={MIN_LID_GASKET_WIDTH} max={MAX_LID_GASKET_WIDTH} step={0.1} workspace={workspace} length disabled={busy} onChange={(value) => onChange({ gasketWidth: value })} />
+        <EdgeModifierSlider label={t("lid.gasketDepth")} value={settings.gasketDepth} min={MIN_LID_GASKET_DEPTH} max={MAX_LID_GASKET_DEPTH} step={0.1} workspace={workspace} length disabled={busy} onChange={(value) => onChange({ gasketDepth: value })} />
+        <EdgeModifierSlider label={t("lid.gasketRise")} value={settings.gasketRise} min={MIN_LID_GASKET_RISE} max={MAX_LID_GASKET_RISE} step={0.05} workspace={workspace} length disabled={busy} onChange={(value) => onChange({ gasketRise: value })} />
+        <span className="shell-openings-summary" data-testid="lid-gasket-hint">{t("lid.gasketHint", { width: millimetres(Math.round(gasketRing.width * 100) / 100), height: millimetres(Math.round(gasketRing.height * 100) / 100), wall: millimetres(Math.round(lidGasketRim(settings.gasketWidth) * 100) / 100) })}</span>
+        {gasketRing.width < MIN_LID_GASKET_RING - 1e-9 ? (
+          <span className="shell-openings-summary" role="status">{t("lid.error.gasketThinRing")}</span>
+        ) : null}
+      </>) : null}
+
       <label className="edge-modifier-field offset-copy">
         <input type="checkbox" checked={settings.clickBumps && bumpsFit} disabled={busy || !bumpsFit} onChange={(event) => onChange({ clickBumps: event.target.checked })} />
         <span>{t("lid.clickBumps")}</span>
@@ -1124,6 +1174,55 @@ export function LidPanel({
           onChange={(value) => onChange({ clickBumpHeight: value })}
         />
         {slide ? null : <span className="shell-openings-summary">{t("lid.clickBumpHeightHint")}</span>}
+        {/* A slide-in lid may click at every divider on its way too (Discussion #3000), with two bumps at each or one; over a
+            box without dividers one bump still stops it before it comes out. */}
+        {lidSlideStopsFit(settings) && rooms?.rooms.length ? (<>
+          <label className="edge-modifier-field offset-copy">
+            <input
+              type="checkbox"
+              checked={settings.slideStops}
+              disabled={busy}
+              onChange={(event) => onChange({ slideStops: event.target.checked, ...(event.target.checked && !divided ? { slideStopBumps: "one" as const } : {}) })}
+              data-testid="lid-slide-stops"
+            />
+            <span>{t(divided ? "lid.slideStops" : "lid.slideEndStop")}</span>
+          </label>
+          {settings.slideStops ? (<>
+            {divided || settings.slideStopBumps === "two" ? (
+              <div className="edge-modifier-field shell-openings" role="radiogroup" aria-label={t("lid.slideStopBumps")} data-testid="lid-slide-stop-bumps">
+                <span>{t("lid.slideStopBumps")}</span>
+                <div className="shell-opening-options">
+                  {LID_SLIDE_STOP_BUMPS.map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      role="radio"
+                      aria-checked={settings.slideStopBumps === count}
+                      className={settings.slideStopBumps === count ? "active" : ""}
+                      disabled={busy}
+                      onClick={() => onChange({ slideStopBumps: count })}
+                    >
+                      {t(`lid.slideStopBumps.${count}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <span className="shell-openings-summary">{t(settings.slideStopBumps === "two" ? "lid.slideStopsHint" : divided ? "lid.slideStopsOneHint" : "lid.slideEndStopHint")}</span>
+            <EdgeModifierSlider
+              label={t("lid.slideStopHeight")}
+              value={lidSlideStopHeight(settings)}
+              min={MIN_SLIDE_STOP_HEIGHT}
+              max={MAX_CLICK_BUMP_HEIGHT}
+              step={0.05}
+              workspace={workspace}
+              length
+              disabled={busy}
+              onChange={(value) => onChange({ slideStopHeight: value })}
+            />
+            <span className="shell-openings-summary">{t("lid.slideStopHeightHint")}</span>
+          </>) : null}
+        </>) : null}
         {/* Only the walls between compartments (Discussion #2378), offered where the body has some. */}
         {lidClickBumpsOnFits(settings) && (rooms?.rooms.length ?? 0) > 1 ? (
           <div className="edge-modifier-field shell-openings" role="radiogroup" aria-label={t("lid.clickBumpsOn")} data-testid="lid-click-bumps-on">
@@ -1217,7 +1316,16 @@ export function LidPanel({
               </button>
             ))}
           </div>
-          {settings.split !== "none" ? (<>
+          {settings.split === "doors" ? (
+            // Double doors (Discussion #2907): two halves hinged on the sides across from each other, meeting in the middle.
+            <span className="shell-openings-summary" role="status" data-testid="lid-split-status">
+              {settings.type === "cap" || settings.type === "both" ? t("lid.error.splitDoorsCap")
+                : !splitHinge.hinge ? t("lid.error.splitDoorsHinge")
+                : hingeStyle !== "outside" ? t("lid.error.splitHingeStyle")
+                : settings.latches > 0 || (handleFits && settings.handle !== "none") ? t("lid.error.splitDoorsSides")
+                : t(lidSplitAlongX(splitHinge) ? "lid.splitDoors" : "lid.splitDoorsBack")}
+            </span>
+          ) : settings.split !== "none" ? (<>
             {settings.split === "custom" ? <LidSplitCountsField counts={settings.splitCounts} busy={busy} onChange={(splitCounts) => onChange({ splitCounts })} /> : null}
             {(() => {
               // The row's compartments as Make lid counts them: undefined while they are measured.
@@ -1339,8 +1447,14 @@ export function LidPanel({
         <span>{t("lid.centreOnPlate")}</span>
       </label>
       {settings.centreOnPlate && !replaces ? <span className="shell-openings-summary">{t("lid.centreOnPlateHint")}</span> : null}
+      {/* Beside the box as it prints is the ordinary case; on the box shows how the lid sits (Discussion #3069). Also for a lid there is: unticked, it is laid beside the box again. */}
+      <label className="edge-modifier-field offset-copy">
+        <input type="checkbox" checked={settings.placeOnBox} disabled={busy} onChange={(event) => onChange({ placeOnBox: event.target.checked })} data-testid="lid-place-on-box" />
+        <span>{t("lid.placeOnBox")}</span>
+      </label>
+      {settings.placeOnBox ? <span className="shell-openings-summary">{t("lid.placeOnBoxHint")}</span> : null}
       {/* The half turn with the hinge comes with or without the move to the middle (lidTurnsWithHinge). */}
-      {lidTurnsWithHinge(settings.hinge && hingeFits, settings.hingeSide, settings.stackTop) ? <span className="shell-openings-summary" data-testid="lid-hinge-turn-hint">{t("lid.hingeTurnHint")}</span> : null}
+      {!settings.placeOnBox && lidTurnsWithHinge(settings.hinge && hingeFits, settings.hingeSide, settings.stackTop) ? <span className="shell-openings-summary" data-testid="lid-hinge-turn-hint">{t("lid.hingeTurnHint")}</span> : null}
 
       {preview ? (
         <div className="lid-preview" data-testid="lid-preview">

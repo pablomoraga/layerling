@@ -207,10 +207,14 @@ describe("which settings follow the play, and how", () => {
       ["lid.gap", "perSide"],
       ["lid.hingePinPlay", "perSide"],
       ["dovetail.clearance", "perSide"],
+      ["profileBar.clearance", "perSide"],
       ["snapFit.clearance", "perSide"],
       ["thread.clearance", "total"],
       ["clearance.threshold", "perSide"],
       ["split.connectorClearance", "perSide"],
+      ["bearing.clearance", "perSide"],
+      ["egg.gap", "perSide"],
+      ["shell.clearance", "perSide"],
     ]);
   });
 

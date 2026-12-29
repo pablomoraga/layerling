@@ -1,8 +1,9 @@
 "use client";
 
 import { Heart, Sparkles } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { guideHref } from "@/lib/guideLinks";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { useFocusFooterPeek } from "@/lib/focusMode";
+import { guideHref, logosHref } from "@/lib/guideLinks";
 import { LANGUAGE_INFO, t, type Language } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { useSimpleMode } from "@/lib/useSimpleMode";
@@ -93,16 +94,20 @@ function joinWithDots(items: ReactNode[]) {
  * liegt sie als schmales Band am unteren Rand, deshalb bekommt sie dort eine
  * zweite Klasse statt einer eigenen Kopie des Markups.
  */
-export function AppFooter({
+export const AppFooter = memo(function AppFooter({
   variant = "dashboard",
   version,
   showHoverHints,
   hoverHintsSkip,
+  toolCards,
+  placing = false,
   updateInfo,
   onBugReport,
   onShowWelcome,
   onShowAnnouncement,
   center,
+  memoryMeter,
+  focusFooterPeek = false,
 }: {
   variant?: "dashboard" | "editor";
   version: string;
@@ -110,6 +115,10 @@ export function AppFooter({
   showHoverHints?: boolean;
   /** Controls that get no hover bubble while the hints are off only on the workplane (Discussion #2459). */
   hoverHintsSkip?: (element: Element) => boolean;
+  /** The help cards of the ribbon's tools (Discussion #3140). */
+  toolCards?: boolean;
+  /** True while a shape hangs on the pointer waiting to be placed: keeps hover cards away. */
+  placing?: boolean;
   updateInfo?: AppUpdateInfo | null;
   /** Im Editor: den Entwurf als Fehlerbericht speichern. */
   onBugReport?: () => void;
@@ -119,6 +128,10 @@ export function AppFooter({
   onShowAnnouncement?: () => void;
   /** [mis-mejoras] Lo que va en el centro de la barra del editor (la guía rápida). */
   center?: ReactNode;
+  /** In the editor: the memory bar, in the middle between the two halves (PR #2817). */
+  memoryMeter?: ReactNode;
+  /** In focus mode (outside preview/presentation): reveal the footer when the pointer rests at the bottom edge. */
+  focusFooterPeek?: boolean;
 }) {
   const language = useLanguage();
   const simpleMode = useSimpleMode();
@@ -133,16 +146,23 @@ export function AppFooter({
     setRunsLocally(runsOnThisComputer());
   }, []);
 
-  // The footer is all links out of the program: the project, the forum, the release notes, the support page (#695).
-  if (simpleMode) return null;
+  const footerRef = useRef<HTMLElement | null>(null);
+  const focusFooterShown = useFocusFooterPeek(variant === "editor" && focusFooterPeek, footerRef);
+  const editorFooterClass = focusFooterShown ? "dashboard-legal editor-legal focus-footer-shown" : "dashboard-legal editor-legal";
+
+  // The footer is all links out of the program: the project, the forum, the release notes, the support page (#695). Only
+  // the memory bar is none, and keeps its place in the row under the workspace.
+  // The hover bubble leads nowhere either, and its cards explain the few tools there are.
+  const hoverTips = variant === "editor" && showHoverHints !== false ? <PenHoverTips skip={hoverHintsSkip} cards={toolCards} placing={placing} /> : null;
+  if (simpleMode) return <>{hoverTips}{memoryMeter ? <footer ref={footerRef} className={editorFooterClass}>{memoryMeter}</footer> : null}</>;
 
   return (
     <>
     {variant === "editor" ? <InstallAppHint variant="editor" /> : null}
     {variant === "editor" ? <TabletHint variant="editor" /> : null}
-    {variant === "editor" && showHoverHints !== false ? <PenHoverTips skip={hoverHintsSkip} /> : null}
+    {hoverTips}
     {sponsor && supportCardEnabled(SUPPORT_SETTINGS) ? <SupportNudge href={sponsor.href} /> : null}
-    <footer className={variant === "editor" ? "dashboard-legal editor-legal" : "dashboard-legal"}>
+    <footer ref={footerRef} className={variant === "editor" ? editorFooterClass : "dashboard-legal"}>
       <div className="dashboard-legal-group">
         {joinWithDots([
           sponsor ? (
@@ -152,6 +172,7 @@ export function AppFooter({
               target="_blank"
               rel="noreferrer"
               key="sponsor"
+              title={sponsor.label || t("dashboard.sponsor")}
             >
               <Heart size={13} aria-hidden="true" />
               {sponsor.label || t("dashboard.sponsor")}
@@ -161,6 +182,7 @@ export function AppFooter({
             <a
               href="#announcement"
               key="announcement"
+              title={t("announcement.footerLink")}
               onClick={(event) => {
                 event.preventDefault();
                 onShowAnnouncement();
@@ -173,6 +195,7 @@ export function AppFooter({
             <a
               href="#welcome"
               key="welcome"
+              title={t("dashboard.welcomeLink")}
               onClick={(event) => {
                 event.preventDefault();
                 onShowWelcome();
@@ -181,26 +204,33 @@ export function AppFooter({
               {t("dashboard.welcomeLink")}
             </a>
           ) : null,
-          <a href={t("welcome.guideUrl")} target="_blank" rel="noreferrer" key="guide">
+          <a href={t("welcome.guideUrl")} target="_blank" rel="noreferrer" key="guide" title={t("dashboard.userGuide")}>
             {t("dashboard.userGuide")}
           </a>,
           // The frequent questions, between the guide and the places to ask: most of what is asked there is answered here.
           // The keys, on the start page, where no design is open to show them (Discussion #2450).
           variant === "dashboard" ? (
-            <a href={guideHref(language, "shortcuts")} target="_blank" rel="noreferrer" key="shortcuts">
+            <a href={guideHref(language, "shortcuts")} target="_blank" rel="noreferrer" key="shortcuts" title={t("dashboard.shortcutsLink")}>
               {t("dashboard.shortcutsLink")}
             </a>
           ) : null,
-          <a href={guideHref(language, "faq")} target="_blank" rel="noreferrer" key="faq">
+          <a href={guideHref(language, "faq")} target="_blank" rel="noreferrer" key="faq" title={t("dashboard.faq")}>
             {t("dashboard.faq")}
           </a>,
-          <a href={communityUrl(language)} target="_blank" rel="noreferrer" key="community">
+          <a href={communityUrl(language)} target="_blank" rel="noreferrer" key="community" title={t("dashboard.forum")}>
             {t("dashboard.forum")}
           </a>,
           // Short names keep both halves of the footer on one line: the longer wording is the tooltip.
           <a href={FACEBOOK_GROUP_URL} target="_blank" rel="noreferrer" key="facebook" title={t("dashboard.facebookGroup")}>
             Facebook
           </a>,
+          // Logos, profile banners and badges to download: on the start page only, the editor's row is full (there the
+          // command search finds the page). The short word keeps the row on one line, the tooltip says the rest.
+          variant === "dashboard" ? (
+            <a href={logosHref(language)} target="_blank" rel="noreferrer" key="logos" title={t("dashboard.logosLink")}>
+              Logos
+            </a>
+          ) : null,
           // Ein Link in Knopfrolle: so traegt er die Farben der Fusszeile in
           // jedem Thema, und die Werkzeugleiste wird nicht breiter.
           onBugReport ? (
@@ -208,6 +238,7 @@ export function AppFooter({
               href="#"
               role="button"
               key="bug-report"
+              data-tool-card="top-bug-report"
               title={t("editor.bugReportHint")}
               onClick={(event) => {
                 event.preventDefault();
@@ -220,11 +251,12 @@ export function AppFooter({
           // On the start page the legal pages go to the line below, beside the trademark note, so the links above fit on
           // one line (Discussion #2450).
           ...(variant === "dashboard" ? [] : legalLinks(language).map((link) => (
-            <a key={link.href} href={link.href}>{link.label}</a>
+            <a key={link.href} href={link.href} title={link.label}>{link.label}</a>
           ))),
         ])}
       </div>
-      {center ? <div className="quick-guide-slot">{center}</div> : null}
+      {/* [mis-mejoras] La guía rápida, con el medidor de memoria a su lado. */}
+      {center ? <div className="quick-guide-slot">{center}{memoryMeter}</div> : memoryMeter}
       <div className="dashboard-legal-group">
         {joinWithDots([
           <a href={readmeUrl(language)} target="_blank" rel="noreferrer" key="readme" title={t("dashboard.projectOnGitHub")}>
@@ -269,9 +301,6 @@ export function AppFooter({
             ...legalLinks(language).map((link) => (
               <a key={link.href} href={link.href}>{link.label}</a>
             )),
-            <a key="logos" href={`/logos.html?lang=${encodeURIComponent(language)}`}>
-              Logos
-            </a>,
             <span key="trademark">{t("footer.trademark")}</span>,
           ])}
         </p>
@@ -279,4 +308,4 @@ export function AppFooter({
     </footer>
     </>
   );
-}
+});

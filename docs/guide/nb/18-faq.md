@@ -64,7 +64,7 @@ Mer: [Innstillingsvinduet](chapter:view-and-workplane#innstillingsvinduet)
 
 ### Hvordan gjenbruker jeg deler i andre design?
 
-En del du vil sette inn i mange design, lagrer du under {{ui:myShapes.title}}: merk den, åpne formbiblioteket og klikk på {{ui:myShapes.saveSelection}}. Deretter setter du den inn i hvilket som helst design med et klikk eller ved å dra. Skal de merkede delene heller bli et eget design som du bygger videre på, bruker du {{ui:newFromSelection.command}}; det åpne designet blir som det er.
+En del du vil sette inn i mange design, lagrer du under {{ui:myShapes.title}}: merk den, åpne formbiblioteket og klikk på {{ui:myShapes.saveSelection}}. Deretter setter du den inn i hvilket som helst design med et klikk eller ved å dra. Skal de merkede delene heller bli et eget design som du bygger videre på, bruker du {{ui:newFromSelection.command}} (eller [[Shift]]/[[Ctrl]]+klikk på plussknappen); du kan la det åpne designet være uendret, fjerne de kopierte delene fra det eller åpne det nye designet med en gang.
 
 Mer: [Egne former](chapter:shapes#egne-former), [Nytt design fra utvalg](chapter:shapes#nytt-design-fra-utvalg)
 
@@ -76,9 +76,9 @@ Mer: [Se tilbake: historikkvisningen](chapter:select-and-arrange#looking-back-th
 
 ### Kan STL og 3MF lagres rett i prosjektmappen min? Og hvordan får jeg en nedlasting igjen?
 
-I Chrome og Edge spør den første eksporten av et design hvor det skal lagres, og senere eksporter skriver til den samme filen uten å spørre. Firefox og Safari laster alltid ned. Hvis du vil ha en nedlasting hver gang, slår du på {{ui:workspace.stlAsDownload}} i innstillingene.
+I Chrome og Edge spør den første eksporten av et design hvor det skal lagres, og senere eksporter skriver til den samme filen uten å spørre. Selve designet (LYL) virker på samme måte, og [[Ctrl]]+[[S]] lagrer til filen igjen. Firefox og Safari laster alltid ned; i nettleserens innstillinger kan du likevel få den til å spørre hvor hver fil skal lagres. Hvis du vil ha en nedlasting hver gang, slår du på {{ui:workspace.stlAsDownload}} for STL og 3MF, og {{ui:workspace.lylAsDownload}} for designet, i innstillingene.
 
-Mer: [Eksportere](chapter:files-and-saving#exporting)
+Mer: [Eksportere](chapter:files-and-saving#exporting) og [Sikkerhetskopiere og gi videre](chapter:files-and-saving#backing-up-and-passing-on)
 
 ### Lagringsdialogen lukket seg, og det finnes ingen fil. Hvorfor?
 
@@ -90,7 +90,7 @@ Mer: [Sikkerhetskopiere og gi videre](chapter:files-and-saving#backing-up-and-pa
 
 ### Finnes det en app å laste ned?
 
-layerling installeres fra nettleseren: da får det sitt eget ikon og sitt eget vindu og starter uten nettverk. Det finnes ikke noe installasjonsprogram å laste ned, og det kommer heller ikke noe for Windows, macOS, iOS, iPadOS, Linux eller noe annet system: nettleserversjonen kjører allerede på nesten alle plattformer, en versjon for hvert system måtte bygges på nytt ved hver oppdatering og koster penger, og apper for Apple-enheter kan bare bygges på Apple-enheter. Slike versjoner ville ikke gitt noen fordel når det gjelder ytelse, sikkerhet eller noe annet, snarere tvert imot: de ville gitt ekstra ballast, fordi hver av dem måtte levere sin egen webserver. Originalen finnes bare på layerling.com. **Ikke last ned eller kjør et «layerling»-installasjonsprogram for noe system fra noe annet nettsted:** det kommer ikke fra layerling og kan inneholde skadelig programvare. For å være på den sikre siden bør du alltid hente layerling bare fra layerling.com. For å kjøre din egen kopi finnes det en hurtigstart for Windows og et Docker-image.
+layerling installeres fra nettleseren: da får det sitt eget ikon og sitt eget vindu og starter uten nettverk. Det finnes ikke noe installasjonsprogram å laste ned, og det kommer heller ikke noe for Windows, macOS, iOS, iPadOS, Linux eller noe annet system: nettleserversjonen kjører allerede på nesten alle plattformer, en versjon for hvert system måtte bygges på nytt ved hver oppdatering og koster penger, og apper for Apple-enheter kan bare bygges på Apple-enheter. Slike versjoner ville ikke gitt noen fordel når det gjelder ytelse, sikkerhet eller noe annet, snarere tvert imot: de ville gitt ekstra ballast, fordi hver av dem måtte levere sin egen webserver. Originalen finnes bare på layerling.com. **Ikke last ned eller kjør et «layerling»-installasjonsprogram for noe system fra noe annet nettsted:** det kommer ikke fra layerling og kan inneholde skadelig programvare. For å være på den sikre siden bør du alltid hente layerling bare fra layerling.com. For å kjøre din egen kopi finnes det en hurtigstart for Windows, én for Mac og et Docker-image.
 
 Mer: [Installere som app](chapter:offline-and-install#installing-as-an-app) og [Kjøre det selv](chapter:offline-and-install#running-it-yourself)
 
@@ -120,7 +120,13 @@ Mer: [Visningslinjen](chapter:view-and-workplane#the-view-bar)
 
 ### 3D-musen min blir ikke oppdaget eller dreier feil vei. Hva kan jeg gjøre?
 
-I Chrome eller Edge åpner du innstillingene, klikker på {{ui:workspace.spaceMouseConnect}} under {{ui:workspace.controls}} og velger enheten; dette trengs bare én gang. Nettleseren finner også enkelte 3D-mus som en spillkontroller: da tar layerling en slik mus i bruk så snart du beveger hetten, uten det klikket. En retning som kjennes feil vei, krysser du av for under knappen; begge måtene holder avkryssede retninger adskilt. Ekstraknappene på musen brukes ikke.
+I Chrome eller Edge åpner du innstillingene, klikker på {{ui:workspace.spaceMouseConnect}} under {{ui:workspace.controls}} og velger enheten; dette trengs bare én gang. Nettleseren finner også enkelte 3D-mus som en spillkontroller: da tar layerling en slik mus i bruk så snart du beveger hetten, uten det klikket. En retning som kjennes feil vei, krysser du av for under knappen; begge måtene holder avkryssede retninger adskilt. Ekstraknappene på musen brukes ikke. I Firefox og Safari, eller med 3DxWare, driveren fra 3Dconnexion, huker du i stedet av for {{ui:workspace.spaceMouse3dx}}: da flytter 3DxWare visningen i alle nettlesere, og knappene på musen kan kjøre kommandoer i layerling, stilt inn i innstillingene til 3DxWare.
+
+Mer: [Bevege seg rundt](chapter:view-and-workplane#moving-around)
+
+### Designet lukkes og startsiden vises mens jeg flytter visningen. Hvorfor?
+
+En mus med vippehjul kan sende «Tilbake» til nettleseren når du trykker hjulet litt skjevt. Så lenge du holder midtknappen, ignorerer layerling Tilbake. Kaster et vipp eller en sideknapp deg likevel ut, åpne innstillingene og slå av {{ui:workspace.browserBackLeaves}} under {{ui:workspace.controls}}.
 
 Mer: [Bevege seg rundt](chapter:view-and-workplane#moving-around)
 
@@ -130,11 +136,29 @@ Topp dreier alltid visningen slik at forsiden av platen ligger nederst. Hvis du 
 
 Mer: [Utseende: visningen](chapter:view-and-workplane#appearance-the-view)
 
+### Et klikk på en side av visningskuben låser visningen. Hvordan roterer jeg den fritt?
+
+Med {{ui:workspace.viewCubeLocksSideView}} slått på (i starten er den av) holder et klikk på en side av visningskuben eller tastene [[1]] til [[6]] visningen flat mot den siden til du slipper den med [[Esc]], låsen på kuben eller samme side igjen. Hvis du heller vil rotere visningen fritt med en gang, åpner du innstillingene og slår av {{ui:workspace.viewCubeLocksSideView}} under {{ui:workspace.appearance}}. Gjelder alle design i denne nettleseren.
+
+Mer: [Utseende: visningen](chapter:view-and-workplane#appearance-the-view)
+
+### Hvorfor flimrer to fluktende flater, eller hvordan ser jeg at to flater er fluktende?
+
+Åpne innstillingene og finn {{ui:workspace.flushFaces}} under {{ui:workspace.appearance}}. Som standard står den på {{ui:workspace.flushFacesHatch}}, som hindrer flimring på fluktende flater og rolig markerer overlappende plane flater på valgte kropper mot alle andre synlige kropper med diagonal skravering (svært fine nett over 20 000 trekanter hoppes over). Velg {{ui:workspace.flushFacesCalm}} hvis du foretrekker en rolig visning helt uten merker, eller {{ui:workspace.flushFacesFlicker}} for å få tilbake den tidligere flimringen (varierer etter grafikkort og nettleser).
+
+Mer: [Utseende: aksepiler og kantlinjer](chapter:view-and-workplane#appearance-axis-arrows-and-edge-lines)
+
 ### Mål eller håndtak dekker den lille delen min. Hvordan skjuler jeg dem?
 
 [[Q]] skjuler målene og [[Shift+Q]] håndtakene rundt utvalget; samme tast henter dem tilbake. Piltastene og draing virker fortsatt, og holder du [[V]] inne, vises alt et øyeblikk. Skal mer bort, for eksempel rutenettet eller hjelpelinjene, bruk {{ui:detail.title}} i visningslinjen.
 
 Mer: [Detaljnivå](chapter:view-and-workplane#detaljniva)
+
+### Kan jeg flytte verktøypaneler eller menyer til en ekstra skjerm?
+
+Nei. Siden layerling kjører i nettleseren i stedet for som et vanlig skrivebordsprogram, lar ikke nettlesere deg dra paneler ut av nettleservinduet til en annen skjerm, og de begrenser sprettoppvinduer og egne vinduer fordi de ofte misbrukes – i tillegg håndterer hver nettleser dem ulikt. Å legge interaktive menyer i egne nettleservinduer ville også ødelagt dra-og-slipp av former til arbeidsplanet, tatt tastaturfokus bort fra snarveiene og skapt nettleserspesifikke feil. På to skjermer kan du i stedet bruke {{ui:camera.secondView}} på visningslinjen for å åpne en ekstra 3D-visning av designet i sitt eget vindu; i hovedvinduet kan verktøypanelene flyttes fritt eller slås sammen for å gi plass til arbeidsplanet.
+
+Mer: [En ekstra visning i eget vindu](chapter:view-and-workplane#en-ekstra-visning-i-eget-vindu)
 
 ## KI
 
@@ -202,13 +226,13 @@ Mer: [Dine design, din sikkerhetskopi](chapter:files-and-saving#your-designs-you
 
 ### Designet blir ikke lagret, selv om lagringsplassen nesten er tom. Hva nå?
 
-Da er nettleserens lagring for layerling.com skadet: den nekter enhver skriving selv om det er plass, og verken å slette design eller en oppdatering hjelper. Ta vare på designene dine først: dette med eksport som .lyl, de andre med {{ui:dashboard.backupAll}} på startsiden. Slett deretter nettstedsdataene for layerling.com i nettleserens innstillinger (i Chrome under `chrome://settings/content/all`; det gjelder også den installerte appen), åpne layerling på nytt og hent alt tilbake med {{ui:dashboard.restoreBackup}}. Hvis meldingen kommer tilbake, sjekk hvor mye ledig plass som er igjen på disken. Den røde meldingen kan brettes sammen til en liten stripe med pilen øverst til høyre og flyttes i tittellinjen.
+Ofte er nettleseren satt til å slette nettstedsdata ved lukking: da gir den layerling.com bare rundt 300 MB selv om den melder mye mer ledig plass, nekter å lagre når den plassen er full, og kan også slette designene dine når alle vinduene lukkes. Ta vare på designene dine først: dette med eksport som .lyl, de andre med {{ui:dashboard.backupAll}} på startsiden. Tillat deretter nettsteder å lagre data på enheten din (i Chrome under `chrome://settings/content/siteData`; det gjelder også den installerte appen). Bare hvis det ikke var årsaken, slett nettstedsdataene for layerling.com i nettleserens innstillinger (i Chrome under `chrome://settings/content/all`), åpne layerling på nytt og hent alt tilbake med {{ui:dashboard.restoreBackup}}. Hvis meldingen kommer tilbake, sjekk hvor mye ledig plass som er igjen på disken. Den røde meldingen kan brettes sammen til en liten stripe med pilen øverst til høyre og flyttes i tittellinjen.
 
 Mer: [Dine design, din sikkerhetskopi](chapter:files-and-saving#your-designs-your-backup)
 
 ### Hvor stort kan et design være?
 
-Det finnes ikke ett enkelt tall; det kommer an på hvor designet lagres. I nettleseren er det nettleseren som setter grensen, ikke layerling: Chrome og Edge lar et nettsted bruke opptil 60 % av disken, vanligvis mange gigabyte for alle designene dine til sammen. Ett enkelt design, som .lyl eller lagret i ett stykke, kan være opptil 512 MB pakket og 1 GB upakket, og ett enkelt importert nett opptil omtrent 3,3 millioner trekanter. Med serverlagring på din egen server gjelder 512 MB per design. Det som gjør et design stort, er som regel historikken, siden hvert steg tar vare på nettene sine.
+Det finnes ikke ett enkelt tall; det kommer an på hvor designet lagres. I nettleseren er det nettleseren som setter grensen, ikke layerling: Chrome og Edge lar et nettsted bruke opptil 60 % av disken, vanligvis mange gigabyte for alle designene dine til sammen. Ett enkelt design, som .lyl eller lagret i ett stykke, kan være opptil 512 MB pakket og 1 GB upakket, og ett enkelt importert nett opptil omtrent 3,3 millioner trekanter. Med serverlagring på din egen server gjelder 512 MB per design. Det som gjør et design stort, er som regel historikken, siden hvert steg tar vare på nettene sine. Den lille stolpen nederst i midten av vinduet viser hvor nær designet ditt er det: den fylles fra grønt via gult og oransje til rødt, når du peker på den, viser den størrelsen på historikken og hvor full nettleserens lagring er, og et klikk åpner historikkens trinn med størrelsen deres.
 
 Mer: [Sikkerhetskopiere og gi videre](chapter:files-and-saving#backing-up-and-passing-on)
 
@@ -242,6 +266,12 @@ Vent først. Utskjæringer, grupper og kantarbeid beregnes i bakgrunnen, og meld
 
 Mer: [Når layerling føles tregt](chapter:view-and-workplane#when-layerling-feels-slow)
 
+### layerling sier at en del ikke kunne lastes inn. Hva nå?
+
+En av programmets filer kom ikke frem, eller kopien på datamaskinen din er skadet. De lagrede designene dine er ikke berørt. Gå tilbake til startsiden mens du har internett, og åpne designet på nytt: da henter layerling selv en skadet fil fra serveren. Blir meldingen stående, lukker du layerling helt og starter det igjen noen minutter senere. Ikke slett nettleserens data på grunn av dette: da forsvinner designene dine også.
+
+Mer: [Oppdateringer](chapter:offline-and-install#updates)
+
 ### 3D-visningen forblir tom, eller en melding sier at den ikke kunne starte. Hva nå?
 
 Nettleseren kunne ikke starte WebGL, som tegner 3D-visningen. Årsaken ligger i nettleseren eller grafikkdriveren, ikke i designet ditt, og de lagrede designene dine blir ikke slettet. Lukk andre faner med 3D-innhold og start nettleseren på nytt, slå på maskinvareakselerasjon, tillat WebGL hvis en personverninnstilling eller en utvidelse blokkerer det, og oppdater nettleseren og grafikkdriveren. En annen nettleser er en rask test.
@@ -256,6 +286,14 @@ Verktøyet {{ui:editor.tool.simplify}} beholder en andel av trekantene, slik at 
 
 Mer: [Forenkle et importert nett](chapter:files-and-saving#simplifying-an-imported-mesh) og [Gjøre et importert nett eksakt](chapter:files-and-saving#making-an-imported-mesh-exact)
 
+### Nettet mitt har for mange trekanter til å skjæres. Er det en fast grense?
+
+Nei. De 250 000 trekantene er bare standarden for å skjære i importerte nett, slik at tregere datamaskiner ikke henger seg opp. Lagre designet, og klikk så på knappen i meldingen som øker grensen; etter en gruppering grupperer den straks på nytt. Du kan også stille inn {{ui:workspace.booleanTriangleLimit}} selv, i innstillingene under {{ui:workspace.appearance}}, opptil 5 millioner. På en rask datamaskin tar et hull i et nett med 600 000 trekanter noen få sekunder; med 2 millioner kan det bli 20 sekunder eller mer og flere GB minne. Er det for mye for datamaskinen din, reduser nettet først med {{ui:editor.tool.simplify}}.
+
+Ofte trenger du ikke å gruppere i det hele tatt: et hull du lar være ugruppert, skjæres ut av hvert legeme for seg når du eksporterer. Det går raskere, og en flerfarget modell som en litofani beholder fargelagene sine, som en gruppering ville slått sammen til ett legeme. Tar eksporten fortsatt lang tid, og legemene bare berører hverandre, huker du av for {{ui:export.keepOverlaps}} i eksportvinduet.
+
+Mer: [Forenkle et importert nett](chapter:files-and-saving#simplifying-an-imported-mesh)
+
 ### Hvorfor mislykkes en utskjæring, eller hvorfor er nettet mitt «ikke vanntett»?
 
 Et legeme kan bare skjæres ut når overflaten er lukket. Hvis et importert nett har åpninger, oppgir layerling delen og antallet åpne kanter og utelater den. Små hull lukker det selv; større må repareres i programmet modellen kom fra eller i et verktøy for nettreparasjon. Utskriftskontrollen viser hvilket legeme som er åpent.
@@ -264,7 +302,7 @@ Mer: [Kontrollere utskriften](chapter:printing#checking-the-print)
 
 ### Hvordan importerer jeg en SVG på riktig måte?
 
-En SVG kommer inn som et skisselegeme, 4 mm høyt, og punktene kan endres i skissemodus. Skriv inn bredden i millimeter i importvinduet før du importerer; uten et tall beholder den sin egen størrelse. Omriss som krysser seg selv, kan ikke bli et massivt legeme og blir utelatt og talt opp: slå sammen overlappende deler og lukk omrissene i tegneprogrammet, og importer på nytt. Omriss som ikke lar seg bygge til et eksakt legeme, tar SVG-en inn som et nett, og editoren sier fra om det: et nett har ingen fyllinnstillinger og har ikke knappen {{ui:nameTag.makeLayers}}. Gjør tekst om til baner i tegneprogrammet først: bokstaver som fortsatt er tekst, blir ikke lest.
+En SVG kommer inn som et skisselegeme, 4 mm høyt, og punktene kan endres i skissemodus. Skriv inn bredden i millimeter i importvinduet før du importerer; uten et tall beholder den sin egen størrelse. Et omriss som krysser seg selv, kommer inn med et hull der det dekker seg selv, som midten av en femtagget stjerne tegnet i én strek; en form som ikke lar seg bygge til et massivt legeme, blir utelatt og talt opp. Slå da sammen delene og lukk omrissene i tegneprogrammet, og importer på nytt. Omriss som ikke lar seg bygge til et eksakt legeme, tar SVG-en inn som et nett, og editoren sier fra om det: et nett har ingen fyllinnstillinger og har ikke knappen {{ui:nameTag.makeLayers}}. Gjør tekst om til baner i tegneprogrammet først: bokstaver som fortsatt er tekst, blir ikke lest.
 
 Mer: [Importere](chapter:files-and-saving#importing)
 
@@ -276,15 +314,21 @@ Mer: [Fyll og silhuett](chapter:sketches#fill-and-silhouette)
 
 ### Hvordan gjør jeg en hul importert modell massiv?
 
-En modell som er eksportert med vegg og tomt indre, består av to overflater: det ytre og det indre skallet. Marker den og klikk på {{ui:inspector.separateParts}} (finnes også i menyen med høyreklikk): Det indre skallet blir et eget legeme. Marker det og slett det, så står det ytre skallet igjen som et massivt legeme. Du trenger ikke å skjære.
+En modell som er eksportert med vegg og tomt indre, består av to overflater: det ytre og det indre skallet. De hører sammen, så {{ui:inspector.separateParts}} skiller dem ikke fra hverandre. Sett en enkel form, for eksempel en boks eller en kule, inn i modellen slik at den dekker hele det tomme indre uten å stikke ut av veggen, marker begge og klikk på {{ui:editor.tool.group}}: da er modellen massiv.
 
-Mer: [Skille deler](chapter:solids-and-holes#skille-deler)
+Mer: [Gruppering](chapter:solids-and-holes#gruppering)
+
+### Kan jeg glatte ut et nett eller flytte enkeltpunkter?
+
+Nei. layerling er laget for eksakte legemer, så det finnes ikke noe verktøy for å glatte ut eller forme en overflate eller dra i enkeltpunkter. Glatt ut en skanning eller en figur i MeshLab eller Blender før du importerer den. Et sted på en del kan likevel repareres her: {{ui:editor.tool.deleteFace}} fjerner en kul eller en avrunding fra et legeme med eksakte flater, {{ui:faceTool.title}} skyver en plan flate ut eller inn, og {{ui:editor.tool.hull}} over to små bokser, én på hver side av et trinn, fyller trinnet. Det som stikker ut, skjærer du bort med en form som er satt til {{ui:inspector.hole}}.
+
+Mer: [Slette flater](chapter:edges-and-hollowing#deleting-faces) og [Skyve en flate ut eller inn](chapter:select-and-arrange#pushing-a-face-out-or-in)
 
 ## Avrundinger og faser
 
 ### Hvordan runder jeg av hjørnene på en boks eller plate?
 
-For en ny del velger du {{ui:shape.roundedBox}} fra {{ui:library.section.basic}} i stedet for {{ui:shape.box}}. Innstillingen {{ui:prop.cornerFillet}} i egenskapene, eller punktet på modellen, setter radien på de fire loddrette hjørnene, og de forblir runde når du endrer størrelsen. Innstillingen {{ui:prop.topBottomFillet}} runder også av topp- og bunnkantene; la den stå på 0 for en flat plate. På et legeme som allerede finnes, velger du det, klikker på {{ui:editor.tool.fillet}}, deretter {{ui:edge.verticalEdges}}, stiller inn størrelsen og klikker på {{ui:edge.apply}}.
+For en ny del velger du {{ui:shape.roundedBox}} fra {{ui:library.section.basic}}, eller en {{ui:shape.box}}, som blir til en så snart du runder den av. Innstillingen {{ui:prop.cornerFillet}} i egenskapene, eller punktet på modellen, setter radien på de fire loddrette hjørnene, og de forblir runde når du endrer størrelsen. Innstillingen {{ui:prop.topBottomFillet}} runder også av topp- og bunnkantene; la den stå på 0 for en flat plate. På et legeme som allerede finnes, velger du det, klikker på {{ui:editor.tool.fillet}}, deretter {{ui:edge.verticalEdges}}, stiller inn størrelsen og klikker på {{ui:edge.apply}}.
 
 Mer: [Fase og avrunde kanter](chapter:edges-and-hollowing#chamfering-and-filleting-edges)
 
@@ -298,7 +342,7 @@ Mer: [Fase og avrunde kanter](chapter:edges-and-hollowing#chamfering-and-filleti
 
 ### Hvorfor er avrundingene mine borte etter at jeg endret skissen?
 
-Etter {{ui:inspector.editSketch}} bygges legemet på nytt og har nye kanter. layerling legger avrundinger og faser på nytt på kantene som ligger der de gamle lå, så lenge legemet har like mange kanter som før. Med ett hjørne mer eller færre utelates de, og meldingen sier hvor mange. Angre henter alt tilbake.
+Endrer du skissen med {{ui:inspector.editSketch}}, bygges legemet på nytt og har nye kanter. layerling legger avrundinger og faser på nytt på kantene som ligger der de gamle lå, så lenge legemet har like mange kanter som før. Med ett hjørne mer eller færre utelates de, og meldingen sier hvor mange. Angre henter alt tilbake.
 
 Mer: [Lage et legeme av skissen](chapter:sketches#making-a-body-from-it)
 
@@ -356,7 +400,7 @@ Mer: [Redigere en gruppe](chapter:solids-and-holes#editing-a-group)
 
 ### Kan jeg koble kopier sammen, slik at en endring av én endrer alle?
 
-Nei, og det er med vilje. layerling fungerer som Tinkercad: det du ser, er det du har, og en endring av én del endrer aldri en annen bak ryggen din. layerling er ikke et parametrisk CAD-program og vil heller ikke bli det. Koblinger mellom deler ville reise spørsmål i nesten hvert verktøy (hull i grupper, speiling, avrunding av bare én kopi, eksport), gjøre layerling vanskeligere å bruke, særlig for nybegynnere, og være svært mye arbeid å bygge og holde i gang. Vil du endre mange kopier på én gang, velg alle: en størrelse du skriver inn i innstillingene, gjelder for hver av dem, og hver blir der den er.
+Nei, og det er med vilje. I layerling arbeider du direkte med legemene: det du ser, er det du har, og en endring av én del endrer aldri en annen bak ryggen din. layerling er ikke et parametrisk CAD-program og vil heller ikke bli det. Koblinger mellom deler ville reise spørsmål i nesten hvert verktøy (hull i grupper, speiling, avrunding av bare én kopi, eksport), gjøre layerling vanskeligere å bruke, særlig for nybegynnere, og være svært mye arbeid å bygge og holde i gang. Vil du endre mange kopier på én gang, velg alle: en størrelse du skriver inn i innstillingene, gjelder for hver av dem, og hver blir der den er.
 
 Mer: [Endre flere deler samtidig](chapter:select-and-arrange#endre-flere-deler-samtidig)
 
@@ -372,6 +416,12 @@ Mer: [Skalere i prosent](chapter:select-and-arrange#skalere-i-prosent)
 
 Mer: [Se tilbake: historikkvisningen](chapter:select-and-arrange#looking-back-the-history-view)
 
+### Hvordan fyller jeg et hull jeg ikke lenger trenger?
+
+Hvis hullet fortsatt er en del av en gruppe, del den opp med {{ui:editor.tool.ungroup}}, slett legemet som lager hullet, og grupper resten igjen. Hører det til selve legemet, velg legemet, klikk på {{ui:editor.tool.deleteFace}}, hold inne [[Shift]] og klikk inni hullet slik at hele veggen blir valgt, og trykk deretter [[Delete]]: flatene rundt lukker åpningen. I et kantet hull klikker du på hver vegg, og i et hull med bunn også på bunnen. En importert STL-, OBJ- eller 3MF-fil trenger {{ui:editor.tool.makeExact}} først. Hvis layerling sier at åpningen ikke lar seg lukke, sett en egen massiv form inn i hullet og grupper de to.
+
+Mer: [Slette flater](chapter:edges-and-hollowing#slette-flater)
+
 ### Hvordan setter jeg et hull midt i en trekant?
 
 Verktøyet {{ui:editor.tool.align}} sentrerer allerede et tresidet {{ui:shape.polygon}} på sitt naturlige geometriske sentrum — punktet som ligger like langt fra alle tre hjørnene, der en aksel eller en skrue hører hjemme. Sentrer hullet med {{ui:editor.tool.align}} fra venstre mot høyre og forfra og bakover, så havner det rett i midten uten ekstra forskyvning. Alle tre sidene på et {{ui:shape.polygon}} er like lange når {{ui:prop.length}} er {{ui:prop.width}} ganger 0,866: med en bredde på 30 mm blir lengden 25,98 mm.
@@ -386,7 +436,7 @@ Mer: [Konstruksjonslinjer](chapter:sketches#construction-lines)
 
 ### Hvor høyt blir et legeme fra en skisse, og hvordan endrer jeg det?
 
-Det finnes ikke noe eget steg for å trekke omrisset opp. Valget {{ui:sketch.extrude}} bestemmer bare hva omrisset blir til, og knappen {{ui:sketch.finishSketch}} bygger deretter legemet 10 mm høyt. Velg det og endre {{ui:prop.height}} i egenskapene, akkurat som på enhver annen form.
+Still inn {{ui:sketch.extrudeHeight}} rett i linjen øverst i skissen (10 mm som standard) før du klikker på {{ui:sketch.finishSketch}}. Etterpå kan du også velge legemet og endre {{ui:prop.height}} i egenskapene, slik som med enhver annen form.
 
 Mer: [Lage et legeme av skissen](chapter:sketches#making-a-body-from-it)
 
@@ -404,19 +454,19 @@ Mer: [Lik avstand](chapter:select-and-arrange#equal-gaps)
 
 ### Hvordan gjør jeg bunnen i et uthulet legeme tykkere enn veggene?
 
-Verktøyet {{ui:editor.tool.hollow}} gir veggene og bunnen samme tykkelse. Hul ut legemet først, velg det deretter og åpne {{ui:faceTool.title}} i gruppen {{ui:editor.section.mirrorPattern}}, klikk på innsiden av bunnen, velg {{ui:faceTool.direction.out}}, la {{ui:faceTool.inset}} stå på 0 og sett {{ui:faceTool.depth}} til den ekstra tykkelsen, for eksempel 2 mm for en 4 mm bunn under 2 mm vegger. Klikk deretter på {{ui:faceTool.apply}}. Yttermålet forblir som det er.
+I vinduet {{ui:editor.tool.hollow}} slår du på {{ui:shell.floorOwn}} og stiller inn {{ui:shell.floorThickness}}, for eksempel 4 mm under 2 mm vegger. Er legemet allerede hult, velger du det og åpner {{ui:faceTool.title}} i gruppen {{ui:editor.section.mirrorPattern}}, klikker på innsiden av bunnen, velger {{ui:faceTool.direction.out}}, lar {{ui:faceTool.inset}} stå på 0 og setter {{ui:faceTool.depth}} til den ekstra tykkelsen, for eksempel 2 mm for en 4 mm bunn under 2 mm vegger. Klikk deretter på {{ui:faceTool.apply}}. Yttermålet forblir som det er.
 
 Mer: [Skyve en flate ut eller inn](chapter:select-and-arrange#pushing-a-face-out-or-in)
 
 ### Hvorfor ligger kopiene i et sirkelmønster så langt fra hverandre?
 
-Et sirkelmønster dreier kopiene rundt et midtpunkt, og delens avstand til midtpunktet er radiusen. Har du ikke satt et rotasjonspunkt, er midtpunktet midten av platen. En del utenfor midten får derfor en stor sirkel. For en tett ring setter du {{ui:array.centerX}} og {{ui:array.centerY}} i mønsteret til delens egen posisjon, eller du klikker på en flate på delen med {{ui:editor.tool.rotationPivot}} før du åpner mønsteret.
+Et sirkelmønster dreier kopiene rundt et midtpunkt, og delens avstand til midtpunktet er radiusen. Har du ikke satt et rotasjonspunkt, er midtpunktet midten av platen. En del utenfor midten får derfor en stor sirkel. For en tett ring setter du {{ui:array.centerX}} og {{ui:array.centerY}} i mønsteret til et punkt ved siden av delen, så langt fra den som radiusen på ringen skal være, eller du klikker på en flate nær det punktet med {{ui:editor.tool.rotationPivot}} før du åpner mønsteret.
 
 Mer: [Mønstre: rad og sirkel](chapter:select-and-arrange#m-nstre-rad-og-sirkel)
 
 ### Hvordan velger jeg hvilken halvdel av en deling som får tappene?
 
-Med {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}} og {{ui:split.connectors.dovetail}} står tappene, kanten eller fjæren alltid på halvdelen bak pilen på snittplanet (minushalvdelen), og hullene, forsenkningen eller sporet i halvdelen pilen peker mot (plushalvdelen). Klikk {{ui:split.swapSides}} i vinduet {{ui:split.title}} for å snu planet 180° på stedet — halvdelene bytter roller uten at snittet flytter seg. En svalehale bytter dem selv ved et snitt der minus-halvdelen har plass til flere av sporene enn pluss-halvdelen, som ved en del som er gjort tykkere på den ene siden av snittet; slik beholder hvert snitt tungene sine.
+Med {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} og {{ui:split.connectors.snaps}} står tappene, kanten, fjæren eller finnene alltid på halvdelen bak pilen på snittplanet (minushalvdelen), og hullene, forsenkningen, sporet eller slissen i halvdelen pilen peker mot (plushalvdelen). Klikk {{ui:split.swapSides}} i vinduet {{ui:split.title}} for å snu planet 180° på stedet — halvdelene bytter roller uten at snittet flytter seg. En svalehale bytter dem selv ved et snitt der minus-halvdelen har plass til flere av sporene enn pluss-halvdelen, som ved en del som er gjort tykkere på den ene siden av snittet; slik beholder hvert snitt tungene sine.
 
 Mer: [Deling](chapter:solids-and-holes#deling)
 
@@ -440,9 +490,39 @@ Mer: [Objektlisten](chapter:select-and-arrange#the-object-list)
 
 ### Hvordan skriver jeg inn en enhet eller prosent i et målfelt?
 
-Alle lengdefelt godtar en enhet etter tallet (`mm`, `cm`, `m`, `in` eller `"`, `ft` eller `'`, `stud`) og regner den om til feltets enhet – også tommebrøker (`1 5/8 in`), flere enheter (`1 ft 2 in`) og summer (`1 in + 3 mm`). En prosent gjelder av nåværende verdi: `50%` halverer den, `110%` legger til en tidel, og `(40+10)%` fungerer også. En sum med prosenttegn som `10+10%` blir ikke lest fordi den kan bety 10,1 eller 11 – skriv `110%` eller `10*1.1` i stedet.
+Alle lengdefelt godtar en enhet etter tallet (`mm`, `cm`, `m`, `in` eller `"`, `ft` eller `'`, `stud`) og regner den om til feltets enhet – også tommebrøker (`1 5/8 in`), flere enheter (`1 ft 2 in`) og summer (`1 in + 3 mm`). I bredde, lengde, høyde og diameter gjelder en prosent av nåværende verdi: `50%` halverer den, `110%` legger til en tidel, og `(40+10)%` fungerer også. En sum med prosenttegn som `10+10%` blir ikke lest fordi den kan bety 10,1 eller 11 – skriv `110%` eller `10*1.1` i stedet.
 
 Mer: [Former](chapter:shapes#innstillingene-til-formen)
+
+### Hvordan setter jeg en tekst eller en del oppå en annen del?
+
+Velg den og trykk [[C]], eller høyreklikk på den og velg {{ui:contextMenu.carry}}. Den følger da musepekeren og legger seg på flaten under den, også bunnen av en boks eller en skrå flate, slik som Cruise i Tinkercad. Et klikk setter den ned, [[Esc]] lar den bli der den var. {{ui:editor.tool.layFlat}} gjør noe annet: det dreier en del slik at flaten du klikker på, ligger på arbeidsplanet.
+
+Mer: [Legge flatt på en flate](chapter:select-and-arrange#legge-flatt-pa-en-flate)
+
+### Hvordan legger jeg en tekst inn i en annen del, så den ligger i flukt?
+
+Plasser teksten slik at den rekker like dypt inn i delen som den skal ligge innfelt, og overflaten på den er i flukt med overflaten. Velg teksten og delen, klikk på {{ui:editor.tool.cutOut}}, la {{ui:cutOut.clearance}} stå på 0 og klikk på {{ui:cutOut.apply}}: Delen får en lomme i bokstavenes form, og teksten blir stående i den i flukt med overflaten, som et eget legeme du kan gi en annen farge eller printe i et annet filament. En logo eller et annet massivt legeme fungerer på samme måte.
+
+Mer: [Skjære ut et legeme av et annet](chapter:solids-and-holes#cutting-one-body-out-of-another)
+
+### Hvordan feller jeg en logo inn i en del til en bestemt dybde?
+
+Plasser logoen, for eksempel en skisse eller en importert SVG, foran flaten den skal inn i, for eksempel over et lokk; de to trenger ikke å berøre hverandre. Velg først logoen, deretter delen, og klikk på {{ui:editor.tool.punch}}. Velg {{ui:punch.depthLimit}}, still inn {{ui:punch.depth}}, for eksempel 1 mm, og klikk på {{ui:punch.apply}}: Delen får en lomme med flat bunn i logoens form. Logoen blir stående der den er; slett eller skjul den hvis du ikke trenger den lenger. Skal et stykke i en annen farge ligge i lommen, setter du en {{ui:punch.clearance}} slik at det passer inn.
+
+Mer: [Stanse et omriss gjennom et legeme](chapter:solids-and-holes#stanse-et-omriss-gjennom-et-legeme)
+
+### Hvordan bygger jeg et skipsskrog eller en flykropp ut fra tverrsnittene?
+
+Tegn hvert tverrsnitt (spant) som sin egen skisse eller importer det som en SVG, hver med ett omriss. Stable dem liggende flatt, hvert i den høyden det hører hjemme langs skroget, velg alle sammen, opptil tolv, og klikk på {{ui:editor.tool.loftSketches}}. {{ui:inspector.loftSmooth}} i innstillingene fører veggene i én kurve gjennom alle sammen. Drei deretter det ferdige legemet for å legge skroget ned. Vil du endre et tverrsnitt senere, åpner du legemet med {{ui:group.edit}}.
+
+Mer: [{{ui:editor.tool.loftSketches}}](chapter:solids-and-holes#skj-ring)
+
+### Kan jeg skrive ut formbiblioteket?
+
+Ja. Avsnittet [Alle former på ett sted](chapter:shapes#alle-former-pa-ett-sted) viser alle formene i biblioteket i sine seksjoner med bilde og navn. Knappen over skriver ut arket for seg selv eller lagrer det som PDF, med en linje under hver form til egne notater.
+
+Mer: [Alle former på ett sted](chapter:shapes#alle-former-pa-ett-sted)
 
 ## Utskrift og eksport
 
@@ -460,7 +540,7 @@ Mer: [Eksportere](chapter:files-and-saving#exporting)
 
 ### 3MF-en min åpnes på én plate i slicer-programmet. Hvordan får jeg én plate per del?
 
-layerlings 3MF har ingen egne plater: Bambu Studio og OrcaSlicer leser bare platene fra en 3MF sammen med prosjektinnstillingene, og de ville ha erstattet dine egne skriver-, filament- og prosessprofiler, så eksporten utelater dem. Trykk **Arrange** (A) i slicer-programmet etter at filen er åpnet: deler som tar det meste av byggeplaten, havner én per plate. Eller velg {{ui:export.platesEach}} under {{ui:export.plates}} i eksporten: da får du en ZIP med én 3MF per plate.
+layerlings 3MF har ingen egne plater: Bambu Studio og OrcaSlicer leser bare platene fra en 3MF sammen med prosjektinnstillingene, og de ville ha erstattet dine egne skriver-, filament- og prosessprofiler, så eksporten utelater dem. Trykk **Arrange** (A) i slicer-programmet etter at filen er åpnet: deler som tar det meste av utskriftsplaten, havner én per plate. Eller velg {{ui:export.platesEach}} under {{ui:export.plates}} i eksporten: da får du en ZIP med én 3MF per plate, eller med {{ui:export.saveToShared}} enkeltfilene i servermappen.
 
 Mer: [Eksportere](chapter:files-and-saving#exporting)
 
@@ -474,11 +554,41 @@ Hvis sliceren din, som Creality Print, ikke tar over fargene på separate legeme
 
 Mer: [Male i flere farger](chapter:shapes#painting-in-several-colours)
 
+### Hvordan skriver jeg ut to materialer, for eksempel TPU og PETG, slik at de holder sammen?
+
+Slå på **beam interlocking** (sammenlåsing med bjelker) i sliceren: Der de to filamentene berører hverandre, skriver den ut bjelker av det ene inn i det andre og bytter retning på dem med få lags mellomrom. OrcaSlicer, Bambu Studio og PrusaSlicer 2.9 har det; som standard er det av. Fra layerling trengs to legemer som berører hverandre uten mellomrom: Del emnet med {{ui:editor.tool.split}}, med {{ui:split.connectors}} satt til {{ui:split.connectors.none}}, gi hver halvdel sin egen farge og eksporter 3MF. Behold begge som deler av ett objekt i sliceren. Skal selve modellen også holde dem fast, velger du {{ui:split.connectors.dovetail}} i stedet, setter {{ui:split.connectorClearance}} til 0 og slår av {{ui:split.dovetailChamfers}}. Skriv ut et lite prøvestykke først, for ikke alle materialpar holder like godt.
+
+Mer: [Deling](chapter:solids-and-holes#deling)
+
 ### Delene mine passer ikke inn i hverandre. Hvor mye klaring trenger de?
 
-Vanligvis 0,2 til 0,4 mm, avhengig av skriveren. Pasningstesten måler det: skriv ut den lille platen med sju hull, finn det trangeste hullet pinnen fortsatt kan dreies i, og skriv inn den verdien som skriverens spillrom. Nye lokk, svalehaler og gjenger tar da utgangspunkt i det.
+Vanligvis 0,2 til 0,4 mm, avhengig av skriveren. Pasningstesten måler det: skriv ut den lille platen med sju hull, finn det trangeste hullet pinnen fortsatt kan dreies i, og skriv inn den verdien som skriverens spillerom. Nye lokk, svalehaler og gjenger tar da utgangspunkt i det.
 
-Mer: [Skriverens spillrom: pasningstesten](chapter:printing#your-printer-s-play-the-fit-test)
+Mer: [Skriverens spillerom: pasningstesten](chapter:printing#your-printer-s-play-the-fit-test)
+
+### Byggeklossene mine sitter for stramt eller for løst. Hvordan finner jeg riktig pasning?
+
+Velg en kloss og klikk på {{ui:workspace.fitTestMake}} i innstillingene dens. Det legger tolv små klosser på platen, hver med sin pasning og tallet på forsiden. Skriv dem ut og prøv dem på klosser du har. Skriv inn tallet fra den som holder best, under {{ui:brick.play}} på en kloss, og klikk på {{ui:brick.playForAll}}: alle klosser i designet får denne pasningen, og nye klosser starter med den. Låste klosser og klosser i grupper beholder sin. Holder et annet tall bedre på undersiden, slår du på {{ui:brick.playUnderOwn}} og skriver det inn under {{ui:brick.playTubes}} / {{ui:brick.playPins}}. Hvis klosser løsner der bare kanten sitter på knotter, øker du {{ui:brick.wall}}.
+
+Mer: [Byggeklosser](chapter:shapes#byggeklosser)
+
+### Skruen passer i den printede mutteren, men ikke i gjengehullet. Hvorfor?
+
+Et {{ui:thread.bore}} skjæres på samme måte som en {{ui:thread.nut}}, men har egne innstillinger og tar ikke over mutterens. Det enkleste: dupliser mutteren som passer, sett {{ui:inspector.threadRole}} til {{ui:thread.bore}}, så {{ui:prop.clearance}} og aksialt spillerom blir beholdt, og still inn lengden. Bruk så {{ui:editor.tool.ungroup}} på delen, bytt den gamle gjengen med denne og {{ui:editor.tool.group}} igjen. En gjenge gjennom en tykk del er lengre enn i en mutter og går tyngre; stopper den fortsatt, legg til 0,1 mm på {{ui:prop.clearance}}.
+
+Mer: [Gjenger for 3D-utskrift](chapter:threads-and-mechanics#threads-for-3d-printing)
+
+### Kan jeg kontrollere bevegelige deler før jeg skriver dem ut?
+
+layerling simulerer ikke bevegelse, ledd eller strømning, men du kan kontrollere delene én stilling om gangen. {{ui:editor.tool.clearance}} viser for hvert par om delene overlapper, berører hverandre eller står for tett. For en del som dreier, setter du rotasjonspunktet på aksen med {{ui:editor.tool.rotationPivot}}, skriver en vinkel under {{ui:inspector.rotation}} og kontrollerer på nytt. Slik finner du bare kollisjoner i de stillingene du prøver.
+
+Mer: [Kontrollere klaring](chapter:measuring-and-notes#kontrollere-klaring), [Rotere og sette rotasjonspunkt](chapter:select-and-arrange#rotere-og-sette-rotasjonspunkt)
+
+### Hvordan kontrollerer jeg før utskrift om et lokk passer på boksen sin?
+
+Velg lokket eller boksen og klikk på {{ui:editor.tool.clearance}}. Et lokk laget med {{ui:editor.tool.lid}} får sin egen rad, også når det ligger ved siden av boksen: Kontrollen setter det i tankene lukket på boksen og viser den smaleste klaringen på siden. Går ikke lokket på, vises det som er i veien i rødt. Er klaringen for trang, lager du lokket på nytt med en større verdi ved {{ui:lid.gap}}. Lokk som skrus på, har bajonett, skyves inn, har hengsel, låser eller stropp eller er delt, står som {{ui:clearance.kind.unchecked}} i listen; skriv ut et lite prøvepar for disse.
+
+Mer: [Kontrollere klaring](chapter:measuring-and-notes#kontrollere-klaring)
 
 ### Hvorfor sier layerling at en del ikke får plass i skriveren?
 
@@ -525,6 +635,6 @@ Mer: [Melde inn en feil](chapter:files-and-saving#reporting-a-bug) og [Hjelp og 
 
 ### Hvor kan jeg laste ned layerling-logoen?
 
-Bildemerket, ordmerket for lyse og mørke bakgrunner og appikonet finnes som SVG, gjennomsiktig PNG og samlet i en ZIP-fil på [logosiden](/logos.html?lang=nb). Du kan gjerne bruke dem i videoer, veiledninger, artikler eller foruminnlegg om layerling.
+Bildemerket, ordmerket for lyse og mørke bakgrunner og appikonet finnes som SVG, gjennomsiktig PNG og samlet i en ZIP-fil på [logosiden](/logos.html?lang=nb). Du kan gjerne bruke dem i videoer, veiledninger, artikler eller foruminnlegg om layerling. På samme side finnes også profilbannere, for eksempel til MakerWorld, og «Made in layerling.com»-merker til hjørnet av modellbildene dine.
 
 Mer: [Hjelp og tilbakemelding](chapter:offline-and-install#help-and-feedback)

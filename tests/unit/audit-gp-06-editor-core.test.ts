@@ -27,7 +27,7 @@ describe("audit gp-06: editor core history and guards", () => {
   });
 
   it("preserves timestamp and plateChange when replaceRebuiltShape replaces the current history entry", () => {
-    const body = section("const replaceRebuiltShape = useCallback(", 2200);
+    const body = section("const replaceRebuiltShape = useCallback(", 3200);
     expect(body).toContain("withHistoryPlateChange(");
     expect(body).toContain("existing.at");
     expect(body).toContain("existing.plateChange");
@@ -40,7 +40,7 @@ describe("audit gp-06: editor core history and guards", () => {
   });
 
   it("reads live refs in updateShape/updateShapesTogether and commits updateShapeBatch in one step", () => {
-    const single = section("const updateShape = useCallback(", 2600);
+    const single = section("const updateShape = useCallback(", 3600);
     expect(single).toContain("applyPatch(shapesRef.current)");
     expect(single).toContain("commitShapes(next, selectedIdsRef.current)");
 
@@ -49,7 +49,7 @@ describe("audit gp-06: editor core history and guards", () => {
     expect(batch).toContain("shapesWithPatchesInTurn(\n          shapesRef.current,");
     expect(batch).toContain("if (changed) commitShapes(next, selectedIdsRef.current);");
 
-    const together = section("const updateShapesTogether = useCallback(", 2200);
+    const together = section("const updateShapesTogether = useCallback(", 2400);
     expect(together).toContain("applyPatches(shapesRef.current)");
     expect(together).toContain("commitShapes(next, selectedIdsRef.current, message)");
   });
@@ -62,7 +62,7 @@ describe("audit gp-06: editor core history and guards", () => {
   });
 
   it("uses historyKeyTarget in History View keyboard handling so End jumps to liveIndex", () => {
-    const body = section("if (historyViewIndex !== null) {", 1200);
+    const body = section("if (historyViewIndex !== null) {", 1800);
     expect(body).toContain("historyKeyTarget(event.key, historyViewIndex, Math.max(0, historyRef.current.length - 1), historyIndexRef.current)");
     expect(body).toContain("setHistoryViewIndex(target);");
   });

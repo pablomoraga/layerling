@@ -1,9 +1,10 @@
 import type { CrossSection, ManifoldToplevel } from "manifold-3d";
+import { freeManifold } from "@/lib/manifoldHandle";
 import { flushLayerSolid } from "@/lib/flushLayers";
 import { cachedBackInside, fittedBackInside, tagLayerSolid } from "@/lib/tagBack";
 import { orderedCadSketchPaths, silhouetteSketchProfile } from "@/lib/sketchCadProfile";
 import { keyringSketchProfile, sketchOutlineBounds } from "@/lib/sketchKeyring";
-import { sampledPath, strokedSketchProfile } from "@/lib/sketchStroke";
+import { builtSketchStroke, sampledPath, strokedSketchProfile } from "@/lib/sketchStroke";
 import { customFontRevision } from "@/lib/textFonts";
 import type { SketchProfile } from "@/types/layerling";
 
@@ -21,7 +22,7 @@ function filledOutline(runtime: ManifoldToplevel, profile: SketchProfile): Sketc
     if (!stroked) return null;
     // Only a "Wider" line fills what it closes (#215); a frame drawn inside, centred or outside keeps its inner wall,
     // as the sketch is built without a hole (sketchStroke.ts, editorSketchCad.ts; round 35, 5.3).
-    outline = profile.silhouette && profile.stroke.align === "grow" ? silhouetteSketchProfile(stroked) : stroked;
+    outline = profile.silhouette && builtSketchStroke(profile)?.align === "grow" ? silhouetteSketchProfile(stroked) : stroked;
   }
   return outline;
 }
@@ -62,7 +63,7 @@ function sketchBackRegion(runtime: ManifoldToplevel, keep: (section: CrossSectio
  * which is off the middle where letters were cut off), whether letters were cut off, and the smaller letter height the
  * text was made at to fit (`size`). Null without back text.
  */
-export function sketchBackInfo(runtime: ManifoldToplevel, profile: SketchProfile): { offset: { x: number; z: number }; clipped: boolean; size?: number } | null {
+export function sketchBackInfo(runtime: ManifoldToplevel, profile: SketchProfile): { offset: { x: number; z: number }; clipped: boolean; size?: number; empty?: boolean } | null {
   if (!profile.back) return null;
   const made: CrossSection[] = [];
   const keep = (section: CrossSection) => {
@@ -75,7 +76,7 @@ export function sketchBackInfo(runtime: ManifoldToplevel, profile: SketchProfile
     if (!region) return null;
     const back = sketchBackRegion(runtime, keep, profile, region);
     const fitted = back.size !== undefined ? { size: back.size } : {};
-    if (!back.region) return { offset: { x: 0, z: 0 }, clipped: back.clipped, ...fitted };
+    if (!back.region) return { offset: { x: 0, z: 0 }, clipped: back.clipped, empty: true, ...fitted };
     const { min, max } = back.region.bounds();
     // The offset is read against the middle of the icon's own outline (the sketch points before any widening): the
     // layers are placed so that this middle stands on the place (iconLayerMiddleOffset), and a sharp or cut widening
@@ -84,7 +85,7 @@ export function sketchBackInfo(runtime: ManifoldToplevel, profile: SketchProfile
     const middle = area ? { x: (area.minX + area.maxX) / 2, z: (area.minZ + area.maxZ) / 2 } : back.middle;
     return { offset: { x: (min[0] + max[0]) / 2 - middle.x, z: (min[1] + max[1]) / 2 - middle.z }, clipped: back.clipped, ...fitted };
   } finally {
-    new Set(made).forEach((section) => section.delete());
+    new Set(made).forEach(freeManifold);
   }
 }
 
@@ -119,6 +120,6 @@ export function flushSketchSolid(runtime: ManifoldToplevel, profile: SketchProfi
     if (profile.backFill) return tagLayerSolid(null, null, 0, 0, back, height);
     return tagLayerSolid(region, pocket, height, pocket && flush ? flush.depth : 0, back, profile.back.depth);
   } finally {
-    new Set(made).forEach((section) => section.delete());
+    new Set(made).forEach(freeManifold);
   }
 }

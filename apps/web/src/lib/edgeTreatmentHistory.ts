@@ -1,7 +1,21 @@
 import { offsetCarriedSince, poseCarriedSince } from "@/lib/shellRebuildPose";
 import { bentTubeSettings, normalizeBentTubeInnerProfile } from "@/lib/bentTubeGeometry";
+import { bearingSizedPatch } from "@/lib/bearingGeometry";
+import { eggHasHalves, eggScaledPatch, eggSizedPatch, isParametricEgg } from "@/lib/eggPlan";
+import { shapeBoxFrame } from "@/lib/boxFrame";
+import { arrowScaledPatch } from "@/lib/arrowShape";
+import { houseRoofScaledPatch } from "@/lib/houseRoof";
+import { profileBarScaledPatch } from "@/lib/profileBar";
+import { corrugatedScaledPatch } from "@/lib/corrugatedSheet";
+import { gemstoneScaledPatch } from "@/lib/gemstone";
+import { shapedScaledPatch } from "@/lib/shapedCylinder";
+import { turningKnobScaledPatch } from "@/lib/turningKnob";
+import { shelfConnectorScaledPatch } from "@/lib/shelfConnector";
+import { starSettingsForSize } from "@/lib/starGeometry";
+import { shapePivotFromWorld, shapePivotWorld } from "@/lib/rotationPivot";
 import { PRESERVED_SHAPE_METADATA_KEYS } from "@/lib/shapeMetadataCarry";
-import { canonicalizeShape, hollowStretchSincePicture, withHoleMode } from "@/lib/workplaneShapes";
+import { normalizeSlopeSide, shapeSupportsNarrow, shapeSupportsSlope, slopeAlongWidth } from "@/lib/slopeAlong";
+import { canonicalizeShape, hollowStretchSincePicture, keepsRoundFootprint, shapeDepth, shapeHasTaper, shapeTaperDimensions, shapeWidth, withHoleMode } from "@/lib/workplaneShapes";
 import type { EdgeTreatmentHistoryEntry, WorkplaneShape } from "@/types/layerling";
 
 export function edgeTreatmentAppliedFrame(shape: WorkplaneShape): NonNullable<EdgeTreatmentHistoryEntry["appliedFrame"]> {
@@ -202,6 +216,87 @@ export function laidTurned(entry: EdgeTreatmentHistoryEntry) {
     || Boolean(frame.mirrorZ) !== Boolean(entry.before.mirrorZ);
 }
 
+export function scaledSlopePatch(before: WorkplaneShape, stretch: { x: number; z: number; height: number }): Partial<WorkplaneShape> | null {
+  if (!shapeSupportsSlope(before)) return null;
+  const patch: Partial<WorkplaneShape> = {};
+  if (typeof before.slopeEnd === "number" && Number.isFinite(before.slopeEnd) && Number.isFinite(stretch.height) && stretch.height > 0) {
+    patch.slopeEnd = before.slopeEnd * stretch.height;
+  }
+  if (typeof before.sideDrop === "number" && Number.isFinite(before.sideDrop) && Number.isFinite(stretch.height) && stretch.height > 0) {
+    patch.sideDrop = before.sideDrop * stretch.height;
+  }
+  if (shapeSupportsNarrow(before) && typeof before.narrowEnd === "number" && Number.isFinite(before.narrowEnd)) {
+    // Narrowing runs along narrowSide (left/right along width, front/back along depth), so narrowEnd is the
+    // cross-section width along the perpendicular axis. A cylinder stays round under canonicalizeShape (depth = width),
+    // so its effective cross-width ratio is always stretch.x.
+    const across = keepsRoundFootprint(before)
+      ? stretch.x
+      : slopeAlongWidth(normalizeSlopeSide(before.kind, before.narrowSide)) ? stretch.z : stretch.x;
+    if (Number.isFinite(across) && across > 0) {
+      patch.narrowEnd = before.narrowEnd * across;
+    }
+  }
+  return Object.keys(patch).length ? patch : null;
+}
+
+function scaledRestoredParamsPatch(before: WorkplaneShape, stretch: { x: number; z: number; height: number }): Partial<WorkplaneShape> | null {
+  if (before.importedMesh || before.cadBrep || before.groupedShapes?.length) return null;
+  const scaleX = Number.isFinite(stretch.x) && stretch.x > 0 ? stretch.x : 1;
+  const scaleZ = keepsRoundFootprint(before) ? scaleX : (Number.isFinite(stretch.z) && stretch.z > 0 ? stretch.z : 1);
+  const scaleY = Number.isFinite(stretch.height) && stretch.height > 0 ? stretch.height : 1;
+  const patch: Partial<WorkplaneShape> = {};
+  if (before.kind === "cone") {
+    if (typeof before.baseRadius === "number" && Number.isFinite(before.baseRadius)) {
+      patch.baseRadius = Math.max(0, before.baseRadius * scaleX);
+    }
+    if (typeof before.topRadius === "number" && Number.isFinite(before.topRadius)) {
+      patch.topRadius = Math.max(0, before.topRadius * scaleX);
+    }
+  }
+  if (before.kind === "pyramid") {
+    if (typeof before.topWidth === "number" && Number.isFinite(before.topWidth) && before.topWidth > 0) {
+      patch.topWidth = before.topWidth * scaleX;
+    }
+    if (typeof before.topDepth === "number" && Number.isFinite(before.topDepth) && before.topDepth > 0) {
+      patch.topDepth = before.topDepth * scaleZ;
+    }
+  }
+  if (shapeHasTaper(before)) {
+    const taper = shapeTaperDimensions(before);
+    patch.taperTopWidth = Math.max(0.01, taper.topWidth * scaleX);
+    patch.taperBottomWidth = Math.max(0.01, taper.bottomWidth * scaleX);
+    patch.taperTopDepth = Math.max(0.01, taper.topDepth * scaleZ);
+    patch.taperBottomDepth = Math.max(0.01, taper.bottomDepth * scaleZ);
+  }
+  if (before.extrudeTopOffsetX) patch.extrudeTopOffsetX = before.extrudeTopOffsetX * scaleX;
+  if (before.extrudeTopOffsetZ) patch.extrudeTopOffsetZ = before.extrudeTopOffsetZ * scaleZ;
+  // Walls, heads, edges, bulges and points kept in millimetres stretch with the body, as in a stretched group
+  // (restoreGroupedChildren): it is drawn that way.
+  if (before.kind === "profileBar" && (Math.abs(scaleX - 1) > 1e-6 || Math.abs(scaleY - 1) > 1e-6)) Object.assign(patch, profileBarScaledPatch({ ...before, width: shapeWidth(before) }, scaleX, scaleY));
+  if (before.kind === "corrugatedSheet" && (Math.abs(scaleX - 1) > 1e-6 || Math.abs(scaleY - 1) > 1e-6)) Object.assign(patch, corrugatedScaledPatch({ ...before, width: shapeWidth(before) }, scaleX, scaleY));
+  if (before.kind === "gemstone" && Math.abs(scaleY - 1) > 1e-6) Object.assign(patch, gemstoneScaledPatch(before, scaleY));
+  if (before.kind === "arrow" && (Math.abs(scaleX - 1) > 1e-6 || Math.abs(scaleZ - 1) > 1e-6)) Object.assign(patch, arrowScaledPatch({ ...before, width: shapeWidth(before), depth: shapeDepth(before) }, scaleX, scaleZ));
+  if (before.kind === "houseRoof") Object.assign(patch, houseRoofScaledPatch(before, scaleX, scaleZ, scaleY));
+  if (before.kind === "shapedCylinder") Object.assign(patch, shapedScaledPatch(before, scaleX, scaleZ, scaleY));
+  if (before.kind === "turningKnob") Object.assign(patch, turningKnobScaledPatch(before, scaleX, scaleZ, scaleY));
+  if (before.kind === "shelfConnector") Object.assign(patch, shelfConnectorScaledPatch(before, scaleX, scaleZ, scaleY));
+  if (before.kind === "star") {
+    const [width, depth] = [shapeWidth(before), shapeDepth(before)];
+    // It becomes round at its larger side, also where only its depth was pulled.
+    const ownScaleZ = Number.isFinite(stretch.z) && stretch.z > 0 ? stretch.z : 1;
+    Object.assign(patch, starSettingsForSize({ ...before, width, depth }, width * scaleX, depth * ownScaleZ));
+  }
+  if ((before.kind === "box" || before.kind === "roundedBox") && before.boxFrame) {
+    const frame = shapeBoxFrame(before);
+    if (frame) {
+      if (Math.abs(scaleX - 1) > 1e-6) patch.boxFrameX = frame.x * scaleX;
+      if (Math.abs(scaleZ - 1) > 1e-6) patch.boxFrameY = frame.y * scaleZ;
+      if (Math.abs(scaleY - 1) > 1e-6) patch.boxFrameZ = frame.z * scaleY;
+    }
+  }
+  return Object.keys(patch).length ? patch : null;
+}
+
 export function restoreShapeBeforeEdgeTreatment(shape: WorkplaneShape, entry: EdgeTreatmentHistoryEntry): WorkplaneShape {
   const history = shape.edgeTreatmentHistory ?? [];
   const entryIndex = history.findIndex((candidate) => candidate.id === entry.id);
@@ -227,6 +322,32 @@ export function restoreShapeBeforeEdgeTreatment(shape: WorkplaneShape, entry: Ed
   const width = applied ? before.width * stretch.x : before.width;
   const depth = applied ? before.depth * stretch.z : before.depth;
   const height = applied ? before.height * stretch.height : before.height;
+  // A bearing keeps its box from its own parametric settings (bearingOuterDiameter, bearingWidth) while always
+  // preserving the same two-ring revolved edge topology: without updating them on a resize, canonicalizeShape resets
+  // width/depth/height back to the pre-treatment size and breaks hollow rebuilds and undo. Pulleys (tooth count can
+  // change) and hinges (scaled leaf thickness can drop nut pockets) stay out so stored feature.edgeIds keep fitting.
+  const resized = Boolean(applied) && (
+    Math.abs(width - before.width) > 1e-6
+    || Math.abs(depth - before.depth) > 1e-6
+    || Math.abs(height - before.height) > 1e-6
+  );
+  // An egg keeps its own width and height the same way.
+  const uniformStretch = Math.abs(stretch.x - stretch.z) <= 1e-6 * Math.max(1, stretch.x, stretch.z)
+    && Math.abs(stretch.x - stretch.height) <= 1e-6 * Math.max(1, stretch.x, stretch.height);
+  const sized = resized && before.kind === "bearing" && !before.importedMesh && !before.cadBrep
+    ? bearingSizedPatch(before, { width, depth, height })
+    : resized && isParametricEgg(before)
+      ? (uniformStretch ? eggScaledPatch(before, stretch.x) : eggSizedPatch(before, { width, depth, height }))
+      : null;
+  const slopeSized = resized && shapeSupportsSlope(before)
+    ? scaledSlopePatch(before, stretch)
+    : null;
+  const paramsSized = resized
+    ? scaledRestoredParamsPatch(before, stretch)
+    : null;
+  const nextWidth = sized?.width ?? width;
+  const nextDepth = sized?.depth ?? depth;
+  const nextHeight = sized?.height ?? height;
   const toggleMirror = (beforeValue: boolean | undefined, currentValue: boolean | undefined, appliedValue: boolean | undefined) => (
     Boolean(beforeValue) !== (Boolean(currentValue) !== Boolean(appliedValue))
   ) || undefined;
@@ -239,8 +360,13 @@ export function restoreShapeBeforeEdgeTreatment(shape: WorkplaneShape, entry: Ed
     : null;
   const restored: WorkplaneShape = {
     ...before,
+    ...sized,
+    ...slopeSized,
+    ...paramsSized,
     id: shape.id,
     name: shape.name,
+    nameTyped: shape.nameTyped,
+    defaultNameOf: shape.defaultNameOf?.kind === before.kind ? undefined : shape.defaultNameOf,
     color: shape.color,
     hole: shape.hole || undefined,
     // How it is drawn and filed now, its locks, pins and links, not as they were when the step was laid: a body
@@ -251,12 +377,12 @@ export function restoreShapeBeforeEdgeTreatment(shape: WorkplaneShape, entry: Ed
     // Kept by its middle, as x and z are: a body turned before it was baked has its bottom elsewhere, and kept by
     // the bottom a teardrop stood up and hollowed sank 28 mm into the plate when it was made bigger (Discussion #1150).
     elevation: offset
-      ? (shape.elevation ?? 0) + shape.height / 2 + offset.y - height / 2
+      ? (shape.elevation ?? 0) + shape.height / 2 + offset.y - nextHeight / 2
       : before.elevation,
-    width,
-    depth,
-    height,
-    size: Math.max(width, depth),
+    width: nextWidth,
+    depth: nextDepth,
+    height: nextHeight,
+    size: Math.max(nextWidth, nextDepth),
     rotation: applied ? (before.rotation ?? 0) + (shape.rotation ?? 0) - applied.rotation : before.rotation,
     rotationX: applied ? (before.rotationX ?? 0) + (shape.rotationX ?? 0) - applied.rotationX : before.rotationX,
     rotationZ: applied ? (before.rotationZ ?? 0) + (shape.rotationZ ?? 0) - applied.rotationZ : before.rotationZ,
@@ -267,6 +393,23 @@ export function restoreShapeBeforeEdgeTreatment(shape: WorkplaneShape, entry: Ed
   };
   const carried = applied ? poseCarriedSince(before, applied, shape, restored) : null;
   if (carried) Object.assign(restored, carried);
+  // An egg's halves keep the plane they stand on, as in a stretched group (restoreGroupedChildren): their neck keeps its
+  // length, so their box is not as high as the body was, and kept by its middle they floated or sank into the plate.
+  if (sized && uniformStretch && isParametricEgg(before) && eggHasHalves(before)) {
+    const rise = offsetCarriedSince({ x: 0, y: (nextHeight - height) / 2, z: 0 }, { rotation: 0 }, restored);
+    restored.x += rise.x;
+    restored.z += rise.z;
+    restored.elevation = (restored.elevation ?? 0) + rise.y;
+  }
+  // Keep the body's current rotation pivot in world space, or clear it if it was removed after the step.
+  const pivot = shapePivotWorld(shape);
+  if (pivot) {
+    const nextPivot = shapePivotFromWorld(restored, pivot);
+    if (nextPivot.every(Number.isFinite)) restored.rotationPivot = nextPivot;
+    else delete restored.rotationPivot;
+  } else if (restored.rotationPivot !== undefined) {
+    delete restored.rotationPivot;
+  }
   // The body was switched between solid and hole after the step was laid (Offset's solid copy of a hole group, or the
   // Solid/Hole switch on a treated group): the parts kept in the picture still had the old mode, so a solid group
   // came apart into holes when it was ungrouped (Antigravity round 35).

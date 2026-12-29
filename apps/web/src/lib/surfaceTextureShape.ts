@@ -13,7 +13,7 @@ import { shapeFlare } from "@/lib/shapeFlare";
 import { isBuildMessage, reportWorkerBuild } from "@/lib/buildStamp";
 import { cloneWorkplaneShapeSnapshot, compactEdgeTreatmentHistory, edgeTreatmentAppliedFrame, restoreShapeBeforeEdgeTreatment } from "@/lib/edgeTreatmentHistory";
 import { MIN_SHAPE_DIMENSION, cleanModelDimension, getManifoldRuntime, meshAabb, meshForShape } from "@/lib/editorMeshCore";
-import { loadedManifoldRuntime } from "@/lib/manifoldHandle";
+import { loadedManifoldRuntime, madeToKeep } from "@/lib/manifoldHandle";
 import { t, type MessageKey } from "@/lib/i18n";
 import { createLocalId } from "@/lib/localIds";
 import {
@@ -38,6 +38,7 @@ import {
   type SurfaceTextureMask,
   type SurfaceTextureMaskMode,
   type SurfaceTexturePattern,
+  type SurfaceTexturePatternGroup,
   type SurfaceTextureProfile,
   type SurfaceTextureProjection,
   type SurfaceTextureSettings,
@@ -49,12 +50,17 @@ import {
   type SurfaceTextureCapEdge,
   type SurfaceTextureCapStyle,
 } from "@/lib/surfaceTexture";
-import { groupedShape, mergedPlainGroupMesh, needsPlainGroupMerge } from "@/lib/editorBooleans";
-import { canonicalizeShape, cleanNearZero, isNonSolidShape, shapeHasExtrudeDeform, shapeHasTaper } from "@/lib/workplaneShapes";
+import * as THREE from "three";
+import type { LooseBrick } from "@/lib/surfaceTextureLooseBricks";
+import { quaternionForShape, rotationPatchFromQuaternion } from "@/lib/geometryRotation";
+import { groupedShape, mergedPlainGroupMesh, needsPlainGroupMerge, restoreGroupedChildren } from "@/lib/editorBooleans";
+import { canonicalizeShape, cleanNearZero, isNonSolidShape, shapeDepth, shapeHasExtrudeDeform, shapeHasTaper, shapeWidth } from "@/lib/workplaneShapes";
+import { keepDefaultName } from "@/lib/shapeCatalog";
 import { holdsShapeLock } from "@/lib/shapeLock";
 import { shapeBoxFrame } from "@/lib/boxFrame";
 import { shapeCylinderSlice } from "@/lib/cylinderAngle";
 import { shapeCornerReliefDiameter } from "@/lib/cornerRelief";
+import { carryShapePivot } from "@/lib/rotationPivot";
 import { carryPreservedShapeMetadata } from "@/lib/shapeMetadataCarry";
 import type { EdgeTreatmentHistoryEntry, ShapeKind, WorkplaneShape } from "@/types/layerling";
 
@@ -137,9 +143,18 @@ export function isSurfacePatternBundle(shape: WorkplaneShape | null | undefined)
   return Boolean(shape?.surfaceTexture && shape.groupOperation === "bundle" && shape.groupedShapes?.length);
 }
 
+/**
+ * Whether a texture lays its bricks as bodies of their own (SurfaceTextureSettings.brickLoose, see
+ * surfaceTextureLooseBricks.ts): bricks as a part of their own, the only layer.
+ */
+export function laysLooseBricks(first: SurfaceTextureSettings | undefined, more: readonly SurfaceTextureSettings[] = []) {
+  return Boolean(first && first.pattern === "bricks" && first.patternPart && first.brickLoose && !more.some(surfaceTextureLayerPlaced));
+}
+
 /** The words for every choice, as the panel and the status line show them. */
 export const SURFACE_TEXTURE_LABELS: {
   pattern: Record<SurfaceTexturePattern, MessageKey>;
+  patternGroup: Record<SurfaceTexturePatternGroup, MessageKey>;
   profile: Record<SurfaceTextureProfile, MessageKey>;
   /** The same profiles as the shape of a bump. */
   bumpShape: Record<SurfaceTextureProfile, MessageKey>;
@@ -199,6 +214,14 @@ export const SURFACE_TEXTURE_LABELS: {
     cracks: "surfaceTexture.cracks",
     text: "surfaceTexture.text",
   },
+  patternGroup: {
+    grip: "inspector.surfacePatternGroupGrip",
+    geometric: "inspector.surfacePatternGroupGeometric",
+    fabric: "inspector.surfacePatternGroupFabric",
+    material: "inspector.surfacePatternGroupMaterial",
+    building: "inspector.surfacePatternGroupBuilding",
+    own: "inspector.surfacePatternGroupOwn",
+  },
   profile: { round: "surfaceTexture.round", pointed: "surfaceTexture.pointed", flat: "surfaceTexture.flat", dome: "surfaceTexture.dome" },
   bumpShape: { dome: "surfaceTexture.bumpDome", pointed: "surfaceTexture.bumpCone", round: "surfaceTexture.bumpSoft", flat: "surfaceTexture.bumpFlat" },
   bumpGrid: { staggered: "surfaceTexture.bumpGridStaggered", straight: "surfaceTexture.bumpGridStraight" },
@@ -227,8 +250,8 @@ export const SURFACE_TEXTURE_LABELS: {
     flemish: "surfaceTexture.bondFlemishHint",
   },
   sidingBoards: { level: "surfaceTexture.sidingLevel", upright: "surfaceTexture.sidingUpright" },
-  roofType: { shingles: "surfaceTexture.roofShingles", shakes: "surfaceTexture.roofShakes", slate: "surfaceTexture.roofSlate", tiles: "surfaceTexture.roofTiles", beaver: "surfaceTexture.roofBeaver", metal: "surfaceTexture.roofMetal" },
-  roofTypeHint: { shingles: "surfaceTexture.roofShinglesHint", shakes: "surfaceTexture.roofShakesHint", slate: "surfaceTexture.roofSlateHint", tiles: "surfaceTexture.roofTilesHint", beaver: "surfaceTexture.roofBeaverHint", metal: "surfaceTexture.roofMetalHint" },
+  roofType: { shingles: "surfaceTexture.roofShingles", shakes: "surfaceTexture.roofShakes", slate: "surfaceTexture.roofSlate", tiles: "surfaceTexture.roofTiles", sTile: "surfaceTexture.roofSTile", beaver: "surfaceTexture.roofBeaver", metal: "surfaceTexture.roofMetal" },
+  roofTypeHint: { shingles: "surfaceTexture.roofShinglesHint", shakes: "surfaceTexture.roofShakesHint", slate: "surfaceTexture.roofSlateHint", tiles: "surfaceTexture.roofTilesHint", sTile: "surfaceTexture.roofSTileHint", beaver: "surfaceTexture.roofBeaverHint", metal: "surfaceTexture.roofMetalHint" },
   timberBracing: { none: "surfaceTexture.timberNone", braces: "surfaceTexture.timberBraces", cross: "surfaceTexture.timberCross", knee: "surfaceTexture.timberKnee", mixed: "surfaceTexture.timberMixed" },
   timberBracingHint: {
     none: "surfaceTexture.timberNoneHint",
@@ -301,7 +324,84 @@ export function canChangeSurfaceTexture(shape: WorkplaneShape | null | undefined
 /** The body under a texture, where and how large the textured body stands now: what Remove gives back, and what Change textures again. */
 export function shapeUnderSurfaceTexture(shape: WorkplaneShape): WorkplaneShape | null {
   const entry = surfaceTextureEntry(shape);
-  return entry ? restoreShapeBeforeEdgeTreatment(shape, entry) : null;
+  if (!entry) return null;
+  // Under loose bricks the body stands as a part of the bundle: that very part comes back. The bundle's box does not say
+  // where it stands once a brick at its edge was moved or taken away.
+  const part = entry.feature.looseParts ? looseBricksBody(shape, entry) : -1;
+  if (part < 0) return restoreShapeBeforeEdgeTreatment(shape, entry);
+  const { id, name, nameTyped, locked, hidden, pinnedSizes, pinnedSelections, listFolder } = shape;
+  return carryPreservedShapeMetadata(shape, canonicalizeShape(carryShapePivot(shape, {
+    ...restoreGroupedChildren(shape)[part], id, name, nameTyped, locked, hidden, pinnedSizes, pinnedSelections, listFolder,
+  })));
+}
+
+/** The colours the bricks and the plaster of a body with loose bricks have now; with any other pattern part its colour. */
+export function looseBrickColors(bundle: WorkplaneShape | null | undefined): { brick?: string; plaster?: string } {
+  const entry = surfaceTextureEntry(bundle);
+  if (!bundle || !entry?.feature.looseParts) return { brick: surfacePatternPartOf(bundle)?.color };
+  const at = looseBricksBody(bundle, entry);
+  const parts = (bundle.groupedShapes ?? []).filter((_, index) => index !== at);
+  const plaster = isPlaster(bundle, parts[0]) ? parts.shift() : undefined;
+  return { brick: parts[0]?.color, plaster: plaster?.color };
+}
+
+/**
+ * Whether the first part beside the body is the plaster over the bricks (see looseBricksBundle): a mesh, where a brick is
+ * a box or drawn from its outline. Patches larger than the wall leave no plaster at all, whatever share was asked for.
+ */
+function isPlaster(bundle: WorkplaneShape, first: WorkplaneShape | undefined) {
+  return Boolean(bundle.surfaceTexture?.brickPlaster && first?.kind === "mesh" && !first.sketchProfile);
+}
+
+/** Which part of a bundle with loose bricks is the body they lie on; -1 when it was taken out or made another. */
+function looseBricksBody(bundle: WorkplaneShape, entry: EdgeTreatmentHistoryEntry) {
+  // A cylinder out of a bundle stretched one way is an ellipse.
+  const kinds: ShapeKind[] = entry.before.kind === "cylinder" ? ["cylinder", "ellipse"] : [entry.before.kind];
+  return (bundle.groupedShapes ?? []).findIndex((part) => kinds.includes(part.kind) && part.name === entry.before.name);
+}
+
+/** Where a brick lies on its body, mm: its middle and one corner as seen from the body, so a brick moved, turned or resized shows. */
+function brickPlace(body: WorkplaneShape, brick: WorkplaneShape) {
+  const middle = (part: WorkplaneShape) => new THREE.Vector3(part.x, (part.elevation ?? 0) + part.height / 2, part.z);
+  const back = quaternionForShape(body).invert();
+  const center = middle(brick).sub(middle(body));
+  const corner = new THREE.Vector3(shapeWidth(brick), brick.height, shapeDepth(brick)).multiplyScalar(0.5).applyQuaternion(quaternionForShape(brick)).add(center);
+  return [...center.applyQuaternion(back).toArray(), ...corner.applyQuaternion(back).toArray()].map((value) => Math.round(value * 1000) / 1000);
+}
+
+/**
+ * Whether someone worked on the loose bricks since they were laid: moved, resized, coloured, filleted, hid, added or took
+ * away one. Changing the texture lays them all anew, so the editor asks first (Discussion #3023). One colour given to all
+ * of them, or another one to the plaster over them, is no such work: the new parts take it over (looseBrickColors).
+ */
+export function looseBricksChanged(bundle: WorkplaneShape | null | undefined) {
+  const entry = surfaceTextureEntry(bundle);
+  const made = entry?.feature.looseParts;
+  if (!bundle || !entry || !made) return false;
+  const at = looseBricksBody(bundle, entry);
+  const parts = bundle.groupedShapes ?? [];
+  const bricks = parts.filter((_, index) => index !== at);
+  if (at < 0 || bricks.length * 6 !== made.length) return true;
+  const first = isPlaster(bundle, bricks[0]) ? 1 : 0;
+  return bricks.some((brick, index) => (
+    (index >= first && brick.color !== bricks[first].color)
+    || Boolean(brick.hidden || brick.hole || brick.paint?.length || brick.edgeTreatments?.length || brick.edgeTreatmentHistory?.length || brick.surfaceTexture || brick.groupedShapes?.length)
+    || brickPlace(parts[at], brick).some((value, k) => Math.abs(value - made[index * 6 + k]) > 0.02)
+  ));
+}
+
+/**
+ * The history for a bundle with loose bricks that is built again from its opened parts. Those take over the size and the
+ * mirroring the bundle had, so the places of the bricks nobody worked on are noted anew: `original` is the bundle before
+ * it was opened. Empty for any other shape, and when someone did work on the bricks.
+ */
+export function reopenedLooseBricks(original: WorkplaneShape): Pick<WorkplaneShape, "edgeTreatmentHistory"> {
+  const entry = surfaceTextureEntry(original);
+  if (!entry?.feature.looseParts || looseBricksChanged(original)) return {};
+  const at = looseBricksBody(original, entry);
+  const parts = restoreGroupedChildren(original);
+  const looseParts = parts.filter((_, index) => index !== at).flatMap((brick) => brickPlace(parts[at], brick));
+  return { edgeTreatmentHistory: [...original.edgeTreatmentHistory!.slice(0, -1), { ...entry, feature: { ...entry.feature, looseParts } }] };
 }
 
 /**
@@ -343,19 +443,28 @@ function isConvexMask(shape: WorkplaneShape) {
   );
 }
 
+/** A body marked as a mask that has too many triangles to be one: the texture would cover what it is to keep clear. */
+export class SurfaceTextureMaskTooDenseError extends Error {
+  constructor(readonly shape: WorkplaneShape, readonly triangles: number) {
+    super(`${shape.name} has too many faces to be a mask`);
+    this.name = "SurfaceTextureMaskTooDenseError";
+  }
+}
+
 /**
  * A body as a mask, with its box, where it stands in the design (inside frame). A convex body is
  * given by the planes of its faces, pointing out; faces of one plane give it once. Any other body,
  * a tube say, is given by the triangles of its surface, so its hollow stays outside the mask. Null
- * when the body has too many faces to test quickly.
+ * when the body has no faces; one with too many to test quickly throws SurfaceTextureMaskTooDenseError.
  */
 export function surfaceTextureMaskOf(shape: WorkplaneShape, mode: SurfaceTextureMaskMode): SurfaceTextureMask | null {
   // A group's parts joined into one body, as for its own texture, where the kernel is loaded; else its parts as they
   // are, which the test of a mask of any shape takes as well (an overlap counts as inside).
-  const mesh = (shape.groupedShapes?.length ? mergedPlainGroupMesh(shape) : null) ?? meshForShape(shape);
+  const mesh = madeToKeep(() => (shape.groupedShapes?.length ? mergedPlainGroupMesh(shape) : null) ?? meshForShape(shape));
   if (!mesh.vertices.length) return null;
-  if (!isConvexMask(shape)) {
-    if (!mesh.faces.length || mesh.faces.length > SURFACE_TEXTURE_MAX_MASK_TRIANGLES) return null;
+  const byTriangles = (): SurfaceTextureMask | null => {
+    if (!mesh.faces.length) return null;
+    if (mesh.faces.length > SURFACE_TEXTURE_MAX_MASK_TRIANGLES) throw new SurfaceTextureMaskTooDenseError(shape, mesh.faces.length);
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     mesh.vertices.forEach(([x, y, z]) => {
       box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.min(box[2], z);
@@ -364,7 +473,8 @@ export function surfaceTextureMaskOf(shape: WorkplaneShape, mode: SurfaceTexture
     const triangles: number[] = [];
     for (const face of mesh.faces) for (const index of face) triangles.push(...mesh.vertices[index]);
     return { mode, planes: [], triangles, box };
-  }
+  };
+  if (!isConvexMask(shape)) return byTriangles();
   const centroid = [0, 0, 0];
   const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   mesh.vertices.forEach(([x, y, z]) => {
@@ -394,7 +504,9 @@ export function surfaceTextureMaskOf(shape: WorkplaneShape, mode: SurfaceTexture
     seen.add(key);
     planes.push(nx, ny, nz, d);
   }
-  if (!planes.length || planes.length > SURFACE_TEXTURE_MAX_MASK_PLANES * 4) return null;
+  if (!planes.length) return null;
+  // A sphere in fine detail has more planes than are tested: then by its triangles, as a body that is not convex.
+  if (planes.length > SURFACE_TEXTURE_MAX_MASK_PLANES * 4) return byTriangles();
   return { mode, planes, box };
 }
 
@@ -414,7 +526,7 @@ export function surfaceTextureMasksFor(target: WorkplaneShape, shapes: readonly 
 
 /** The body's triangles as the texture takes them: nine numbers each, where they stand in the design (inside frame). */
 export function surfaceTextureInput(shape: WorkplaneShape) {
-  const mesh = mergedPlainGroupMesh(shape) ?? meshForShape(shape);
+  const mesh = madeToKeep(() => mergedPlainGroupMesh(shape) ?? meshForShape(shape));
   const out = new Float64Array(mesh.faces.length * 9);
   mesh.faces.forEach((face, index) => {
     for (let k = 0; k < 3; k += 1) {
@@ -655,7 +767,7 @@ export function surfaceTexturedShape(shape: WorkplaneShape, positions: ArrayLike
   // The body under the relief is kept as a fillet keeps the body before it, with the frame the
   // textured body stands in: moved, turned or scaled later, the body comes back the same way. Built again under its own
   // id, it keeps its folder in the object list, its look and its links (Antigravity round 33).
-  return carryPreservedShapeMetadata(shape, canonicalizeShape({
+  return carryPreservedShapeMetadata(shape, canonicalizeShape(carryShapePivot(shape, {
     ...textured,
     edgeTreatmentHistory: [
       ...compactEdgeTreatmentHistory(shape.edgeTreatmentHistory),
@@ -667,7 +779,7 @@ export function surfaceTexturedShape(shape: WorkplaneShape, positions: ArrayLike
         appliedFrame: edgeTreatmentAppliedFrame(textured),
       },
     ],
-  }));
+  })));
 }
 
 /**
@@ -693,10 +805,28 @@ export function surfacePatternBundle(
   if (!way || shape.hole || positions.length < 9 || part.length < 9) return null;
   // The body: raised, the very body as it was (still a box, still its own settings); cut in, the textured mesh.
   const body = way === "outward"
-    ? canonicalizeShape({ ...shape, id: createLocalId(shape.kind), locked: false, hidden: false, pinnedSizes: undefined, pinnedSelections: undefined })
-    : canonicalizeShape({ id: createLocalId("mesh"), name: shape.name, kind: "mesh", color: shape.color, rotation: 0, rotationX: 0, rotationZ: 0, ...placedMesh(positions), locked: false, hidden: false });
+    ? bodyAsPart(shape)
+    : keepDefaultName(shape, canonicalizeShape({ id: createLocalId("mesh"), name: shape.name, kind: "mesh", color: shape.color, rotation: 0, rotationX: 0, rotationZ: 0, ...placedMesh(positions), locked: false, hidden: false }));
   const pattern = canonicalizeShape({ id: createLocalId("mesh"), name: look.patternName, kind: "mesh", color: look.color, rotation: 0, rotationX: 0, rotationZ: 0, ...placedMesh(part), locked: false, hidden: false });
-  const group = groupedShape([body, pattern]);
+  return texturedBundle(shape, [body, pattern], normalized, more, createdAt);
+}
+
+/** The body a pattern part lies on, as it is, as the first part of their bundle. */
+function bodyAsPart(shape: WorkplaneShape) {
+  return canonicalizeShape({
+    ...shape,
+    id: createLocalId(shape.kind),
+    locked: false,
+    hidden: false,
+    pinnedSizes: undefined,
+    pinnedSelections: undefined,
+    ...(shape.rotationPivot !== undefined ? { rotationPivot: undefined } : {}),
+  });
+}
+
+/** `parts` (the body first) as the bundle that carries the texture, under the body's id, with the body under it in its history. */
+function texturedBundle(shape: WorkplaneShape, parts: WorkplaneShape[], normalized: SurfaceTextureSettings, more: SurfaceTextureSettings[], createdAt: number, loose = false): WorkplaneShape | null {
+  const group = groupedShape(parts);
   if (!group) return null;
   const bundle = canonicalizeShape({
     ...group,
@@ -711,19 +841,61 @@ export function surfacePatternBundle(
     pinnedSizes: shape.pinnedSizes,
     pinnedSelections: shape.pinnedSelections,
   });
-  return carryPreservedShapeMetadata(shape, canonicalizeShape({
+  return carryPreservedShapeMetadata(shape, canonicalizeShape(carryShapePivot(shape, {
     ...bundle,
     edgeTreatmentHistory: [
       ...compactEdgeTreatmentHistory(shape.edgeTreatmentHistory),
       {
         id: createLocalId("edge-history"),
         createdAt,
-        feature: { kind: "surfaceTexture", amount: normalized.depth, edgeCount: 0, surfaceTexture: normalized },
+        feature: {
+          kind: "surfaceTexture",
+          amount: normalized.depth,
+          edgeCount: 0,
+          surfaceTexture: normalized,
+          ...(loose ? { looseParts: parts.slice(1).flatMap((brick) => brickPlace(parts[0], brick)) } : {}),
+        },
         before: cloneWorkplaneShapeSnapshot(shape),
         appliedFrame: edgeTreatmentAppliedFrame(bundle),
       },
     ],
-  }));
+  })));
+}
+
+/**
+ * A body with every brick a body of its own (Discussion #3023): a bundle of the body as it was and one exact block per
+ * brick, carrying the texture as surfacePatternBundle's does. A brick cut to another shape than a rectangle is built by
+ * `extrude`: outlines [x, z] pulled up along y. `look` is every brick's. The `plaster` over them is a mesh and comes right
+ * after the body: in a 3MF a later part is cut out of the earlier ones it reaches into, so the plaster is cut once by all
+ * the bricks; after them it was cut out of each brick on its own, minutes for a house. Null without bricks or plaster, or
+ * for a hole.
+ */
+export async function looseBricksBundle(
+  shape: WorkplaneShape,
+  bricks: readonly LooseBrick[],
+  settings: SurfaceTextureSettings,
+  look: { color: string; name: string },
+  plaster: { positions: ArrayLike<number>; color: string; name: string } | null,
+  extrude: (outline: [number, number][][], height: number) => Promise<WorkplaneShape>,
+  createdAt = Date.now(),
+): Promise<WorkplaneShape | null> {
+  if ((!bricks.length && !plaster) || shape.hole) return null;
+  const parts = [bodyAsPart(shape)];
+  if (plaster) parts.push(canonicalizeShape({ id: createLocalId("mesh"), name: plaster.name, kind: "mesh", color: plaster.color, rotation: 0, rotationX: 0, rotationZ: 0, ...placedMesh(plaster.positions), locked: false, hidden: false }));
+  const turned = (x: readonly number[], y: readonly number[], z: readonly number[]) => rotationPatchFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)),
+  ));
+  for (const { center: [x, y, z], u, v, n, size: [width, height, depth], outline } of bricks) {
+    const own = { ...look, x, z, locked: false, hidden: false };
+    if (outline) {
+      // Pulled up its own y, which looks out of the wall; its z then runs down the wall.
+      const built = await extrude(outline.map((ring) => ring.map(([a, b]): [number, number] => [a, -b])), depth);
+      parts.push(canonicalizeShape({ ...built, ...own, id: createLocalId("mesh"), elevation: y - built.height / 2, ...turned(u, n, v.map((value) => -value)) }));
+    } else {
+      parts.push(canonicalizeShape({ ...own, id: createLocalId("box"), kind: "box", size: Math.max(width, depth), width, height, depth, elevation: y - height / 2, ...turned(u, v, n) }));
+    }
+  }
+  return texturedBundle(shape, parts, normalizeSurfaceTexture({ ...settings, exceptFaces: [], exceptRegions: [] }), [], createdAt, true);
 }
 
 /** The pattern part of such a bundle (its second part), or null. */
@@ -749,7 +921,7 @@ export function surfaceTextureResultShape(
 ): WorkplaneShape | null {
   if (outcome.stats.nothing) return null;
   if (outcome.part && surfacePatternPartWay(settings, layers)) {
-    const color = settings.patternColor || surfacePatternPartOf(previous)?.color || surfacePatternColor(settings, source.color);
+    const color = settings.patternColor || looseBrickColors(previous).brick || surfacePatternColor(settings, source.color);
     const bundle = surfacePatternBundle(source, outcome.positions, outcome.part, settings, { color, patternName }, createdAt, layers);
     if (bundle) return bundle;
   }
@@ -793,6 +965,14 @@ function ensureWorker() {
   next.onmessageerror = failWorker;
   worker = next;
   return next;
+}
+
+/** Terminates the surface texture worker when no job is pending so its cached images are freed. */
+export function releaseIdleSurfaceTextureWorker() {
+  if (pending.size > 0 || !worker) return false;
+  worker.terminate();
+  worker = null;
+  return true;
 }
 
 /** Texture a body's triangles on the worker; where none can run, right here. */

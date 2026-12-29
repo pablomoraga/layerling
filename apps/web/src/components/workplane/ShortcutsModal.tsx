@@ -11,7 +11,7 @@ import { t, type MessageKey } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { appleKeyboard, comboLabel, keyLabel } from "@/lib/keyNames";
-import { searchCommands } from "@/lib/commandSearch";
+import { foldTyped, searchCommands } from "@/lib/commandSearch";
 import {
   comboFromKeyPress,
   customShortcutCommands,
@@ -90,6 +90,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["Ctrl+I"], label: "shortcuts.import" },
       { combos: ["Ctrl+E"], label: "shortcuts.export" },
       { combos: ["Ctrl+S"], label: "shortcuts.save" },
+      { combos: ["Shift+Click", "Ctrl+Click"], label: "shortcuts.newFromSelectionPlus" },
     ],
   },
   {
@@ -143,7 +144,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["R"], label: "shortcuts.rotate" },
       { combos: ["Shift+R"], label: "shortcuts.rotateFine" },
       { combos: ["Shift"], label: "shortcuts.rotateRingSteps" },
+      { combos: ["Wheel", "Ctrl+Wheel"], label: "shortcuts.rotateWheel" },
+      { combos: ["Wheel", "Shift+Wheel"], label: "shortcuts.dragWheel" },
       { combos: ["Shift"], label: "shortcuts.axisLockDrag" },
+      { combos: ["X", "Y"], label: "shortcuts.axisKeysDrag" },
       { combos: ["Alt+Drag"], label: "shortcuts.duplicateDrag" },
       { combos: ["Alt"], label: "shortcuts.pauseObjectSnap" },
       { combos: ["Alt+Enter"], label: "shortcuts.sizeAroundCenter" },
@@ -157,10 +161,12 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     shortcuts: [
       { combos: ["1 – 6"], label: "shortcuts.views" },
       { combos: ["Shift+1 – 6"], label: "shortcuts.viewsFocus" },
+      { combos: ["Esc"], label: "shortcuts.viewUnlock" },
       { combos: ["7 / 8 / 9 / 0"], label: "shortcuts.savedViews" },
       { combos: ["Shift+7 / 8 / 9 / 0"], label: "shortcuts.saveView" },
       { combos: ["← / → / ↑ / ↓"], label: "shortcuts.orbit" },
       { combos: ["Shift+← / → / ↑ / ↓"], label: "shortcuts.orbitCoarse" },
+      { combos: ["Alt+← / → / ↑ / ↓"], label: "shortcuts.orbitFine" },
       { combos: ["Ctrl+← / → / ↑ / ↓"], label: "shortcuts.pan" },
       { combos: ["Ctrl+Shift+← / → / ↑ / ↓"], label: "shortcuts.panCoarse" },
       { combos: ["Home"], label: "shortcuts.resetView" },
@@ -180,6 +186,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["Shift"], label: "shortcuts.reverseWorkplane" },
       { combos: ["Shift+Click", "Ctrl+Click"], label: "shortcuts.tapeDelete" },
       { combos: ["Alt+Click"], label: "shortcuts.tapeWholeEdges" },
+      { combos: ["X", "Y", "Z"], label: "shortcuts.axisKeysTape" },
       { combos: ["Esc"], label: "shortcuts.leaveMode" },
     ],
   },
@@ -190,6 +197,9 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["Ctrl+K"], label: "shortcuts.commandSearch" },
       { combos: ["Shift+F1"], label: "shortcuts.interactiveHelp" },
       { combos: ["Ctrl+Shift+F"], label: "shortcuts.focusMode" },
+      { combos: ["Ctrl+Alt+P"], label: "shortcuts.viewPreview" },
+      { combos: ["Ctrl+Alt+F"], label: "shortcuts.viewPresentation" },
+      { combos: ["T"], label: "shortcuts.turntable" },
     ],
   },
   {
@@ -199,6 +209,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["Ctrl+K"], label: "shortcuts.commandSearch" },
       { combos: ["Shift+F1"], label: "shortcuts.interactiveHelp" },
       { combos: ["Ctrl+Shift+F"], label: "shortcuts.focusMode" },
+      { combos: ["Ctrl+Alt+P"], label: "shortcuts.viewPreview" },
+      { combos: ["Ctrl+Alt+F"], label: "shortcuts.viewPresentation" },
       { combos: ["Esc"], label: "shortcuts.sketchEscape" },
       { combos: ["Delete", "Backspace"], label: "shortcuts.sketchDelete" },
       { combos: ["Ctrl+C"], label: "shortcuts.copy" },
@@ -210,6 +222,9 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["Ctrl+A"], label: "shortcuts.sketchSelectAll" },
       { combos: ["Ctrl+I"], label: "sketch.addImage" },
       { combos: ["R"], label: "shortcuts.sketchRotate" },
+      { combos: ["Wheel", "Ctrl+Wheel"], label: "shortcuts.rotateWheel" },
+      { combos: ["Wheel", "Shift+Wheel"], label: "shortcuts.dragWheel" },
+      { combos: ["Z+Wheel"], label: "shortcuts.sketchZWheel" },
       { combos: ["Ctrl+L"], label: "shortcuts.sketchLockImage" },
       { combos: ["N"], label: "shortcuts.note" },
       { combos: ["Shift+N"], label: "shortcuts.toggleNotes" },
@@ -232,9 +247,12 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["6", "7", "8"], label: "shortcuts.sketchSwitches" },
       { combos: ["1", "2", "3", "8"], label: "shortcuts.sketchEditKeys" },
       { combos: ["Alt+Click", "Alt+Drag"], label: "shortcuts.sketchAltPointHandle" },
+      { combos: ["Alt+Drag"], label: "shortcuts.duplicateDrag" },
+      { combos: ["Alt+Drag"], label: "shortcuts.sketchAltBendLine" },
       { combos: ["Enter", "Esc"], label: "shortcuts.sketchTraceKeys" },
       { combos: ["Shift"], label: "shortcuts.sketchAngleSnap" },
       { combos: ["Shift"], label: "shortcuts.sketchAxisLock" },
+      { combos: ["X", "Y"], label: "shortcuts.sketchAxisKeys" },
       { combos: ["Alt"], label: "shortcuts.sketchGridOnly" },
       { combos: ["0-9", "<", "Tab", "Enter"], label: "shortcuts.sketchTypedLine" },
     ],
@@ -257,6 +275,13 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { combos: ["T"], label: "split.seeThrough" },
       { combos: ["Enter"], label: "shortcuts.splitApply" },
       { combos: ["Esc"], label: "shortcuts.splitCancel" },
+    ],
+  },
+  {
+    title: "camera.sectionView",
+    mode: "geometry",
+    shortcuts: [
+      { combos: ["[ / ]", "Shift+[ / ]", "{ / }", "Alt+Wheel"], label: "shortcuts.sectionDepth" },
     ],
   },
   {
@@ -301,7 +326,7 @@ function comboKeys(combo: string) {
 
 /** Lower case and without accents, so "ecran" finds "écran" and "ctrl" finds "Ctrl". */
 function searchText(text: string) {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  return foldTyped(text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase());
 }
 
 /** Chinese and Japanese write words without spaces, so there a single character is a whole word. */
@@ -451,9 +476,24 @@ function CustomKeysSection({ query }: { query: string }) {
     return () => window.clearTimeout(timer);
   }, [confirmReset]);
 
+  const pendingFocusAfterRemoveRef = useRef<number | "add" | null>(null);
   const found = useMemo(() => searchCommands(commands, find).slice(0, 8), [commands, find]);
-  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const rows = customRows(shortcuts, commands).filter((row) => terms.every((term) => `${row.label} ${row.combo} ${comboLabel(row.combo, apple)}`.toLocaleLowerCase().includes(term)));
+  const terms = foldTyped(query.trim().toLocaleLowerCase()).split(/\s+/).filter(Boolean);
+  const rows = customRows(shortcuts, commands).filter((row) => terms.every((term) => foldTyped(`${row.label} ${row.combo} ${comboLabel(row.combo, apple)}`.toLocaleLowerCase()).includes(term)));
+  useEffect(() => {
+    const target = pendingFocusAfterRemoveRef.current;
+    if (target === null) return;
+    pendingFocusAfterRemoveRef.current = null;
+    const now = document.activeElement;
+    if (now && now !== document.body && sectionRef.current?.contains(now)) return;
+    if (typeof target === "number") {
+      const buttons = sectionRef.current?.querySelectorAll<HTMLButtonElement>(".shortcuts-custom-remove");
+      const fallback = buttons && buttons.length > 0 ? buttons[Math.min(target, buttons.length - 1)] : null;
+      (fallback ?? addRef.current ?? sectionRef.current)?.focus({ preventScroll: true });
+    } else {
+      (addRef.current ?? sectionRef.current)?.focus({ preventScroll: true });
+    }
+  }, [rows.length, shortcuts]);
   // A search in the window that finds none of your keys leaves this part out, as it does with the other groups.
   if (terms.length > 0 && rows.length === 0) return null;
 
@@ -481,6 +521,8 @@ function CustomKeysSection({ query }: { query: string }) {
   };
 
   const remove = (id: string, label: string) => {
+    const index = rows.findIndex((row) => row.id === id);
+    pendingFocusAfterRemoveRef.current = index >= 0 ? index : "add";
     const next = { ...shortcuts };
     delete next[id];
     writeCustomShortcuts(next);
@@ -562,7 +604,19 @@ function CustomKeysSection({ query }: { query: string }) {
           </button>
         </div>
       ) : step.kind === "find" ? (
-        <div className="shortcuts-custom-find">
+        <div
+          className="shortcuts-custom-find"
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              event.nativeEvent.stopPropagation();
+              event.preventDefault();
+              markEscapeHandled(event.nativeEvent);
+              setStep({ kind: "idle" });
+            }
+          }}
+        >
           <div className="shortcuts-search-box">
             <Search size={15} className="shortcuts-search-icon" aria-hidden="true" />
             <input
@@ -575,13 +629,7 @@ function CustomKeysSection({ query }: { query: string }) {
               onChange={(event) => setFind(event.target.value)}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  event.nativeEvent.stopPropagation();
-                  event.preventDefault();
-                  markEscapeHandled(event.nativeEvent);
-                  setStep({ kind: "idle" });
-                } else if (event.key === "Enter" && found[0]) {
+                if (event.key === "Enter" && found[0]) {
                   event.preventDefault();
                   setStep({ kind: "record", command: { id: found[0].id, label: found[0].label } });
                 }
@@ -645,6 +693,7 @@ function CustomKeysSection({ query }: { query: string }) {
                   return;
                 }
                 setConfirmReset(false);
+                pendingFocusAfterRemoveRef.current = "add";
                 writeCustomShortcuts({});
                 setMessage({ text: t("customKeys.removedAll"), error: false });
               }}
@@ -667,9 +716,9 @@ function CustomKeysSection({ query }: { query: string }) {
 function CustomKeysPrint({ query }: { query: string }) {
   const apple = appleKeyboard();
   const shortcuts = useCustomShortcuts();
-  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const terms = foldTyped(query.trim().toLocaleLowerCase()).split(/\s+/).filter(Boolean);
   const rows = customRows(shortcuts, customShortcutCommands<PaletteCommand>()).filter((row) =>
-    terms.every((term) => `${row.label} ${row.combo} ${comboLabel(row.combo, apple)}`.toLocaleLowerCase().includes(term)),
+    terms.every((term) => foldTyped(`${row.label} ${row.combo} ${comboLabel(row.combo, apple)}`.toLocaleLowerCase()).includes(term)),
   );
   if (rows.length === 0) return null;
   return (
@@ -816,7 +865,7 @@ export function ShortcutsModal({ sketchMode, onClose }: { sketchMode: boolean; o
           </div>
         </div>
       </div>
-      <button className="workspace-modal-backdrop" aria-label={t("shortcuts.close")} onClick={onClose} />
+      <button type="button" tabIndex={-1} className="workspace-modal-backdrop" aria-label={t("shortcuts.close")} onClick={onClose} />
       {typeof document === "undefined"
         ? null
         : createPortal(

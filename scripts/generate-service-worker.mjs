@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isMainScript } from "./is-main-script.mjs";
 
 // Writes sw.js into the static export: the service worker that keeps the whole
 // program on the visitor's computer after the first visit, so layerling starts
@@ -60,26 +61,27 @@ export function precachePaths(relativeFiles) {
     // "What's new" in one language each (scripts/split-whats-new.mjs), about 15 MB for all 27: fetched from the network
     // when the list opens; offline the program falls back on all languages in one, which is in its own files.
     if (path.startsWith("/whats-new/")) continue;
+    // The pictures on its cards add up over the versions; offline a card stands without its picture.
+    if (path.startsWith("/assets/whats-new/")) continue;
+    // The brand kit's large pictures and its ZIP are for downloading; the logo page shows the badges from their SVGs.
+    if (/^\/assets\/layerling\/layerling-(?:banner-.*\.png|badge-.*\.png|brand-kit\.zip)$/.test(path)) continue;
     // The guide's pages are small text and worth having offline; its pictures
-    // are not, and would triple the download for a page few people open. Every
-    // language has its own folder (guideDir in languages.ts), so any top folder
-    // counts: only three were named here, and 16 more went into the cache.
-    if (/^\/[^/]+\/img\//.test(path)) continue;
+    // are not, and would triple the download for a page few people open. English
+    // keeps its own in guide/img, every other language in guide/<code>/img.
+    if (/^\/guide\/(?:[^/]+\/)?img\//.test(path)) continue;
     // The page with every chapter in a row is for printing: about 400 KB per language, opened by few.
-    if (/^\/[^/]+\/print-all\.html$/.test(path)) continue;
+    if (/^\/guide\/(?:[^/]+\/)?print-all\.html$/.test(path)) continue;
     paths.push(path === "/index.html" ? "/" : path);
   }
   return paths.sort();
 }
 
 /**
- * Whether an offline path is a page or the search index of the guide: a file in a language's guide folder
- * (guideDir in languages.ts, any top folder but the program's own), as opposed to the program's files and the
- * site's top-level pages.
+ * Whether an offline path is a page or the search index of the guide: a file in guide/ or in a language's folder
+ * under it (guideDir in languages.ts), as opposed to the program's files and the site's top-level pages.
  */
 export function isGuidePath(path) {
-  if (/^\/(_next|assets|fonts|occt|404)\//.test(path)) return false;
-  return /^\/[^/]+\/[^/]+\.html$/.test(path) || /^\/[^/]+\/search-index\.json$/.test(path);
+  return /^\/guide\/(?:[^/]+\/)?(?:[^/]+\.html|(?:search-index|tool-cards)\.json)$/.test(path);
 }
 
 /** A file's content hash as the service worker checks it: SHA-256, the first 16 hex digits. */
@@ -113,13 +115,32 @@ const GUIDE_FILES = new Set(GUIDE);
 // Each file's content hash (SHA-256, 16 hex digits), to take a copy already stored instead of fetching it.
 const HASHES = ${JSON.stringify(hashOf)};
 const NAVIGATION_TIMEOUT_MS = 4000;
+const ENGINE_TIMEOUT_MS = 12000;
 const KEEP_VERSIONS = 3;
 const META_CACHE = "layerling-meta";
 const FONT_CACHE = "layerling-fonts";
 const GUIDE_CACHE = "layerling-guide";
 const VERSIONS_KEY = "/__layerling-versions";
+const GUIDE_RELEASED_KEY = "/__layerling-guide-released";
+const GUIDE_RELEASE_PAUSE_MS = 30 * 24 * 60 * 60 * 1000;
 // How many files are fetched at the same time on install.
 const INSTALL_PARALLEL = 6;
+
+// If the app freed the offline guide copy to make room for a save (#2565), skip re-caching the guide for 30 days.
+async function guidePaused(existingNames) {
+  if (!existingNames.includes(META_CACHE)) return false;
+  try {
+    const meta = await caches.open(META_CACHE);
+    const stored = await meta.match(GUIDE_RELEASED_KEY);
+    if (!stored) return false;
+    const data = await stored.json();
+    const at = data && typeof data.at === "number" ? data.at : NaN;
+    const age = Date.now() - at;
+    return Number.isFinite(age) && age >= 0 && age < GUIDE_RELEASE_PAUSE_MS;
+  } catch {
+    return false;
+  }
+}
 
 // Where a guide file is kept: its path with its content hash, so a changed page is a new entry.
 function guideKey(path) {
@@ -131,14 +152,18 @@ async function hashOf(response) {
   return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-// A copy of this very file in a version kept from before: a file whose name carries its content as it is,
-// any other only if its content hash is the one this version has.
+// Whether a file is what this version was built with. A transfer cut short can arrive as a complete answer, and a
+// file under /_next/static/ is never asked for again once it is stored (Issue #3036).
+async function isIntact(path, response) {
+  return !HASHES[path] || (await hashOf(response)) === HASHES[path];
+}
+
+// A copy of this very file in a version kept from before, only if its content hash is the one this version has.
 async function storedCopy(path, olderCaches) {
   for (const older of olderCaches) {
     const stored = await older.match(path);
     if (!stored || !stored.ok) continue;
-    if (isImmutable(path)) return stored;
-    if (HASHES[path] && (await hashOf(stored)) === HASHES[path]) return stored;
+    if (HASHES[path] ? await isIntact(path, stored) : isImmutable(path)) return stored;
   }
   return null;
 }
@@ -162,14 +187,17 @@ async function inTurns(items, count, work) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
+    const existingNames = await caches.keys();
+    const skipGuide = await guidePaused(existingNames);
     const cache = await caches.open(CACHE);
-    const guide = await caches.open(GUIDE_CACHE);
+    const guide = skipGuide ? null : await caches.open(GUIDE_CACHE);
     // Opened once for all files, the newest first: that is the one most likely to hold a file as it is now.
-    const olderNames = (await caches.keys()).filter((name) => name.startsWith("layerling-") && name !== META_CACHE && name !== FONT_CACHE && name !== GUIDE_CACHE && name !== CACHE);
+    const olderNames = existingNames.filter((name) => name.startsWith("layerling-") && name !== META_CACHE && name !== FONT_CACHE && name !== GUIDE_CACHE && name !== CACHE);
     const olderCaches = await Promise.all(olderNames.reverse().map((name) => caches.open(name)));
     const addedGuideKeys = [];
     const store = async (path, target, key, trackGuide = false) => {
-      if (await target.match(key)) return;
+      const present = await target.match(key);
+      if (present && (await isIntact(path, present))) return;
       const stored = await storedCopy(path, olderCaches);
       if (stored) {
         await target.put(key, stored);
@@ -178,21 +206,64 @@ self.addEventListener("install", (event) => {
       }
       // "no-cache" asks the server, so the offline copy never mixes in an older
       // file the browser still had in its normal cache.
-      const response = await fetch(new Request(path, { cache: "no-cache" }));
+      let response = await fetch(new Request(path, { cache: "no-cache" }));
+      // Not the file this version was built with: asked for once more, past the browser's own cache.
+      let intact = response.ok && (await isIntact(path, response));
+      if (response.ok && !intact) {
+        response = await fetch(new Request(path, { cache: "reload" }));
+        intact = response.ok && (await isIntact(path, response));
+      }
       // As cache.addAll did: one file missing and the new version does not take over.
       if (!response.ok) throw new Error("Could not store " + path + " for offline use: " + response.status);
+      // Nor with a damaged file that would be served from here for good. The others come fresh from the server while
+      // online, and a server in between may add to a page: those are kept as they come.
+      if (isImmutable(path) && !intact) throw new Error("Could not store " + path + " for offline use: damaged");
       await target.put(key, response);
       if (trackGuide) addedGuideKeys.push(key);
     };
     try {
       await inTurns(PRECACHE, INSTALL_PARALLEL, (path) => store(path, cache, path));
-      await inTurns(GUIDE, INSTALL_PARALLEL, (path) => store(path, guide, guideKey(path), true));
+      if (guide && !(await guidePaused(await caches.keys()))) {
+        let guideStopped = false;
+        let guideChecked = 0;
+        try {
+          await inTurns(GUIDE, INSTALL_PARALLEL, async (path) => {
+            if (guideStopped) return;
+            if (++guideChecked % 16 === 0 && (await guidePaused([META_CACHE]))) {
+              guideStopped = true;
+              return;
+            }
+            await store(path, guide, guideKey(path), true);
+          });
+          // If an autosave freed the guide while this install was writing it, remove what we added so it stays free.
+          if (guideStopped || (await guidePaused([META_CACHE]))) {
+            await Promise.all(addedGuideKeys.map((key) => guide.delete(key).catch(() => {})));
+          }
+        } catch (guideError) {
+          if (guideError && guideError.name === "QuotaExceededError") {
+            // Guide caching hit storage quota (e.g. Chromium's ~300 MB session-only cap): keep PRECACHE intact,
+            // clean up guide entries added by this install, and pause guide caching for 30 days.
+            await Promise.all(addedGuideKeys.map((key) => guide.delete(key).catch(() => {})));
+            try {
+              const meta = await caches.open(META_CACHE);
+              await meta.put(GUIDE_RELEASED_KEY, new Response(JSON.stringify({ at: Date.now() }), { headers: { "content-type": "application/json" } }));
+            } catch {
+              // Even the tiny meta marker was refused; still keep the installed program cache.
+            }
+          } else {
+            throw guideError;
+          }
+        }
+      }
       await self.skipWaiting();
     } catch (error) {
       // A half-written new version cache after QuotaExceededError leaves origin storage full and breaks IndexedDB autosaves.
       if (error && error.name === "QuotaExceededError") {
+        // One by one: while this worker holds the cache open, deleting it as a whole gives no room back (Issue #2565).
+        const written = await cache.keys().catch(() => []);
+        await Promise.all(written.map((key) => cache.delete(key).catch(() => {})));
         await caches.delete(CACHE).catch(() => {});
-        await Promise.all(addedGuideKeys.map((key) => guide.delete(key).catch(() => {})));
+        if (guide) await Promise.all(addedGuideKeys.map((key) => guide.delete(key).catch(() => {})));
       }
       throw error;
     }
@@ -223,12 +294,15 @@ self.addEventListener("activate", (event) => {
     const names = await caches.keys();
     await Promise.all(names.filter((name) => name.startsWith("layerling-") && !keep.has(name)).map((name) => caches.delete(name)));
     // Guide pages this version no longer has, or has with other content, go: the guide is kept once, as it is now.
-    const guide = await caches.open(GUIDE_CACHE);
-    const current = new Set(GUIDE.map(guideKey));
-    for (const request of await guide.keys()) {
-      const url = new URL(request.url);
-      if (!current.has(url.pathname + url.search)) await guide.delete(request);
+    if (names.includes(GUIDE_CACHE)) {
+      const guide = await caches.open(GUIDE_CACHE);
+      const current = new Set(GUIDE.map(guideKey));
+      for (const request of await guide.keys()) {
+        const url = new URL(request.url);
+        if (!current.has(url.pathname + url.search)) await guide.delete(request);
+      }
     }
+    if (versions.length === 1) await noteFirstPages(meta);
     await self.clients.claim();
   })());
 });
@@ -253,6 +327,10 @@ function guidePageOf(path) {
 async function storedPage(path) {
   const page = guidePageOf(path);
   if (page) return caches.match(guideKey(page), { cacheName: GUIDE_CACHE });
+  // Never fall back to the start page for guide URLs when the guide is not stored offline.
+  if (path === "/guide" || path.startsWith("/guide/")) return undefined;
+  // Nor for a file that is not stored offline, such as a banner or the brand kit opened in its own tab.
+  if (path.startsWith("/assets/") && !PRECACHED.has(path)) return undefined;
   const html = (path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path) + ".html";
   const target = PRECACHED.has(path) ? path : PRECACHED.has(html) ? html : "/";
   return caches.match(target, { cacheName: CACHE });
@@ -288,16 +366,16 @@ async function storedFirst(request, path) {
 
 // Everything else keeps its name across versions; while online it comes fresh
 // from the server, offline or after NAVIGATION_TIMEOUT_MS from the stored copy.
-// manifold.js and manifold.wasm belong together: they always wait for the
-// server while online, so a slow one is never paired with a stored one of
+// liblouis/ belongs together, as manifold.js/manifold.wasm do (engineFile): it always waits for
+// the server while online (timeoutMs 0), so a slow file is never paired with a stored one of
 // another version. A request that timed out is not sent a second time.
-async function networkFirst(request, path) {
+async function networkFirst(request, path, timeoutMs = path.startsWith("/liblouis/") ? 0 : NAVIGATION_TIMEOUT_MS) {
   const fresh = fetch(request).catch(() => null);
   let timer;
-  const timeout = path.startsWith("/manifold.")
+  const timeout = !timeoutMs
     ? fresh
     : new Promise((resolve) => {
-        timer = setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS);
+        timer = setTimeout(() => resolve(null), timeoutMs);
       });
   try {
     const response = await Promise.race([fresh, timeout]);
@@ -309,6 +387,102 @@ async function networkFirst(request, path) {
   return stored || (await fresh) || fetch(request);
 }
 
+// Which manifold.js a page or worker runs, by its client id: the script's content hash. Written down as well: the browser
+// stops this service worker whenever it is idle, and one of a newer version starts with nothing known.
+const engineScripts = new Map();
+const ENGINE_SCRIPT = "/__layerling-engine/";
+
+async function isOwnFile(path, response) {
+  return Boolean(HASHES[path]) && (await hashOf(response)) === HASHES[path];
+}
+
+async function rememberEngineScript(clientId, response) {
+  const hash = response.ok ? hashOf(response).catch(() => null) : Promise.resolve(null);
+  engineScripts.delete(clientId);
+  engineScripts.set(clientId, hash);
+  if (engineScripts.size > 50) engineScripts.delete(engineScripts.keys().next().value);
+  try {
+    const meta = await caches.open(META_CACHE);
+    // An older note about this page goes first: with the storage full, none is better than a wrong one.
+    await meta.delete(ENGINE_SCRIPT + clientId);
+    const known = await hash;
+    if (known) await meta.put(ENGINE_SCRIPT + clientId, new Response(known));
+    // Those of pages and workers that are gone are not needed any more.
+    for (const request of await meta.keys()) {
+      const path = new URL(request.url).pathname;
+      if (!path.startsWith(ENGINE_SCRIPT)) continue;
+      const client = path.slice(ENGINE_SCRIPT.length);
+      if (!engineScripts.has(client) && !(await self.clients.get(client))) await meta.delete(request);
+    }
+  } catch {
+    // Storage full or unavailable: known for as long as this service worker runs.
+  }
+}
+
+// The first version on this computer: the pages it takes over have just come from the same server, with the same script,
+// before there was a service worker to see it.
+async function noteFirstPages(meta) {
+  if (!HASHES["/manifold.js"]) return;
+  try {
+    for (const { id } of await self.clients.matchAll({ includeUncontrolled: true, type: "all" })) {
+      if (!(await meta.match(ENGINE_SCRIPT + id))) await meta.put(ENGINE_SCRIPT + id, new Response(HASHES["/manifold.js"]));
+    }
+  } catch {
+    // Not known, then: the .wasm comes from the server.
+  }
+}
+
+async function engineScriptOf(clientId) {
+  if (!clientId) return null;
+  if (engineScripts.has(clientId)) return engineScripts.get(clientId);
+  try {
+    const written = await (await caches.open(META_CACHE)).match(ENGINE_SCRIPT + clientId);
+    return written ? await written.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+// The boolean engine: manifold.js and manifold.wasm only work with each other. The script comes fresh, or from the store
+// where the connection hangs. The .wasm is the one a kept version has stored beside the very script the page runs, else
+// the server's or none: with a stored one of another version the engine would not start, or go wrong.
+async function engineFile(event, path) {
+  const { request, clientId } = event;
+  if (path === "/manifold.js" && clientId) {
+    const stored = await caches.match(path, { cacheName: CACHE });
+    const response = await networkFirst(request, path, stored && (await isOwnFile(path, stored)) ? ENGINE_TIMEOUT_MS : 0);
+    event.waitUntil(rememberEngineScript(clientId, response.clone()));
+    return response;
+  }
+  const script = path === "/manifold.wasm" ? await engineScriptOf(clientId) : null;
+  if (!script) return networkFirst(request, path, 0);
+  let unverified = null;
+  const others = (await caches.keys()).filter((name) => name.startsWith("layerling-") && name !== META_CACHE && name !== FONT_CACHE && name !== GUIDE_CACHE && name !== CACHE);
+  for (const name of [CACHE, ...others]) {
+    const beside = await caches.match("/manifold.js", { cacheName: name });
+    const ofThisVersion = name === CACHE && script === HASHES["/manifold.js"];
+    if (!ofThisVersion && !(beside && (await hashOf(beside)) === script)) continue;
+    const stored = await caches.match(path, { cacheName: name });
+    if (!stored) continue;
+    // Stored as a server in between had changed it, or while a new version was being put on the server, when the two need
+    // not belong together: keep looking in older versions, then ask the server, and fall back to this copy only offline.
+    if (name === CACHE && !(ofThisVersion && (await isOwnFile(path, stored)))) {
+      unverified = stored;
+      continue;
+    }
+    return stored;
+  }
+  // No kept version has it: the server's, as long as that is still the one beside this script.
+  const ask = () => fetch("/manifold.js", { cache: "no-cache" }).catch(() => null);
+  const now = await ask();
+  if (!now || !now.ok) return unverified ? networkFirst(request, path, 0) : fetch(request);
+  const hash = await hashOf(now);
+  if (hash === script) return unverified ? networkFirst(request, path, 0) : fetch(request);
+  // A proxy or a virus scanner that writes something new into the script every time: then its hash says nothing.
+  const again = await ask();
+  return again && again.ok && (await hashOf(again)) !== hash ? fetch(request) : Response.error();
+}
+
 // The Japanese typeface: stored by the first fetch, and from then on served from here. The files
 // of an older cut (another <hash> folder) are removed once a new one is stored.
 function isJapaneseFont(path) {
@@ -316,17 +490,26 @@ function isJapaneseFont(path) {
 }
 
 async function fontFirst(request, path) {
-  const cache = await caches.open(FONT_CACHE);
-  const stored = await cache.match(path);
-  if (stored) return stored;
+  let cache = null;
+  try {
+    cache = await caches.open(FONT_CACHE);
+    const stored = await cache.match(path);
+    if (stored) return stored;
+  } catch {
+    cache = null;
+  }
   const response = await fetch(request);
-  if (response.ok) {
-    const folder = path.slice(0, path.lastIndexOf("/") + 1);
-    for (const key of await cache.keys()) {
-      const other = new URL(key.url).pathname;
-      if (!other.startsWith(folder)) await cache.delete(key);
+  if (response.ok && cache) {
+    try {
+      const folder = path.slice(0, path.lastIndexOf("/") + 1);
+      for (const key of await cache.keys()) {
+        const other = new URL(key.url).pathname;
+        if (!other.startsWith(folder)) await cache.delete(key);
+      }
+      await cache.put(path, response.clone());
+    } catch {
+      // Storage full or unavailable: still deliver the fetched font without caching it.
     }
-    await cache.put(path, response.clone());
   }
   return response;
 }
@@ -346,6 +529,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fontFirst(request, url.pathname));
   } else if (isImmutable(url.pathname)) {
     event.respondWith(storedFirst(request, url.pathname));
+  } else if (PRECACHED.has(url.pathname) && url.pathname.startsWith("/manifold.")) {
+    event.respondWith(engineFile(event, url.pathname));
   } else if (PRECACHED.has(url.pathname) || GUIDE_FILES.has(url.pathname)) {
     event.respondWith(networkFirst(request, url.pathname));
   }
@@ -384,6 +569,6 @@ async function main() {
   console.log(`Service worker: ${paths.length} files for offline use, version ${version}`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMainScript(import.meta.url)) {
   await main();
 }

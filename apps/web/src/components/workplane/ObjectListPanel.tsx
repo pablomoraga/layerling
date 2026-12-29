@@ -3,10 +3,10 @@
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { blurActiveTextField } from "@/lib/blurActiveTextField";
 import { markEscapeHandled } from "@/lib/escapeHandled";
-import { capturePointer } from "@/lib/pointerCapture";
+import { capturePointer, dragHeldByAnotherPointer } from "@/lib/pointerCapture";
 import { SelectionSetsSection } from "@/components/workplane/SelectionSetsSection";
 import type { SelectionSet } from "@/lib/selectionSets";
-import { useMemo, useState, useRef, useEffect, useLayoutEffect, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement } from "react";
+import { memo, useMemo, useState, useRef, useEffect, useLayoutEffect, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 import { ArrowDownAZ, ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, FilePlus2, Folder, FolderOpen, FolderPlus, FolderX, GripVertical, LayoutGrid, ListTree, Lock, Pencil, Search, Shield, ShieldCheck, Unlock, X } from "lucide-react";
 import { ToolbarBundleIcon, ToolbarGroupIcon } from "@/components/toolbarIcons";
 import { useLanguage } from "@/lib/useLanguage";
@@ -177,7 +177,7 @@ const OBJECT_LIST_PANEL: MovablePanelOptions = {
   dockedAt: () => ({ left: 104, top: 64 }),
 };
 
-export function ObjectListPanel({
+export const ObjectListPanel = memo(function ObjectListPanel({
   inert = false,
   shapes,
   selectedIds,
@@ -247,6 +247,107 @@ export function ObjectListPanel({
       // Blocked storage: the panel starts expanded, in the order the shapes were added.
     }
   }, []);
+
+  // Keep a docked object list cleanly below any visible (especially multi-line) floating .editor-status notice.
+  useLayoutEffect(() => {
+    const panel = movable.panelRef.current;
+    if (!panel) return;
+    const editor = panel.closest<HTMLElement>(".layerling-editor") ?? document.body;
+    let watchedStatus: HTMLElement | null = null;
+    let statusResizeObserver: ResizeObserver | null = null;
+    let statusMutationObserver: MutationObserver | null = null;
+    let rafId: number | null = null;
+
+    const clearWatchers = () => {
+      statusResizeObserver?.disconnect();
+      statusResizeObserver = null;
+      statusMutationObserver?.disconnect();
+      statusMutationObserver = null;
+      watchedStatus = null;
+    };
+
+    const sync = () => {
+      const status = editor.querySelector<HTMLElement>(":scope > .editor-status") ?? editor.querySelector<HTMLElement>(".editor-status");
+      if (status !== watchedStatus) {
+        clearWatchers();
+        watchedStatus = status;
+        if (status) {
+          if (typeof ResizeObserver !== "undefined") {
+            statusResizeObserver = new ResizeObserver(sync);
+            statusResizeObserver.observe(status);
+          }
+          if (typeof MutationObserver !== "undefined") {
+            statusMutationObserver = new MutationObserver(sync);
+            statusMutationObserver.observe(status, { childList: true, subtree: true, characterData: true, attributes: true });
+          }
+        }
+      }
+      if (!status) {
+        panel.style.removeProperty("--editor-status-clearance");
+        return;
+      }
+      const statusRect = status.getBoundingClientRect();
+      const parentEl = (panel.offsetParent as HTMLElement | null) ?? panel.parentElement;
+      const parentRect = parentEl?.getBoundingClientRect();
+      if (!parentRect || statusRect.height <= 0 || statusRect.width <= 0) {
+        panel.style.removeProperty("--editor-status-clearance");
+        return;
+      }
+      const panelRect = panel.getBoundingClientRect();
+      const colLeft = panelRect.width > 0 ? panelRect.left : parentRect.left + 104;
+      const colRight = panelRect.width > 0 ? panelRect.right : colLeft + 300;
+      if (statusRect.right <= colLeft || statusRect.left >= colRight) {
+        panel.style.removeProperty("--editor-status-clearance");
+        return;
+      }
+      const rawClearance = Math.max(0, Math.ceil(statusRect.bottom - parentRect.top + 8));
+      const clearance = parentRect.height > 160 ? Math.min(rawClearance, Math.max(64, Math.floor(parentRect.height - 96))) : rawClearance;
+      if (clearance > 0) {
+        panel.style.setProperty("--editor-status-clearance", `${clearance}px`);
+      } else {
+        panel.style.removeProperty("--editor-status-clearance");
+      }
+    };
+
+    const scheduleSync = () => {
+      sync();
+      if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          sync();
+        });
+      }
+    };
+
+    sync();
+
+    const editorObserver = typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleSync) : null;
+    editorObserver?.observe(editor, { childList: true });
+
+    const rootObserver = typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleSync) : null;
+    rootObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-focus-bar", "data-focus-mode", "data-toolbar-size", "dir"],
+    });
+
+    const parentEl = (panel.offsetParent as HTMLElement | null) ?? panel.parentElement;
+    const parentResizeObserver = parentEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleSync) : null;
+    if (parentEl && parentResizeObserver) parentResizeObserver.observe(parentEl);
+
+    window.addEventListener("resize", scheduleSync);
+    return () => {
+      if (rafId !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
+        window.cancelAnimationFrame(rafId);
+      }
+      clearWatchers();
+      editorObserver?.disconnect();
+      rootObserver?.disconnect();
+      parentResizeObserver?.disconnect();
+      window.removeEventListener("resize", scheduleSync);
+      panel.style.removeProperty("--editor-status-clearance");
+    };
+  }, [movable.panelRef]);
 
   // The browser's own resize grip writes the new width into the panel's style; keep it from there. A window too
   // narrow for it only squeezes the panel (max-width) and leaves the wish as it was.
@@ -333,7 +434,7 @@ export function ObjectListPanel({
   };
 
   const getShapeDisplayName = (shape: WorkplaneShape): string => {
-    if (shape.name?.trim()) return displayShapeName(shape);
+    if (shape.name?.trim() || shape.defaultNameOf) return displayShapeName(shape);
     if (shape.groupedShapes?.length) return t("shape.group");
     if (shape.importedMesh) return t("shape.importedMesh");
     if (shape.kind === "archPart" || (shape.kind === "polygon" && shape.polygonRoof) || ((shape.kind === "tube" || shape.kind === "ring") && shape.washer)) {
@@ -546,9 +647,24 @@ export function ObjectListPanel({
       ...list.filter((entry) => entry.folder === undefined),
     ];
   }, [listedShapes, foldersOn, order, language]);
-  const folderOpen = (folder: string) => Boolean(query) || !closedFolders.includes(folder);
+  const closedFolderSet = useMemo(() => new Set(closedFolders), [closedFolders]);
+  const folderOpen = (folder: string) => Boolean(query) || !closedFolderSet.has(folder);
+  const allByFolder = useMemo(() => {
+    const map = new Map<string, WorkplaneShape[]>();
+    for (const shape of shapes) {
+      const folder = shape.listFolder;
+      if (!folder) continue;
+      const list = map.get(folder);
+      if (list) list.push(shape);
+      else map.set(folder, [shape]);
+    }
+    return map;
+  }, [shapes]);
   /** The objects with a row of their own on screen, top to bottom: what a Shift-click runs over. */
-  const shownIds = entries.flatMap((entry) => (entry.folder === undefined ? [entry.shape.id] : folderOpen(entry.folder) ? entry.shapes.map((shape) => shape.id) : []));
+  const shownIds = useMemo(
+    () => entries.flatMap((entry) => (entry.folder === undefined ? [entry.shape.id] : Boolean(query) || !closedFolderSet.has(entry.folder) ? entry.shapes.map((shape) => shape.id) : [])),
+    [entries, query, closedFolderSet],
+  );
 
   // The handle on each row puts a shape elsewhere in the design's own order; a sorted or filtered list has no such order to change.
   const canReorder = Boolean(onMoveShape) && order === "added" && !query && !plateFilter
@@ -560,7 +676,7 @@ export function ObjectListPanel({
   const [dropTarget, setDropTarget] = useState<DropTarget | undefined>(undefined);
   const dropIntoId = dropTarget && "into" in dropTarget ? dropTarget.into : undefined;
   // The same as a ref, so a quick press and release still finds it before the next render; `fromGroup` for a group's part.
-  const draggedRef = useRef<{ id: string; pointerId: number; fromGroup?: string; folder?: string } | null>(null);
+  const draggedRef = useRef<{ id: string; pointerId: number; heldBy: Element | null; fromGroup?: string; folder?: string } | null>(null);
   const listWrapRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const shownIdsRef = useRef(shownIds);
@@ -658,8 +774,9 @@ export function ObjectListPanel({
   const startDrag = (id: string, e: PointerEvent<HTMLElement>, fromGroup?: string, folder?: string) => {
     if (e.button !== 0) return;
     e.stopPropagation();
+    if (dragHeldByAnotherPointer(draggedRef.current, e.pointerId)) return;
     capturePointer(e.currentTarget, e.pointerId);
-    draggedRef.current = { id, pointerId: e.pointerId, fromGroup, folder };
+    draggedRef.current = { id, pointerId: e.pointerId, heldBy: e.currentTarget, fromGroup, folder };
     setDraggedId(id);
     setDraggedFrom(fromGroup);
     setDropTarget(undefined);
@@ -868,7 +985,7 @@ export function ObjectListPanel({
     const open = folderOpen(folder);
     // Everything in it, also what a search or the plate filter leaves out: the buttons act on the whole folder.
     // A click on the row selects only what is listed, so Delete takes nothing that is out of sight.
-    const all = shapes.filter((shape) => shape.listFolder === folder);
+    const all = allByFolder.get(folder) ?? members;
     const allSelected = members.every((shape) => selectedSet.has(shape.id));
     const allHidden = all.every((shape) => shape.hidden);
     const allLocked = all.every((shape) => shape.locked);
@@ -896,7 +1013,8 @@ export function ObjectListPanel({
           // The folder's row selects what it lists; Ctrl, Cmd, Shift or Select multiple adds them, or takes them out again.
           const ids = members.map((shape) => shape.id);
           const adding = e.ctrlKey || e.metaKey || e.shiftKey || multiSelect;
-          const next = !adding ? ids : allSelected ? selectedIds.filter((id) => !ids.includes(id)) : [...selectedIds.filter((id) => !ids.includes(id)), ...ids];
+          const idSet = adding ? new Set(ids) : null;
+          const next = !idSet ? ids : allSelected ? selectedIds.filter((id) => !idSet.has(id)) : [...selectedIds.filter((id) => !idSet.has(id)), ...ids];
           onSelectShape(next, "replace");
         }}
       >
@@ -968,7 +1086,7 @@ export function ObjectListPanel({
             ) : (
               <div className="outliner-label-group" onDoubleClick={() => startFolderRename(folder)}>
                 <span className="outliner-shape-name" title={folder}>{folder}</span>
-                <span className="outliner-shape-kind">{`${t("folders.kind")} · ${all.length}`}</span>
+                <span className="outliner-shape-kind" title={`${t("folders.kind")} · ${all.length}`}>{`${t("folders.kind")} · ${all.length}`}</span>
               </div>
             )}
           </div>
@@ -1148,7 +1266,7 @@ export function ObjectListPanel({
                   ) : null}
                   {displayName}
                 </span>
-                <span className="outliner-shape-kind">{subtitle}</span>
+                <span className="outliner-shape-kind" title={subtitle}>{subtitle}</span>
               </div>
             )}
           </div>
@@ -1261,7 +1379,7 @@ export function ObjectListPanel({
             {collapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
           </button>
           <ListTree size={16} aria-hidden="true" className="outliner-header-icon" />
-          <strong>{t("outliner.title")}</strong>
+          <strong title={t("outliner.title")}>{t("outliner.title")}</strong>
           <span className="outliner-count-badge">{plateFilter ? `${plateShapes.length}/${shapes.length}` : shapes.length}</span>
         </div>
         <div className="outliner-header-actions">
@@ -1388,4 +1506,4 @@ export function ObjectListPanel({
       )}
     </div>
   );
-}
+});

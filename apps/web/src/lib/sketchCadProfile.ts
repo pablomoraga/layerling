@@ -1,5 +1,5 @@
 import { isConstructionSegment } from "@/lib/sketchConstruction";
-import { nestOutlines, polygonInside } from "@/lib/sketchContainment";
+import { NESTING_SAGITTA, nestOutlines, outlineContainers, polygonInside, reachesOut, type PlanePoint } from "@/lib/sketchContainment";
 import { walkClosesRing } from "@/lib/sketchRingClosed";
 import type { SketchPoint, SketchProfile, SketchSegment } from "@/types/layerling";
 
@@ -201,16 +201,164 @@ export function sketchFinishProblems(profile: SketchProfile): { ambiguous: Sketc
   return { ambiguous: [], leftOut };
 }
 
+/** Whether a walked path visits every point at most once (no figure-8 pinch). */
+function isSimplePath(path: OrderedCadSketchPath) {
+  const seen = new Set<string>();
+  for (const point of path.points) {
+    if (seen.has(point.id)) return false;
+    seen.add(point.id);
+  }
+  return true;
+}
+
 /** Whether the plain walk put every line on a closed outline, so nothing goes missing. */
 function takesEverySide(paths: OrderedCadSketchPath[]) {
   return paths.every((path) => path.closed);
 }
 
+type PathPoly = { path: OrderedCadSketchPath; polygon: Array<{ x: number; z: number }>; area: number; box: OutlineBox };
+
+function pathPoly(path: OrderedCadSketchPath): PathPoly {
+  const polygon = sampledPath(path);
+  return { path, polygon, area: Math.abs(signedArea(polygon)), box: outlineBox(polygon) };
+}
+
+function polyContains(outer: PathPoly, inner: PathPoly) {
+  return outer.area > inner.area && boxWithin(inner.box, outer.box) && polygonInside(inner.polygon, outer.polygon);
+}
+
+const TOUCH_DIST_SQ = 1e-8;
+
+function distanceToSegmentSquared(point: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const lengthSquared = dx * dx + dz * dz;
+  const amount = lengthSquared > 0 ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / lengthSquared)) : 0;
+  return (point.x - (a.x + dx * amount)) ** 2 + (point.z - (a.z + dz * amount)) ** 2;
+}
+
+function segmentsTouchOrCross(
+  a1: { x: number; z: number },
+  a2: { x: number; z: number },
+  b1: { x: number; z: number },
+  b2: { x: number; z: number },
+) {
+  if (distanceToSegmentSquared(a1, b1, b2) < TOUCH_DIST_SQ
+    || distanceToSegmentSquared(a2, b1, b2) < TOUCH_DIST_SQ
+    || distanceToSegmentSquared(b1, a1, a2) < TOUCH_DIST_SQ
+    || distanceToSegmentSquared(b2, a1, a2) < TOUCH_DIST_SQ) {
+    return true;
+  }
+  const cross = (p: { x: number; z: number }, q: { x: number; z: number }, r: { x: number; z: number }) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
+  const o1 = cross(a1, a2, b1);
+  const o2 = cross(a1, a2, b2);
+  const o3 = cross(b1, b2, a1);
+  const o4 = cross(b1, b2, a2);
+  return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+}
+
+export function polygonsTouchOrCross(
+  a: { polygon: ReadonlyArray<{ x: number; z: number }>; box: OutlineBox },
+  b: { polygon: ReadonlyArray<{ x: number; z: number }>; box: OutlineBox },
+) {
+  const slack = 1e-4;
+  if (a.box.maxX < b.box.minX - slack || b.box.maxX < a.box.minX - slack
+    || a.box.maxZ < b.box.minZ - slack || b.box.maxZ < a.box.minZ - slack) return false;
+  for (let i = 0, pi = a.polygon.length - 1; i < a.polygon.length; pi = i, i += 1) {
+    const a1 = a.polygon[pi];
+    const a2 = a.polygon[i];
+    const aMinX = Math.min(a1.x, a2.x) - slack;
+    const aMaxX = Math.max(a1.x, a2.x) + slack;
+    const aMinZ = Math.min(a1.z, a2.z) - slack;
+    const aMaxZ = Math.max(a1.z, a2.z) + slack;
+    for (let j = 0, pj = b.polygon.length - 1; j < b.polygon.length; pj = j, j += 1) {
+      const b1 = b.polygon[pj];
+      const b2 = b.polygon[j];
+      if (Math.max(b1.x, b2.x) < aMinX || Math.min(b1.x, b2.x) > aMaxX
+        || Math.max(b1.z, b2.z) < aMinZ || Math.min(b1.z, b2.z) > aMaxZ) continue;
+      if (segmentsTouchOrCross(a1, a2, b1, b2)) return true;
+    }
+  }
+  return false;
+}
+
+function pathsShareVertex(a: { points: ReadonlyArray<{ id: string }> }, b: { points: ReadonlyArray<{ id: string }> }) {
+  const ids = new Set(a.points.map((point) => point.id));
+  return b.points.some((point) => ids.has(point.id));
+}
+
+/**
+ * Splits a closed walk that pinches at a shared vertex (figure-8, bow-tie) only when its loops are plain,
+ * non-nested rings at even nesting depth and no other closed path shares a vertex with it or forms a
+ * touching, crossing, or pinched hole inside one of its rings. A hole touching its outline or a figure-8
+ * hole inside another outline stays one wire (matching main), since OCCT rejects coincident vertices across
+ * separate hole wires.
+ */
+function splitNonNestedPinchedPaths(profile: SketchProfile, plain: OrderedCadSketchPath[]): OrderedCadSketchPath[] {
+  if (plain.every(isSimplePath)) return plain;
+  const pointById = sketchPointsById(profile);
+  let otherPolys: PathPoly[] | null = null;
+  const polysOfPlain = () => (otherPolys ??= plain.map(pathPoly).filter((entry) => entry.polygon.length >= 3));
+  return plain.flatMap((path) => {
+    if (isSimplePath(path)) return [path];
+    if (plain.length > 1) {
+      const pathPointIds = new Set(path.points.map((point) => point.id));
+      if (plain.some((other) => other !== path && other.points.some((point) => pathPointIds.has(point.id)))) return [path];
+    }
+    const sides = path.steps.map((step) => step.segment);
+    const { loops, ambiguous } = sketchJunctions(sides);
+    if (ambiguous.length > 0 || loops.length < 2) return [path];
+    const rings = loops.flatMap((loop) => {
+      const own = new Set(loop);
+      return walkSketchPaths(profile, sides.filter((segment) => own.has(segment.id)), pointById);
+    });
+    if (rings.length < 2 || !rings.every((ring) => ring.closed)) return [path];
+    const ringPolys = rings.map(pathPoly);
+    if (ringPolys.some((entry) => entry.polygon.length < 3 || entry.area <= 1e-8)) return [path];
+    // Keep nested touching loops (e.g. a hole touching its outline at a vertex) as one pinched wire; a bar across a U that
+    // shares a corner with it is no hole and splits off.
+    for (let outerIndex = 0; outerIndex < ringPolys.length; outerIndex += 1) {
+      for (let innerIndex = 0; innerIndex < ringPolys.length; innerIndex += 1) {
+        if (outerIndex !== innerIndex && polyContains(ringPolys[outerIndex], ringPolys[innerIndex])
+          && !reachesOut(finelySampledPath(rings[innerIndex]), finelySampledPath(rings[outerIndex]))) return [path];
+      }
+    }
+    // Keep a pinched walk intact when it lies inside another outline (hole) or another path forms a
+    // touching, crossing, or pinched hole (or touching/crossing sibling holes) inside one of its rings.
+    if (plain.length > 1) {
+      const others = polysOfPlain().filter((entry) => entry.path !== path);
+      if (others.some((other) => other.area > 1e-8) && ringPolys.some((ring) => {
+        let depth = 0;
+        for (const other of others) if (other.area > 1e-8 && polyContains(other, ring)) depth += 1;
+        return depth % 2 === 1;
+      })) return [path];
+      for (const ring of ringPolys) {
+        const inside = others.filter((other) => (other.area > 1e-8 || !isSimplePath(other.path))
+          && boxWithin(other.box, ring.box)
+          && (other.area <= 1e-8 || ring.area > other.area)
+          && polygonInside(other.polygon, ring.polygon));
+        for (let i = 0; i < inside.length; i += 1) {
+          const inner = inside[i];
+          if (!isSimplePath(inner.path) || polygonsTouchOrCross(ring, inner)) return [path];
+          for (let j = i + 1; j < inside.length; j += 1) {
+            const sibling = inside[j];
+            if (!isSimplePath(sibling.path)) return [path];
+            if (polyContains(inner, sibling) || polyContains(sibling, inner)) continue;
+            if (pathsShareVertex(inner.path, sibling.path) || polygonsTouchOrCross(inner, sibling)) return [path];
+          }
+        }
+      }
+    }
+    return rings;
+  });
+}
+
 export function orderedCadSketchPaths(drawn: SketchProfile): OrderedCadSketchPath[] {
   const profile = withoutEmptySides(drawn);
-  // Where the plain walk loses nothing - outlines pushed over each other, say - it stays as it always was.
+  // Where the plain walk loses nothing - outlines pushed over each other, say - it stays as it always was,
+  // splitting only non-nested pinched walks (figure-8, bow-tie) at even depth.
   const plain = walkSketchPaths(profile, profile.segments);
-  if (takesEverySide(plain)) return plain;
+  if (takesEverySide(plain)) return splitNonNestedPinchedPaths(profile, plain);
   const sides = outlineSides(profile);
   const degree = new Map<string, number>();
   for (const side of sides) for (const end of [side.startId, side.endId]) degree.set(end, (degree.get(end) ?? 0) + 1);
@@ -290,7 +438,72 @@ function walkSketchPaths(profile: SketchProfile, segments: readonly SketchSegmen
   return paths;
 }
 
-function sampledPath(path: OrderedCadSketchPath) {
+/** Whether the ring of `inner` lies inside that of `outer`, asked as cadSketchRegions asks it. */
+export function stepsInside(inner: readonly OrderedCadSketchStep[], outer: readonly OrderedCadSketchStep[]) {
+  return polygonInside(sampledPath({ steps: inner }), sampledPath({ steps: outer }));
+}
+
+/** A ring of a walk that passes corners twice, and how many of its other rings it lies in: 0 the outline, 1 a hole in it, 2 an island in that. */
+export type CornerRing = { steps: OrderedCadSketchStep[]; depth: number };
+
+/**
+ * A closed walk that passes corners twice, as the rings that meet in them: the largest one first, the outline, and every
+ * other one inside it. Null for a plain ring, and where a ring lies outside the largest (a figure eight).
+ */
+export function ringsInCorners(steps: readonly OrderedCadSketchStep[]): CornerRing[] | null {
+  const rings: OrderedCadSketchStep[][] = [];
+  const open: OrderedCadSketchStep[] = [];
+  const at = new Map<string, number>();
+  for (const step of steps) {
+    at.set(step.from.id, open.length);
+    open.push(step);
+    const from = at.get(step.to.id);
+    if (from === undefined) continue;
+    const ring = open.splice(from);
+    ring.forEach((own) => at.delete(own.from.id));
+    rings.push(ring);
+  }
+  if (open.length > 0 || rings.length < 2) return null;
+  const areas = new Map(rings.map((ring) => [ring, Math.abs(signedArea(sampledPath({ steps: ring })))]));
+  rings.sort((a, b) => areas.get(b)! - areas.get(a)!);
+  if (!rings.slice(1).every((ring) => stepsInside(ring, rings[0]))) return null;
+  return rings.map((ring, index) => ({ steps: ring, depth: index === 0 ? 0 : 1 + rings.slice(1, index).filter((larger) => stepsInside(ring, larger)).length }));
+}
+
+/**
+ * The rings of an outline's walk that the kernel takes for the opposite of what they are: a hole that runs the same way
+ * round as the outline is added to the body instead of cut out of it, an island that runs the other way is left out.
+ */
+export function ringsTheWrongWay(region: CadSketchRegion): CornerRing[] {
+  const rings = ringsInCorners(region.outer.steps) ?? [];
+  const area = ({ steps }: CornerRing) => signedArea(sampledPath({ steps }));
+  return rings.filter((ring) => (area(ring) * area(rings[0]) > 0) !== (ring.depth % 2 === 0));
+}
+
+/**
+ * The outline of a closed path read within NESTING_SAGITTA of its curves, to tell whether it reaches out of another. In 16
+ * steps, as sampledPath reads it, a large circle lies almost half a millimetre inside itself.
+ */
+export function finelySampledPath(path: { steps: readonly OrderedCadSketchStep[] }): PlanePoint[] {
+  return path.steps.flatMap(({ segment, from, to }) => {
+    const forward = segment.startId === from.id;
+    const first = forward ? from.handleOut : from.handleIn;
+    const second = forward ? to.handleIn : to.handleOut;
+    if ((segment.kind ?? "line") === "line" || !first || !second) return [{ x: from.x, z: from.z }];
+    const sagitta = 0.75 * Math.max(Math.hypot(from.x - 2 * first.x + second.x, from.z - 2 * first.z + second.z), Math.hypot(first.x - 2 * second.x + to.x, first.z - 2 * second.z + to.z));
+    const count = Math.min(128, Math.max(16, Math.ceil(Math.sqrt(sagitta / NESTING_SAGITTA)) || 16));
+    return Array.from({ length: count }, (_, index) => {
+      const t = index / count;
+      const u = 1 - t;
+      return {
+        x: u ** 3 * from.x + 3 * u ** 2 * t * first.x + 3 * u * t ** 2 * second.x + t ** 3 * to.x,
+        z: u ** 3 * from.z + 3 * u ** 2 * t * first.z + 3 * u * t ** 2 * second.z + t ** 3 * to.z,
+      };
+    });
+  });
+}
+
+export function sampledPath(path: { steps: readonly OrderedCadSketchStep[] }) {
   const samples: Array<{ x: number; z: number }> = [];
   path.steps.forEach(({ segment, from, to }, stepIndex) => {
     if (stepIndex === 0) samples.push({ x: from.x, z: from.z });
@@ -349,18 +562,15 @@ export function silhouetteSketchProfile(profile: SketchProfile): SketchProfile {
     .filter((path) => path.closed)
     .map((path) => {
       const polygon = sampledPath(path);
-      return { path, polygon, area: Math.abs(signedArea(polygon)) };
+      return { path, polygon, area: Math.abs(signedArea(polygon)), fine: () => finelySampledPath(path) };
     })
     .filter((record) => record.polygon.length >= 3 && record.area > 1e-8);
   const dropped = new Set<string>();
-  // An outline reaching past another's box by more than the touching tolerance (1e-5) is not inside it: the boxes tell it at
-  // once, as in nestOutlines; an SVG with many holes asked every pair corner by corner (Antigravity, round 34).
-  const boxes = closed.map((record) => outlineBox(record.polygon));
+  const containers = outlineContainers(closed);
   closed.forEach((record, index) => {
-    const box = boxes[index];
-    const held = closed.some((other, otherIndex) => other !== record && other.area > record.area
-      && boxWithin(box, boxes[otherIndex]) && polygonInside(record.polygon, other.polygon));
-    if (held) record.path.steps.forEach((step) => dropped.add(step.segment.id));
+    if (containers[index].length > 0) record.path.steps.forEach((step) => dropped.add(step.segment.id));
+    // A hole that shares a corner with its outline is walked with it, by the order of the lines.
+    else ringsInCorners(record.path.steps)?.slice(1).forEach((ring) => ring.steps.forEach((step) => dropped.add(step.segment.id)));
   });
   if (!dropped.size) return profile;
   const segments = profile.segments.filter((segment) => !dropped.has(segment.id));
@@ -368,7 +578,8 @@ export function silhouetteSketchProfile(profile: SketchProfile): SketchProfile {
   return { ...profile, points: profile.points.filter((point) => used.has(point.id)), segments };
 }
 
-export function cadSketchRegions(profile: SketchProfile): CadSketchRegion[] {
+/** The bodies of a sketch with their holes. `across` gets an entry for every outline that lies across another, as a bar over a U. */
+export function cadSketchRegions(profile: SketchProfile, across?: Array<{ inner: number; outer: number }>): CadSketchRegion[] {
   const allPaths = orderedCadSketchPaths(profile);
   // A ring of two sides, left where a third had no length, is no outline, but it has no open end either.
   const openCount = allPaths.filter((path) => !path.closed && path.steps[path.steps.length - 1]?.to.id !== path.points[0]?.id).length;
@@ -376,15 +587,227 @@ export function cadSketchRegions(profile: SketchProfile): CadSketchRegion[] {
     .filter((path) => path.closed)
     .map((path) => {
       const polygon = sampledPath(path);
-      return { item: path, polygon, area: Math.abs(signedArea(polygon)) };
+      return { item: path, polygon, area: Math.abs(signedArea(polygon)), fine: () => finelySampledPath(path) };
     })
     .filter((record) => record.polygon.length >= 3 && record.area > 1e-8);
 
   // Even depth = solid (outer boundary), odd depth = hole; outlines that only overlap are all solids.
-  const regions: CadSketchRegion[] = nestOutlines(records);
+  const regions: CadSketchRegion[] = nestOutlines(records, across);
 
   if (regions.length === 0 && openCount > 0 && allPaths.length > 0) {
     throw new Error("All profile paths are open. Close at least one loop before finishing the sketch. Or switch on \"Build as a stroke\" to build the open line itself with a width.");
   }
   return regions;
+}
+
+/**
+ * Orients an open path in the direction of the segment that comes first in `segments` (the first drawn, #3115).
+ * When `segments` is omitted, uses the path's first step as the anchor.
+ */
+export function orientedOpenPath(path: OrderedCadSketchPath, segments?: readonly SketchSegment[]): OrderedCadSketchPath {
+  if (path.closed || path.steps.length === 0) return path;
+  let anchor = path.steps[0];
+  if (segments) {
+    const order = new Map<string, number>();
+    segments.forEach((segment, index) => order.set(segment.id, index));
+    let bestIndex = order.get(anchor.segment.id) ?? Number.POSITIVE_INFINITY;
+    for (let i = 1; i < path.steps.length; i += 1) {
+      const step = path.steps[i];
+      const idx = order.get(step.segment.id) ?? Number.POSITIVE_INFINITY;
+      if (idx < bestIndex) {
+        bestIndex = idx;
+        anchor = step;
+      }
+    }
+  }
+  const reverse = anchor.segment.startId !== anchor.from.id;
+  if (!reverse) return path;
+  return {
+    ...path,
+    points: [...path.points].reverse(),
+    steps: [...path.steps].reverse().map((step) => ({ segment: step.segment, from: step.to, to: step.from })),
+  };
+}
+
+/**
+ * Keeps the orientation of remaining open lines unchanged when an edit removes or replaces the first-drawn segment
+ * (#3115). If a remaining open path's new first segment was drawn opposite to the path's previous direction, either
+ * swaps it with another segment of that path that already runs the right way, or turns a straight segment (or an
+ * unlocked free-handled curve) around, changing as little as possible.
+ */
+export function preserveOpenPathDirections(before: SketchProfile, after: SketchProfile): SketchProfile {
+  if (before.segments.length === 0 || after.segments.length === 0) return after;
+  const beforeOpen = orderedCadSketchPaths(before).filter((path) => !path.closed);
+  if (beforeOpen.length === 0) return after;
+
+  const beforeDir = new Map<string, { fromId: string; toId: string }>();
+  for (const path of beforeOpen) {
+    const oriented = orientedOpenPath(path, before.segments);
+    for (const step of oriented.steps) {
+      beforeDir.set(step.segment.id, { fromId: step.from.id, toId: step.to.id });
+    }
+  }
+
+  const afterOpen = orderedCadSketchPaths(after).filter((path) => !path.closed);
+  if (afterOpen.length === 0) return after;
+
+  const afterOrder = new Map<string, number>();
+  after.segments.forEach((segment, index) => afterOrder.set(segment.id, index));
+
+  let nextSegments: SketchSegment[] | null = null;
+  let nextPoints: SketchPoint[] | null = null;
+  const ensureSegments = () => (nextSegments ??= after.segments.map((segment) => ({ ...segment })));
+  const ensurePoints = () => (nextPoints ??= after.points.map((point) => ({ ...point })));
+
+  for (const path of afterOpen) {
+    if (path.steps.length === 0) continue;
+    let anchorStep = path.steps[0];
+    let anchorIdx = afterOrder.get(anchorStep.segment.id) ?? Number.POSITIVE_INFINITY;
+    for (let i = 1; i < path.steps.length; i += 1) {
+      const idx = afterOrder.get(path.steps[i].segment.id) ?? Number.POSITIVE_INFINITY;
+      if (idx < anchorIdx) {
+        anchorIdx = idx;
+        anchorStep = path.steps[i];
+      }
+    }
+    if (!Number.isFinite(anchorIdx)) continue;
+    const expected = beforeDir.get(anchorStep.segment.id);
+    if (!expected) continue;
+    const seg = (nextSegments ?? after.segments)[anchorIdx];
+    // Already running in the same direction as before.
+    if (seg.startId === expected.fromId && seg.endId === expected.toId) continue;
+    if (seg.startId !== expected.toId || seg.endId !== expected.fromId) continue;
+
+    // 1. Prefer swapping with another segment in this path that already runs in the old path direction (zero geometry/handle edits).
+    let matchingIdx = -1;
+    for (const step of path.steps) {
+      if (step.segment.id === seg.id) continue;
+      const dir = beforeDir.get(step.segment.id);
+      const idx = afterOrder.get(step.segment.id);
+      if (dir && idx !== undefined && step.segment.startId === dir.fromId && step.segment.endId === dir.toId) {
+        matchingIdx = idx;
+        break;
+      }
+    }
+    if (matchingIdx >= 0) {
+      const segs = ensureSegments();
+      const tmp = segs[anchorIdx];
+      segs[anchorIdx] = segs[matchingIdx];
+      segs[matchingIdx] = tmp;
+      afterOrder.set(segs[anchorIdx].id, anchorIdx);
+      afterOrder.set(segs[matchingIdx].id, matchingIdx);
+      continue;
+    }
+
+    // 2. Otherwise flip a straight line (anchor itself if straight, or another straight line swapped into anchor position).
+    let lineIdx = (seg.kind ?? "line") === "line" ? anchorIdx : -1;
+    if (lineIdx < 0) {
+      for (const step of path.steps) {
+        const idx = afterOrder.get(step.segment.id);
+        const dir = beforeDir.get(step.segment.id);
+        if (idx !== undefined && dir && (step.segment.kind ?? "line") === "line" && step.segment.startId === dir.toId && step.segment.endId === dir.fromId) {
+          lineIdx = idx;
+          break;
+        }
+      }
+    }
+    if (lineIdx >= 0) {
+      const segs = ensureSegments();
+      segs[lineIdx] = { ...segs[lineIdx], startId: segs[lineIdx].endId, endId: segs[lineIdx].startId };
+      if (lineIdx !== anchorIdx) {
+        const tmp = segs[anchorIdx];
+        segs[anchorIdx] = segs[lineIdx];
+        segs[lineIdx] = tmp;
+        afterOrder.set(segs[anchorIdx].id, anchorIdx);
+        afterOrder.set(segs[lineIdx].id, lineIdx);
+      }
+      continue;
+    }
+
+    // 3. All remaining segments in this path are curves: turn the anchor curve if its endpoints are unlocked and neither
+    // source nor target handle slots are used by another curve; otherwise, if the whole open curve chain is unlocked
+    // with no outside curves attached, reverse every curve in the chain together (swapping handleIn/handleOut on each
+    // point) so every cubic keeps its exact geometry while preserving the path's original direction.
+    const currentSegs = nextSegments ?? after.segments;
+    const currentPoints = nextPoints ?? after.points;
+    const startPt = currentPoints.find((point) => point.id === seg.startId);
+    const endPt = currentPoints.find((point) => point.id === seg.endId);
+    const slotUsed = (pointId: string, slot: "handleOut" | "handleIn") => currentSegs.some((entry) =>
+      entry.id !== seg.id && (entry.kind ?? "line") !== "line" && (slot === "handleOut" ? entry.startId === pointId : entry.endId === pointId));
+    const canFlipSingle = Boolean(
+      startPt && endPt && startPt.id !== endPt.id && !startPt.locked && !endPt.locked
+      && !slotUsed(startPt.id, "handleIn")
+      && !slotUsed(endPt.id, "handleOut")
+      && !slotUsed(startPt.id, "handleOut")
+      && !slotUsed(endPt.id, "handleIn"),
+    );
+    if (canFlipSingle) {
+      const segs = ensureSegments();
+      const pts = ensurePoints();
+      const sPt = pts.find((point) => point.id === seg.startId)!;
+      const ePt = pts.find((point) => point.id === seg.endId)!;
+      const oldStartOut = sPt.handleOut;
+      const oldEndIn = ePt.handleIn;
+      delete sPt.handleOut;
+      if (oldStartOut) sPt.handleIn = oldStartOut;
+      else delete sPt.handleIn;
+      delete ePt.handleIn;
+      if (oldEndIn) ePt.handleOut = oldEndIn;
+      else delete ePt.handleOut;
+      segs[anchorIdx] = { ...segs[anchorIdx], startId: seg.endId, endId: seg.startId };
+      continue;
+    }
+
+    const chainIds = new Set(path.steps.map((step) => step.segment.id));
+    const chainPointIds = new Set(path.points.map((point) => point.id));
+    const usedStarts = new Set<string>();
+    const usedEnds = new Set<string>();
+    let canReverseChain = path.steps.length > 1;
+    for (const step of path.steps) {
+      if (!canReverseChain) break;
+      const idx = afterOrder.get(step.segment.id);
+      const entry = idx !== undefined ? currentSegs[idx] : undefined;
+      if (!entry || (entry.kind ?? "line") === "line" || entry.startId === entry.endId || usedStarts.has(entry.startId) || usedEnds.has(entry.endId)) {
+        canReverseChain = false;
+        break;
+      }
+      usedStarts.add(entry.startId);
+      usedEnds.add(entry.endId);
+    }
+    if (canReverseChain) {
+      for (const id of chainPointIds) {
+        const pt = currentPoints.find((point) => point.id === id);
+        if (!pt || pt.locked) {
+          canReverseChain = false;
+          break;
+        }
+      }
+    }
+    if (canReverseChain && currentSegs.some((entry) => !chainIds.has(entry.id) && (entry.kind ?? "line") !== "line" && (chainPointIds.has(entry.startId) || chainPointIds.has(entry.endId)))) {
+      canReverseChain = false;
+    }
+    if (!canReverseChain) continue;
+    const segs = ensureSegments();
+    const pts = ensurePoints();
+    for (const pt of pts) {
+      if (!chainPointIds.has(pt.id)) continue;
+      const oldIn = pt.handleIn;
+      const oldOut = pt.handleOut;
+      if (oldOut) pt.handleIn = oldOut;
+      else delete pt.handleIn;
+      if (oldIn) pt.handleOut = oldIn;
+      else delete pt.handleOut;
+    }
+    for (const step of path.steps) {
+      const idx = afterOrder.get(step.segment.id)!;
+      segs[idx] = { ...segs[idx], startId: segs[idx].endId, endId: segs[idx].startId };
+    }
+  }
+
+  if (!nextSegments && !nextPoints) return after;
+  return {
+    ...after,
+    ...(nextPoints ? { points: nextPoints } : {}),
+    ...(nextSegments ? { segments: nextSegments } : {}),
+  };
 }

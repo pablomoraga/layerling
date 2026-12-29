@@ -1,6 +1,6 @@
 "use client";
 
-import { modalHoldsKeys } from "@/lib/editorKeyTargets";
+import { editorKeysHeld } from "@/lib/editorKeyTargets";
 import { escapeWasHandled, markEscapeHandled } from "@/lib/escapeHandled";
 import { comboLabel } from "@/lib/keyNames";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -48,6 +48,8 @@ export function ShapeContextMenu({ x, y, label, items, onClose }: {
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: x, top: y });
+  // Remember what held focus before the menu opened (captured during initial render, before useLayoutEffect moves focus inside).
+  const [before] = useState(() => (typeof document !== "undefined" && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
   // Another set of items (the list of "Select other") is placed and focused anew.
   const itemsKey = items.map((item) => item.key).join(" ");
 
@@ -72,7 +74,7 @@ export function ShapeContextMenu({ x, y, label, items, onClose }: {
       if (!menuRef.current?.contains(event.target as Node)) onClose();
     };
     const closeOnKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing || escapeWasHandled(event) || modalHoldsKeys()) return;
+      if (event.key !== "Escape" || event.isComposing || escapeWasHandled(event) || editorKeysHeld()) return;
       event.preventDefault();
       // The editor, which listens later, would otherwise drop the tool or the selection with the same key (round 24).
       markEscapeHandled(event);
@@ -91,6 +93,16 @@ export function ShapeContextMenu({ x, y, label, items, onClose }: {
       window.removeEventListener("blur", onClose);
     };
   }, [onClose]);
+
+  useEffect(() => {
+    const menu = menuRef.current;
+    return () => {
+      const now = document.activeElement;
+      if (before?.isConnected && (!now || now === document.body || menu?.contains(now))) {
+        before.focus({ preventScroll: true });
+      }
+    };
+  }, [before]);
 
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -140,7 +152,7 @@ export function ShapeContextMenu({ x, y, label, items, onClose }: {
             {item.label}
           </span>
           {item.note ? <small className="shape-context-menu-note">{item.note}</small> : null}
-          {item.shortcut ? <kbd>{mac ? item.shortcut.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/g, "⇧") : comboLabel(item.shortcut, false)}</kbd> : null}
+          {item.shortcut ? <kbd>{mac ? item.shortcut.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/g, "⇧").replace(/Alt\+/g, "⌥") : comboLabel(item.shortcut, false)}</kbd> : null}
         </button>
       ))}
     </div>

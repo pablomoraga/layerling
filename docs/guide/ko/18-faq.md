@@ -16,13 +16,13 @@ contents: questions
 
 ### 디자인이 사라졌습니다. 어떻게 된 건가요?
 
-디자인은 한 컴퓨터의 한 브라우저 안에 보관됩니다. 해당 페이지의 브라우저 데이터가 삭제되면 디자인도 함께 사라지며, 다른 브라우저나 다른 컴퓨터에서는 보이지 않습니다. Chrome이 닫을 때 사이트 데이터를 삭제하도록 설정되어 있으면, 설치한 앱을 포함해 모든 창을 닫을 때마다 그렇게 됩니다. `chrome://settings/content/siteData`에서 끌 수 있습니다. 이때 테마와 다른 설정도 기본값으로 돌아갑니다. Mac, iPhone, iPad의 Safari는 layerling을 앱으로 설치하지 않은 상태에서 7일 동안 방문하지 않으면 페이지 데이터를 삭제합니다. 백업 파일이 있다면 시작 페이지의 {{ui:dashboard.restoreBackup}} 버튼으로 폴더 및 사진과 함께 디자인을 복원할 수 있습니다. 디자인 카드는 남아 있는데 내용이 사라졌다면, layerling은 그 위에 아무것도 저장되지 않도록 빈 상태로 열지 않습니다. {{ui:dashboard.restoreBackup}} 또는 {{ui:backups.title}}로 되돌리세요. 내용을 잃은 디자인이 있으면 {{ui:dashboard.backupAll}}가 백업 전에 그 디자인들을 알려 주고, 백업 폴더는 그대로 두어 그것들이 아직 들어 있는 이전 백업을 덮어쓰지 않습니다.
+디자인은 한 컴퓨터의 한 브라우저 안에 보관됩니다. 해당 페이지의 브라우저 데이터가 삭제되면 디자인도 함께 사라지며, 다른 브라우저나 다른 컴퓨터에서는 보이지 않습니다. Chrome이 닫을 때 사이트 데이터를 삭제하도록 설정되어 있으면, 설치한 앱을 포함해 모든 창을 닫을 때마다 그렇게 됩니다. `chrome://settings/content/siteData`에서 끌 수 있습니다. 이때 테마와 다른 설정도 기본값으로 돌아갑니다. Mac, iPhone, iPad의 Safari는 layerling을 앱으로 설치하지 않은 상태에서 7일 동안 방문하지 않으면 페이지 데이터를 삭제합니다. 백업 파일이 있다면 개요 화면의 {{ui:dashboard.restoreBackup}} 버튼으로 폴더 및 사진과 함께 디자인을 복원할 수 있습니다. 디자인 카드는 남아 있는데 내용이 사라졌다면, layerling은 그 위에 아무것도 저장되지 않도록 빈 상태로 열지 않습니다. {{ui:dashboard.restoreBackup}} 또는 {{ui:backups.title}}로 되돌리세요. 내용을 잃은 디자인이 있으면 {{ui:dashboard.backupAll}}가 백업 전에 그 디자인들을 알려 주고, 백업 폴더는 그대로 두어 그것들이 아직 들어 있는 이전 백업을 덮어쓰지 않습니다.
 
 자세히 보기: [내 디자인, 직접 백업하기](chapter:files-and-saving#your-designs-your-backup)
 
 ### 모든 디자인을 한꺼번에 백업하거나 폴더에 자동 저장하려면 어떻게 하나요?
 
-시작 페이지의 {{ui:dashboard.backupAll}} 버튼은 모든 디자인을 하나의 ZIP 파일로 묶어 줍니다. 이 외에도 layerling은 각 디자인의 이전 버전을 자체적으로 보관하며, Chrome과 Edge에서는 사용자가 선택한 폴더에 각 버전을 .lyl 파일로 저장할 수도 있습니다. 브라우저에 보관되는 버전은 브라우저 데이터가 삭제될 때 함께 사라지므로 ZIP 백업이나 백업 폴더를 대신할 수는 없습니다.
+개요 화면의 {{ui:dashboard.backupAll}} 버튼은 모든 디자인을 하나의 ZIP 파일로 묶어 줍니다. 이 외에도 layerling은 각 디자인의 이전 버전을 자체적으로 보관하며, Chrome과 Edge에서는 사용자가 선택한 폴더에 각 버전을 .lyl 파일로 저장할 수도 있습니다. 브라우저에 보관되는 버전은 브라우저 데이터가 삭제될 때 함께 사라지므로 ZIP 백업이나 백업 폴더를 대신할 수는 없습니다.
 
 자세히 보기: [이전 버전](chapter:files-and-saving#earlier-versions)
 
@@ -40,13 +40,13 @@ layerling에는 파일 앱에 보이는 것만 보입니다. iPad의 파일 창�
 
 ### 어떤 백업 ZIP 파일을 보관해야 하나요?
 
-{{ui:dashboard.backupAll}} 버튼으로 만든 각 ZIP 파일에는 해당 시점의 이 브라우저에 있던 모든 디자인과 폴더, 내 도형이 들어 있으므로 가장 최신 ZIP 파일 하나만 있어도 모든 것을 복원할 수 있습니다. 오래된 ZIP 파일은 그 이후에 삭제한 디자인이 필요하거나 디자인의 과거 상태가 필요할 때만 있으면 됩니다. 최근 몇 개의 파일과 한 달에 하나 정도만 보관해도 충분합니다.
+{{ui:dashboard.backupAll}} 버튼으로 만든 각 ZIP 파일에는 해당 시점의 이 브라우저에 있던 모든 디자인과 폴더, 사용자 지정 도형이 들어 있으므로 가장 최신 ZIP 파일 하나만 있어도 모든 것을 복원할 수 있습니다. 오래된 ZIP 파일은 그 이후에 삭제한 디자인이 필요하거나 디자인의 과거 상태가 필요할 때만 있으면 됩니다. 최근 몇 개의 파일과 한 달에 하나 정도만 보관해도 충분합니다.
 
 자세히 보기: [백업 및 전달](chapter:files-and-saving#backing-up-and-passing-on)
 
 ### 다른 컴퓨터나 브라우저로 디자인을 옮기려면 어떻게 하나요?
 
-내보내기 창에서 디자인을 .lyl 파일로 저장한 뒤 다른 컴퓨터의 시작 페이지에서 해당 파일을 여세요. 모든 디자인을 한 번에 옮기려면 원래 컴퓨터에서 {{ui:dashboard.backupAll}} 버튼을 사용하고 다른 컴퓨터에서 {{ui:dashboard.restoreBackup}} 버튼을 사용하세요. 이미 있는 디자인은 중복 추가되지 않습니다. 백업 파일에 이미 있는 디자인의 더 새로운 버전이 포함된 경우에는 {{ui:backupDiffers.replace}} 또는 {{ui:backupDiffers.copy}} 중 하나를 선택하라는 메시지가 나타납니다. 이렇게 한쪽에서 {{ui:dashboard.backupAll}} 버튼으로 백업하고 다른 쪽에서 {{ui:dashboard.restoreBackup}} 버튼으로 복원하면 두 컴퓨터를 같은 상태로 유지할 수 있습니다.
+내보내기 창에서 디자인을 .lyl 파일로 저장한 뒤 다른 컴퓨터의 개요 화면에서 해당 파일을 여세요. 모든 디자인을 한 번에 옮기려면 원래 컴퓨터에서 {{ui:dashboard.backupAll}} 버튼을 사용하고 다른 컴퓨터에서 {{ui:dashboard.restoreBackup}} 버튼을 사용하세요. 이미 있는 디자인은 중복 추가되지 않습니다. 백업 파일에 이미 있는 디자인의 더 새로운 버전이 포함된 경우에는 {{ui:backupDiffers.replace}} 또는 {{ui:backupDiffers.copy}} 중 하나를 선택하라는 메시지가 나타납니다. 이렇게 한쪽에서 {{ui:dashboard.backupAll}} 버튼으로 백업하고 다른 쪽에서 {{ui:dashboard.restoreBackup}} 버튼으로 복원하면 두 컴퓨터를 같은 상태로 유지할 수 있습니다.
 
 자세히 보기: [백업 및 전달](chapter:files-and-saving#backing-up-and-passing-on)
 
@@ -64,9 +64,9 @@ layerling에는 파일 앱에 보이는 것만 보입니다. iPad의 파일 창�
 
 ### 다른 디자인에서 부품을 다시 쓰려면 어떻게 하나요?
 
-여러 디자인에 넣을 부품은 {{ui:myShapes.title}}에 저장하세요. 부품을 선택하고 도형 라이브러리를 연 다음 {{ui:myShapes.saveSelection}}을(를) 클릭합니다. 이후에는 어느 디자인에서든 클릭하거나 끌어서 넣을 수 있습니다. 선택한 부품을 별도의 디자인으로 만들어 새 작업의 출발점으로 삼으려면 {{ui:newFromSelection.command}}을(를) 사용하세요. 열려 있는 디자인은 그대로입니다.
+여러 디자인에 넣을 부품은 {{ui:myShapes.title}}에 저장하세요. 부품을 선택하고 도형 라이브러리를 연 다음 {{ui:myShapes.saveSelection}}을(를) 클릭합니다. 이후에는 어느 디자인에서든 클릭하거나 끌어서 넣을 수 있습니다. 선택한 부품을 별도의 디자인으로 만들어 새 작업의 출발점으로 삼으려면 {{ui:newFromSelection.command}}(또는 플러스 버튼 [[Shift]]/[[Ctrl]]+클릭)을(를) 사용하세요. 열려 있는 디자인을 그대로 두거나 복사한 부품을 제거하거나 새 디자인을 바로 열 수 있습니다.
 
-자세히 보기: [내 도형](chapter:shapes#custom-shapes), [선택 항목으로 새 디자인](chapter:shapes#new-design-from-selection)
+자세히 보기: [사용자 지정 도형](chapter:shapes#custom-shapes), [선택 항목으로 새 디자인](chapter:shapes#new-design-from-selection)
 
 ### 이전 상태로 돌아가려면 어떻게 하나요?
 
@@ -76,9 +76,9 @@ layerling에는 파일 앱에 보이는 것만 보입니다. iPad의 파일 창�
 
 ### STL과 3MF를 프로젝트 폴더로 바로 저장할 수 있나요? 다시 다운로드 방식으로 바꾸려면 어떻게 하나요?
 
-Chrome과 Edge에서는 디자인을 처음 내보낼 때 저장 위치를 묻고, 이후 내보내기에서는 묻지 않고 같은 파일에 덮어씁니다. Firefox와 Safari는 항상 다운로드 방식으로 저장합니다. 매번 다운로드로 받고 싶다면 설정에서 {{ui:workspace.stlAsDownload}} 옵션을 켜세요.
+Chrome과 Edge에서는 디자인을 처음 내보낼 때 저장 위치를 묻고, 이후 내보내기에서는 묻지 않고 같은 파일에 덮어씁니다. 디자인 자체(LYL)도 마찬가지이며 [[Ctrl]]+[[S]]를 누르면 다시 그 파일에 저장됩니다. Firefox와 Safari는 항상 다운로드 방식으로 저장하지만, 브라우저 설정에서 파일마다 저장 위치를 묻도록 할 수 있습니다. 매번 다운로드로 받고 싶다면 설정에서 STL과 3MF에는 {{ui:workspace.stlAsDownload}}, 디자인에는 {{ui:workspace.lylAsDownload}} 옵션을 켜세요.
 
-자세히 보기: [내보내기](chapter:files-and-saving#exporting)
+자세히 보기: [내보내기](chapter:files-and-saving#exporting) 및 [백업 및 전달](chapter:files-and-saving#backing-up-and-passing-on)
 
 ### 저장 대화 상자가 닫혔는데 파일이 없습니다. 왜 그런가요?
 
@@ -90,7 +90,7 @@ Chrome과 Edge에서는 디자인을 처음 내보낼 때 저장 위치를 묻�
 
 ### 다운로드해서 설치하는 앱이 있나요?
 
-layerling은 브라우저에서 바로 설치합니다. 설치하면 전용 아이콘과 창이 생기고 인터넷 연결 없이도 시작됩니다. 별도로 내려받는 설치 파일은 없으며, Windows, macOS, iOS, iPadOS, Linux 등 어떤 시스템용으로도 앞으로 만들지 않습니다. 브라우저 버전이 이미 거의 모든 플랫폼에서 실행되고, 시스템별 버전을 업데이트할 때마다 새로 만들려면 비용이 들며, Apple 기기용 앱은 Apple 기기에서만 만들 수 있기 때문입니다. 그런 버전은 성능이나 보안 등 어떤 면에서도 장점이 없고, 오히려 그 반대입니다. 각각 자체 웹 서버를 함께 제공해야 하므로 불필요한 부담만 늘어납니다. 공식 버전은 layerling.com에만 있습니다. **다른 사이트에서 어떤 시스템용이든 “layerling” 설치 파일을 절대 내려받거나 실행하지 마세요.** layerling에서 제공하는 것이 아니며 악성코드가 포함되어 있을 수 있습니다. 안전을 위해 layerling은 항상 layerling.com에서만 받으세요. 직접 서버를 띄워 실행하고 싶다면 Windows용 빠른 시작과 Docker 이미지가 준비되어 있습니다.
+layerling은 브라우저에서 바로 설치합니다. 설치하면 전용 아이콘과 창이 생기고 인터넷 연결 없이도 시작됩니다. 별도로 내려받는 설치 파일은 없으며, Windows, macOS, iOS, iPadOS, Linux 등 어떤 시스템용으로도 앞으로 만들지 않습니다. 브라우저 버전이 이미 거의 모든 플랫폼에서 실행되고, 시스템별 버전을 업데이트할 때마다 새로 만들려면 비용이 들며, Apple 기기용 앱은 Apple 기기에서만 만들 수 있기 때문입니다. 그런 버전은 성능이나 보안 등 어떤 면에서도 장점이 없고, 오히려 그 반대입니다. 각각 자체 웹 서버를 함께 제공해야 하므로 불필요한 부담만 늘어납니다. 공식 버전은 layerling.com에만 있습니다. **다른 사이트에서 어떤 시스템용이든 “layerling” 설치 파일을 절대 내려받거나 실행하지 마세요.** layerling에서 제공하는 것이 아니며 악성코드가 포함되어 있을 수 있습니다. 안전을 위해 layerling은 항상 layerling.com에서만 받으세요. 직접 서버를 띄워 실행하고 싶다면 Windows용 및 Mac용 빠른 시작과 Docker 이미지가 준비되어 있습니다.
 
 자세히 보기: [앱으로 설치하기](chapter:offline-and-install#installing-as-an-app) 및 [직접 실행하기](chapter:offline-and-install#running-it-yourself)
 
@@ -102,7 +102,7 @@ layerling은 브라우저에서 바로 설치합니다. 설치하면 전용 아�
 
 ### 업데이트는 어떻게 받나요?
 
-자동으로 진행됩니다. 열려 있는 페이지가 새 버전을 감지하면 변경 사항을 담은 카드를 띄우며, {{ui:newVersion.reload}} 버튼을 누르면 열려 있는 디자인을 먼저 저장한 뒤 새 버전을 불러옵니다. 시작 페이지에도 새 버전 알림이 표시됩니다.
+자동으로 진행됩니다. 열려 있는 페이지가 새 버전을 감지하면 변경 사항을 담은 카드를 띄우며, {{ui:newVersion.reload}} 버튼을 누르면 열려 있는 디자인을 먼저 저장한 뒤 새 버전을 불러옵니다. 개요 화면에도 새 버전 알림이 표시됩니다.
 
 자세히 보기: [업데이트](chapter:offline-and-install#updates)
 
@@ -120,7 +120,13 @@ layerling은 브라우저에서 바로 설치합니다. 설치하면 전용 아�
 
 ### 3D 마우스가 인식되지 않거나 반대 방향으로 움직입니다. 어떻게 해야 하나요?
 
-Chrome 또는 Edge에서 설정을 열고 {{ui:workspace.controls}} 항목 아래의 {{ui:workspace.spaceMouseConnect}} 버튼을 클릭한 뒤 장치를 선택하세요. 이 작업은 한 번만 하면 됩니다. 브라우저는 일부 3D 마우스를 게임 컨트롤러로 인식하기도 하며, 이 경우 클릭 과정 없이 캡을 움직이는 즉시 layerling이 장치를 인식합니다. 반대로 움직이는 방향이 있다면 버튼 아래에서 해당 방향을 체크하세요. 두 방식은 반전 설정이 서로 별도로 저장됩니다. 마우스의 추가 버튼은 사용되지 않습니다.
+Chrome 또는 Edge에서 설정을 열고 {{ui:workspace.controls}} 항목 아래의 {{ui:workspace.spaceMouseConnect}} 버튼을 클릭한 뒤 장치를 선택하세요. 이 작업은 한 번만 하면 됩니다. 브라우저는 일부 3D 마우스를 게임 컨트롤러로 인식하기도 하며, 이 경우 클릭 과정 없이 캡을 움직이는 즉시 layerling이 장치를 인식합니다. 반대로 움직이는 방향이 있다면 버튼 아래에서 해당 방향을 체크하세요. 두 방식은 반전 설정이 서로 별도로 저장됩니다. 마우스의 추가 버튼은 사용되지 않습니다. Firefox와 Safari에서, 또는 3Dconnexion의 드라이버인 3DxWare가 있으면 대신 {{ui:workspace.spaceMouse3dx}} 항목을 선택하세요. 그러면 3DxWare가 모든 브라우저에서 화면을 움직이고, 마우스 버튼으로 3DxWare 설정에서 지정한 layerling 명령을 실행할 수 있습니다.
+
+자세히 보기: [화면 이동하기](chapter:view-and-workplane#moving-around)
+
+### 보기를 옮기는 중에 디자인이 닫히고 시작 페이지가 나타납니다. 왜 그런가요?
+
+틸트 휠 마우스는 휠을 약간 비스듬히 누르면 브라우저에 ‘뒤로’를 보낼 수 있습니다. 가운데 버튼을 누르고 있는 동안 layerling은 뒤로를 무시합니다. 그래도 기울임이나 측면 버튼 때문에 나가게 되면 설정을 열고 {{ui:workspace.controls}}에서 {{ui:workspace.browserBackLeaves}} 항목을 끄세요.
 
 자세히 보기: [화면 이동하기](chapter:view-and-workplane#moving-around)
 
@@ -130,11 +136,29 @@ Chrome 또는 Edge에서 설정을 열고 {{ui:workspace.controls}} 항목 아�
 
 자세히 보기: [모양: 보기](chapter:view-and-workplane#appearance-the-view)
 
+### 뷰 큐브의 면을 클릭하면 보기가 고정됩니다. 바로 자유롭게 회전하려면 어떻게 하나요?
+
+{{ui:workspace.viewCubeLocksSideView}}을 켜 둔 상태에서는(기본값은 꺼짐) 뷰 큐브의 면을 클릭하거나 [[1]]~[[6]] 키를 누르면 [[Esc]], 큐브의 자물쇠 또는 같은 면을 다시 클릭해 해제할 때까지 해당 면에 평면으로 고정됩니다. 대신 바로 자유롭게 회전하려면 설정을 열고 {{ui:workspace.appearance}}에서 {{ui:workspace.viewCubeLocksSideView}}을 끄세요. 이 브라우저의 모든 디자인에 적용됩니다.
+
+자세히 보기: [모양: 보기](chapter:view-and-workplane#appearance-the-view)
+
+### 맞닿은 두 면이 왜 깜빡이나요? 두 면이 같은 평면에 있는지 어떻게 확인하나요?
+
+설정을 열고 {{ui:workspace.appearance}} 아래의 {{ui:workspace.flushFaces}}를 확인하세요. 기본값은 {{ui:workspace.flushFacesHatch}}이며 맞닿은 면의 깜빡임을 막으면서 선택한 개체와 다른 보이는 개체 사이에 겹치는 평면을 차분한 대각선 빗금으로 표시합니다(삼각형 20,000개 초과 매우 촘촘한 메시는 제외). 표시 없이 차분한 화면을 원하면 {{ui:workspace.flushFacesCalm}}을, 이전과 같은 깜빡임을 다시 보려면 {{ui:workspace.flushFacesFlicker}}(그래픽 카드와 브라우저에 따라 다름)를 선택하세요.
+
+자세히 보기: [모양: 축 화살표와 모서리선](chapter:view-and-workplane#appearance-axis-arrows-and-edge-lines)
+
 ### 치수나 핸들이 작은 부품을 가립니다. 어떻게 숨기나요?
 
 [[Q]] 키는 치수를, [[Shift+Q]] 키는 선택 항목 주위의 핸들을 숨기며, 같은 키를 다시 누르면 돌아옵니다. 그동안에도 화살표 키와 끌기는 작동하고, [[V]] 키를 누르고 있으면 잠시 모두 표시됩니다. 격자나 안내선처럼 더 많이 숨기려면 보기 막대의 {{ui:detail.title}} 메뉴를 사용하세요.
 
 자세히 보기: [상세 수준](chapter:view-and-workplane#detail-level)
+
+### 도구 패널이나 메뉴를 보조 모니터로 옮길 수 있나요?
+
+아니요. layerling은 네이티브 데스크톱 앱이 아니라 브라우저에서 실행되므로, 브라우저 창 밖으로 패널을 끌어 다른 화면에 놓을 수 없으며 팝업과 새 창은 악용되는 경우가 많아 제한되고 브라우저마다 처리 방식도 다릅니다. 대화형 메뉴를 별도 브라우저 창으로 분리하면 작업 평면으로 도형을 끌어다 놓는 기능이 깨지고 단축키의 키보드 포커스도 벗어나며 브라우저별 오류가 늘어납니다. 듀얼 모니터에서는 보기 막대의 {{ui:camera.secondView}}를 사용해 디자인의 두 번째 3D 보기를 별도 창으로 열 수 있으며, 기본 창 안에서는 도구 패널을 자유롭게 옮기거나 접어 작업 평면 공간을 확보할 수 있습니다.
+
+자세히 보기: [별도 창에서 두 번째 보기 열기](chapter:view-and-workplane#a-second-view-in-its-own-window)
 
 ## AI
 
@@ -202,13 +226,13 @@ STL은 삼각형들로 이루어진 메시이므로, 삼각형 수가 매우 많
 
 ### 저장 공간이 거의 비어 있는데도 디자인이 저장되지 않습니다. 어떻게 해야 하나요?
 
-layerling.com에 대한 브라우저 저장소가 손상된 상태입니다. 공간이 남아 있어도 모든 쓰기 작업을 거부하므로 디자인을 삭제하거나 업데이트해도 해결되지 않습니다. 먼저 디자인을 백업하세요. 현재 디자인은 .lyl로 내보내고, 나머지 디자인은 시작 페이지의 {{ui:dashboard.backupAll}} 버튼으로 백업합니다. 그런 다음 브라우저 설정에서 layerling.com의 사이트 데이터를 삭제하고(Chrome에서는 `chrome://settings/content/all`, 설치된 앱 데이터도 포함됨), layerling을 다시 연 뒤 {{ui:dashboard.restoreBackup}} 버튼으로 모든 디자인을 복원하세요. 그래도 같은 메시지가 나온다면 디스크의 남은 여유 공간을 확인해 보세요. 빨간 알림은 오른쪽 위의 화살표로 작은 띠로 접을 수 있고, 제목 표시줄을 끌어 옮길 수 있습니다.
+브라우저가 닫을 때 사이트 데이터를 삭제하도록 설정된 경우가 많습니다. 이 경우 훨씬 더 많은 여유 공간이 있다고 표시하면서도 layerling.com에는 약 300 MB만 허용하고, 그 용량이 차면 저장을 거부하며 모든 창을 닫을 때 디자인도 함께 삭제할 수 있습니다. 먼저 디자인을 백업하세요. 현재 디자인은 .lyl로 내보내고, 나머지 디자인은 개요 화면의 {{ui:dashboard.backupAll}} 버튼으로 백업합니다. 그런 다음 사이트가 기기에 데이터를 저장하도록 허용하세요(Chrome에서는 `chrome://settings/content/siteData`, 설치된 앱도 포함됨). 원인이 그것이 아닐 때만 브라우저 설정에서 layerling.com의 사이트 데이터를 삭제하고(Chrome에서는 `chrome://settings/content/all`), layerling을 다시 연 뒤 {{ui:dashboard.restoreBackup}} 버튼으로 모든 디자인을 복원하세요. 그래도 같은 메시지가 나온다면 디스크의 남은 여유 공간을 확인해 보세요. 빨간 알림은 오른쪽 위의 화살표로 작은 띠로 접을 수 있고, 제목 표시줄을 끌어 옮길 수 있습니다.
 
 자세히 보기: [내 디자인, 직접 백업하기](chapter:files-and-saving#your-designs-your-backup)
 
 ### 디자인 크기는 최대 얼마까지 가능한가요?
 
-정해진 단일 수치는 없으며 디자인이 저장되는 위치에 따라 다릅니다. 브라우저에 저장할 때는 layerling이 아니라 브라우저가 한도를 정합니다. Chrome과 Edge는 사이트당 디스크 용량의 최대 60%까지 사용할 수 있어 보통 모든 디자인을 합쳐 수 기가바이트까지 가능합니다. .lyl 파일 하나 또는 한 번에 저장되는 단일 디자인은 압축 시 최대 512 MB, 압축 해제 시 최대 1 GB까지 가능하며, 가져오는 단일 메시는 약 330만 개의 삼각형까지 지원됩니다. 직접 구축한 서버 저장소를 사용할 경우 디자인당 최대 512 MB입니다. 작업 내역의 각 단계마다 메시 데이터가 함께 보관되므로, 디자인 용량이 커지는 주된 원인은 대부분 작업 내역입니다.
+정해진 단일 수치는 없으며 디자인이 저장되는 위치에 따라 다릅니다. 브라우저에 저장할 때는 layerling이 아니라 브라우저가 한도를 정합니다. Chrome과 Edge는 사이트당 디스크 용량의 최대 60%까지 사용할 수 있어 보통 모든 디자인을 합쳐 수 기가바이트까지 가능합니다. .lyl 파일 하나 또는 한 번에 저장되는 단일 디자인은 압축 시 최대 512 MB, 압축 해제 시 최대 1 GB까지 가능하며, 가져오는 단일 메시는 약 330만 개의 삼각형까지 지원됩니다. 직접 구축한 서버 저장소를 사용할 경우 디자인당 최대 512 MB입니다. 작업 내역의 각 단계마다 메시 데이터가 함께 보관되므로, 디자인 용량이 커지는 주된 원인은 대부분 작업 내역입니다. 창 아래쪽 가운데의 작은 막대가 디자인이 그 한도에 얼마나 가까운지 보여 줍니다. 초록에서 노랑과 주황을 거쳐 빨강으로 차오르며, 가리키면 기록 크기와 브라우저 저장 공간이 얼마나 찼는지 알려 주고, 클릭하면 크기와 함께 기록 단계가 열립니다.
 
 자세히 보기: [백업 및 전달](chapter:files-and-saving#backing-up-and-passing-on)
 
@@ -226,7 +250,7 @@ layerling.com에 대한 브라우저 저장소가 손상된 상태입니다. 공
 
 ### 디자인이 아주 느리게 열리거나 아예 열리지 않습니다. 어떻게 해야 하나요?
 
-대부분 실행 취소 단계가 너무 많이 쌓여 작업 내역이 거대해졌기 때문입니다. 시작 페이지의 디자인 메뉴에서 {{ui:dashboard.openWithoutHistory}} 항목을 선택하면 현재 상태만 불러옵니다. 이 작업은 이전 단계를 완전히 삭제하므로, 기록을 남기고 싶다면 먼저 디자인을 백업하세요. 백업에서 꺼낸 이전 버전은 새 디자인으로 열립니다.
+대부분 실행 취소 단계가 너무 많이 쌓여 작업 내역이 거대해졌기 때문입니다. 개요 화면의 디자인 메뉴에서 {{ui:dashboard.openWithoutHistory}} 항목을 선택하면 현재 상태만 불러옵니다. 이 작업은 이전 단계를 완전히 삭제하므로, 기록을 남기고 싶다면 먼저 디자인을 백업하세요. 백업에서 꺼낸 이전 버전은 새 디자인으로 열립니다.
 
 자세히 보기: [백업 및 전달](chapter:files-and-saving#backing-up-and-passing-on)
 
@@ -242,6 +266,12 @@ layerling.com에 대한 브라우저 저장소가 손상된 상태입니다. 공
 
 자세히 보기: [layerling이 느리게 느껴질 때](chapter:view-and-workplane#when-layerling-feels-slow)
 
+### layerling의 일부를 불러올 수 없다는 메시지가 뜹니다. 어떻게 해야 하나요?
+
+프로그램 파일이 도착하지 않았거나 컴퓨터에 있는 사본이 손상된 것입니다. 저장된 디자인에는 영향이 없습니다. 인터넷에 연결된 상태에서 개요 화면으로 돌아가 디자인을 다시 여세요. 그러면 layerling이 손상된 파일을 서버에서 스스로 다시 가져옵니다. 메시지가 계속 나타나면 layerling을 완전히 닫고 몇 분 뒤에 다시 시작하세요. 이 때문에 브라우저 데이터를 지우지는 마세요. 디자인도 함께 삭제됩니다.
+
+자세히 보기: [업데이트](chapter:offline-and-install#updates)
+
 ### 3D 보기가 비어 있거나 시작할 수 없다는 메시지가 뜹니다. 어떻게 해야 하나요?
 
 브라우저가 3D 보기를 그리는 데 필요한 WebGL을 시작하지 못한 것입니다. 원인은 디자인이 아니라 브라우저나 그래픽 드라이버에 있으며, 저장된 디자인은 삭제되지 않습니다. 3D 콘텐츠가 열린 다른 탭을 닫고 브라우저를 다시 시작하거나, 하드웨어 가속을 켜거나, 개인정보 보호 설정이나 확장 프로그램이 WebGL을 차단하고 있다면 허용하고, 브라우저와 그래픽 드라이버를 최신 버전으로 업데이트하세요. 다른 브라우저에서 열어 보는 것도 빠른 확인 방법입니다.
@@ -256,6 +286,14 @@ layerling.com에 대한 브라우저 저장소가 손상된 상태입니다. 공
 
 자세히 보기: [가져온 메시 단순화하기](chapter:files-and-saving#simplifying-an-imported-mesh) 및 [가져온 메시를 정밀 변환하기](chapter:files-and-saving#making-an-imported-mesh-exact)
 
+### 메시의 삼각형이 너무 많아 잘라낼 수 없다고 합니다. 고정된 한도인가요?
+
+아니요. 삼각형 250,000개는 느린 컴퓨터가 멈추지 않도록 정해 둔, 가져온 메시를 잘라낼 때의 기본값일 뿐입니다. 디자인을 저장한 다음 메시지에서 한도를 올리는 버튼을 누르세요. 그룹화하던 중이었다면 바로 다시 그룹화합니다. 설정의 {{ui:workspace.appearance}}에서 {{ui:workspace.booleanTriangleLimit}} 값을 직접 500만까지 정할 수도 있습니다. 빠른 컴퓨터에서는 삼각형 600,000개짜리 메시에 구멍을 내는 데 몇 초가 걸립니다. 200만 개라면 20초 이상 걸리고 메모리를 몇 GB 쓸 수 있습니다. 컴퓨터에 너무 무겁다면 먼저 {{ui:editor.tool.simplify}}(으)로 메시를 줄이세요.
+
+그룹화가 아예 필요 없는 경우가 많습니다. 그룹화하지 않고 둔 구멍은 내보낼 때 각 바디에서 따로 깎여 나갑니다. 이 방법이 더 빠르며, 리토파인처럼 여러 색으로 된 모델은 색상 층을 그대로 유지합니다. 그룹화하면 이 층들이 하나의 바디로 합쳐집니다. 그래도 내보내기가 오래 걸리고 바디들이 서로 맞닿기만 한다면 내보내기 창에서 {{ui:export.keepOverlaps}}에 체크하세요.
+
+자세히 보기: [가져온 메시 단순화하기](chapter:files-and-saving#simplifying-an-imported-mesh)
+
 ### 자르기가 실패하거나 메시에 “닫혀 있지 않음(not watertight)”이라고 뜨는 이유는 무엇인가요?
 
 바디는 표면이 완전히 닫혀 있어야만 자를 수 있습니다. 가져온 메시에 빈틈이 있으면 layerling은 해당 부품의 이름과 열린 모서리 수를 알려주고 작업에서 제외합니다. 작은 구멍은 자동으로 메우지만, 큰 구멍은 모델 원본 프로그램이나 메시 복구 도구에서 수리해야 합니다. 어떤 바디가 열려 있는지는 출력 점검에서 확인할 수 있습니다.
@@ -264,7 +302,7 @@ layerling.com에 대한 브라우저 저장소가 손상된 상태입니다. 공
 
 ### SVG를 올바르게 가져오려면 어떻게 해야 하나요?
 
-SVG는 높이 4 mm의 스케치 바디로 불러와지며 스케치 모드에서 각 점을 수정할 수 있습니다. 가져오기 전에 가져오기 창에서 너비를 밀리미터 단위로 입력하세요. 값을 입력하지 않으면 원래 크기를 유지합니다. 스스로 교차하는 윤곽선은 솔리드가 될 수 없으므로 제외되고 개수가 집계됩니다. 드로잉 프로그램에서 겹치는 부분을 합치고 윤곽선을 닫은 뒤 다시 가져오세요. 정밀 바디로 생성되지 않는 윤곽선이 있으면 SVG를 메시로 불러오며 편집기가 이를 알려줍니다. 메시에는 채우기 설정과 {{ui:nameTag.makeLayers}} 기능이 없습니다. 글자는 먼저 그리기 프로그램에서 패스로 변환하세요. 텍스트로 남아 있는 글자는 읽히지 않습니다.
+SVG는 높이 4 mm의 스케치 바디로 불러와지며 스케치 모드에서 각 점을 수정할 수 있습니다. 가져오기 전에 가져오기 창에서 너비를 밀리미터 단위로 입력하세요. 값을 입력하지 않으면 원래 크기를 유지합니다. 스스로 교차하는 윤곽선은 한붓그리기로 그린 별의 가운데처럼 겹치는 부분이 빈 채로 들어옵니다. 솔리드로 만들어지지 않는 도형은 제외되고 개수가 집계됩니다. 이때는 드로잉 프로그램에서 조각을 합치고 윤곽선을 닫은 뒤 다시 가져오세요. 정밀 바디로 생성되지 않는 윤곽선이 있으면 SVG를 메시로 불러오며 편집기가 이를 알려줍니다. 메시에는 채우기 설정과 {{ui:nameTag.makeLayers}} 기능이 없습니다. 글자는 먼저 그리기 프로그램에서 패스로 변환하세요. 텍스트로 남아 있는 글자는 읽히지 않습니다.
 
 자세히 보기: [가져오기](chapter:files-and-saving#importing)
 
@@ -276,15 +314,21 @@ SVG는 높이 4 mm의 스케치 바디로 불러와지며 스케치 모드에서
 
 ### 속이 빈 가져온 모델을 꽉 찬 모델로 바꾸려면 어떻게 하나요?
 
-벽이 있고 안쪽이 빈 채로 내보낸 모델은 바깥 셸과 안쪽 셸, 두 개의 표면으로 이루어져 있습니다. 모델을 선택하고 {{ui:inspector.separateParts}}을(를) 클릭하세요(오른쪽 클릭 메뉴에도 있습니다). 안쪽 셸이 독립된 바디가 됩니다. 그것을 선택해 삭제하면 바깥 셸이 꽉 찬 바디로 남습니다. 자를 필요는 없습니다.
+벽이 있고 안쪽이 빈 채로 내보낸 모델은 바깥 셸과 안쪽 셸, 두 개의 표면으로 이루어져 있습니다. 둘은 한 몸이므로 {{ui:inspector.separateParts}} 기능으로는 나뉘지 않습니다. 상자나 구 같은 단순한 도형을 모델 안에 넣어, 벽 밖으로 튀어나오지 않으면서 빈 안쪽을 모두 덮게 하세요. 둘을 함께 선택하고 {{ui:editor.tool.group}} 버튼을 클릭하면 모델이 꽉 찬 바디가 됩니다.
 
-자세히 보기: [부품 분리하기](chapter:solids-and-holes#separating-parts)
+자세히 보기: [그룹화](chapter:solids-and-holes#grouping)
+
+### 메시를 매끄럽게 하거나 점을 하나씩 옮길 수 있나요?
+
+아니요. layerling은 정밀한 바디를 위한 프로그램이라서 표면을 매끄럽게 하거나 조각하는 도구, 점을 하나씩 끄는 도구가 없습니다. 스캔이나 피규어는 가져오기 전에 MeshLab이나 Blender에서 매끄럽게 다듬으세요. 부품의 한 부분은 여기서도 고칠 수 있습니다. ‘{{ui:editor.tool.deleteFace}}’는 정밀한 면이 있는 바디에서 튀어나온 부분이나 둥근 부분을 없애고, ‘{{ui:faceTool.title}}’은 평평한 면을 밖으로 밀어내거나 안으로 파냅니다. 단차의 양쪽에 작은 상자를 하나씩 놓고 ‘{{ui:editor.tool.hull}}’을 쓰면 단차가 메워집니다. 튀어나온 부분은 ‘{{ui:inspector.hole}}’으로 설정한 도형으로 잘라 냅니다.
+
+자세히 보기: [면 삭제](chapter:edges-and-hollowing#deleting-faces), [면 밀어내기 및 파내기](chapter:select-and-arrange#pushing-a-face-out-or-in)
 
 ## 모깎기와 모따기
 
 ### 상자나 판의 모서리를 둥글게 만들려면 어떻게 하나요?
 
-새 부품을 만들 때는 {{ui:shape.box}} 도형 대신 {{ui:library.section.basic}} 섹션에서 {{ui:shape.roundedBox}} 도형을 선택하세요. 속성의 {{ui:prop.cornerFillet}} 항목이나 모델 위의 조절점이 세로 모서리 4개의 반지름을 정하며, 크기를 바꿔도 둥근 모양이 유지됩니다. {{ui:prop.topBottomFillet}} 속성은 위아래 모서리도 함께 둥글게 만듭니다. 평평한 판을 만들려면 이 값을 0으로 두세요. 이미 있는 바디에 적용하려면 바디를 선택한 뒤 {{ui:editor.tool.fillet}} 도구를 클릭하고 {{ui:edge.verticalEdges}} 버튼을 누른 다음, 크기를 설정하고 {{ui:edge.apply}} 버튼을 클릭하세요.
+새 부품을 만들 때는 {{ui:library.section.basic}} 섹션에서 {{ui:shape.roundedBox}} 도형을 선택하거나, 둥글게 만드는 즉시 둥근 상자로 바뀌는 {{ui:shape.box}} 도형을 선택하세요. 속성의 {{ui:prop.cornerFillet}} 항목이나 모델 위의 조절점이 세로 모서리 4개의 반지름을 정하며, 크기를 바꿔도 둥근 모양이 유지됩니다. {{ui:prop.topBottomFillet}} 속성은 위아래 모서리도 함께 둥글게 만듭니다. 평평한 판을 만들려면 이 값을 0으로 두세요. 이미 있는 바디에 적용하려면 바디를 선택한 뒤 {{ui:editor.tool.fillet}} 도구를 클릭하고 {{ui:edge.verticalEdges}} 버튼을 누른 다음, 크기를 설정하고 {{ui:edge.apply}} 버튼을 클릭하세요.
 
 자세히 보기: [모서리 모따기와 모깎기](chapter:edges-and-hollowing#chamfering-and-filleting-edges)
 
@@ -298,7 +342,7 @@ SVG는 높이 4 mm의 스케치 바디로 불러와지며 스케치 모드에서
 
 ### 스케치를 수정했더니 모깎기가 사라졌습니다. 왜 그런가요?
 
-{{ui:inspector.editSketch}} 버튼으로 수정하면 바디가 새로 생성되므로 모서리도 새로 만들어집니다. 바디의 모서리 개수가 이전과 같다면 layerling이 기존 모서리와 같은 위치에 있던 모서리에 모깎기와 모따기를 다시 적용합니다. 하지만 꼭짓점이 늘어나거나 줄어들면 해당 작업은 적용되지 않고 몇 개가 빠졌는지 메시지가 표시됩니다. 실행 취소로 되돌릴 수 있습니다.
+{{ui:inspector.editSketch}} 버튼으로 스케치를 수정하면 바디가 새로 생성되므로 모서리도 새로 만들어집니다. 바디의 모서리 개수가 이전과 같다면 layerling이 기존 모서리와 같은 위치에 있던 모서리에 모깎기와 모따기를 다시 적용합니다. 하지만 꼭짓점이 늘어나거나 줄어들면 해당 작업은 적용되지 않고 몇 개가 빠졌는지 메시지가 표시됩니다. 실행 취소로 되돌릴 수 있습니다.
 
 자세히 보기: [윤곽선으로 바디 만들기](chapter:sketches#making-a-body-from-it)
 
@@ -356,7 +400,7 @@ STL, OBJ, 3MF 파일은 삼각형 정보만 담고 있으며, 모서리 도구�
 
 ### 복사본을 연결해서 하나를 바꾸면 모두 바뀌게 할 수 있나요?
 
-아니요, 일부러 그렇게 했습니다. layerling은 Tinkercad처럼 작동합니다. 보이는 것이 곧 가진 것이고, 한 부품을 바꿔도 다른 부품이 몰래 바뀌는 일은 없습니다. layerling은 파라메트릭 CAD 프로그램이 아니며 그렇게 될 생각도 없습니다. 부품 사이의 연결은 거의 모든 도구에서 문제를 일으키고(그룹 안의 구멍, 대칭, 복사본 하나만 모서리 둥글리기, 내보내기), 특히 초보자에게 layerling을 더 어렵게 만들며, 만들고 유지하는 데 아주 많은 작업이 듭니다. 여러 복사본을 한 번에 바꾸려면 모두 선택하세요. 설정에 입력한 크기가 각각에 적용되고, 각 복사본은 제자리에 그대로 있습니다.
+아니요, 일부러 그렇게 했습니다. layerling에서는 바디를 직접 다룹니다. 보이는 것이 곧 가진 것이고, 한 부품을 바꿔도 다른 부품이 몰래 바뀌는 일은 없습니다. layerling은 파라메트릭 CAD 프로그램이 아니며 그렇게 될 생각도 없습니다. 부품 사이의 연결은 거의 모든 도구에서 문제를 일으키고(그룹 안의 구멍, 대칭, 복사본 하나만 모서리 둥글리기, 내보내기), 특히 초보자에게 layerling을 더 어렵게 만들며, 만들고 유지하는 데 아주 많은 작업이 듭니다. 여러 복사본을 한 번에 바꾸려면 모두 선택하세요. 설정에 입력한 크기가 각각에 적용되고, 각 복사본은 제자리에 그대로 있습니다.
 
 자세히 보기: [여러 부품 한 번에 변경하기](chapter:select-and-arrange#changing-several-parts-at-once)
 
@@ -372,6 +416,12 @@ STL, OBJ, 3MF 파일은 삼각형 정보만 담고 있으며, 모서리 도구�
 
 자세히 보기: [이전 상태 보기: 작업 내역 보기](chapter:select-and-arrange#looking-back-the-history-view)
 
+### 더 이상 필요 없는 구멍을 메우려면 어떻게 하나요?
+
+구멍이 아직 그룹의 일부라면 {{ui:editor.tool.ungroup}}로 그룹을 풀고 구멍을 만드는 바디를 삭제한 뒤 나머지를 다시 그룹화하세요. 바디 자체에 속한 구멍이라면 바디를 선택하고 {{ui:editor.tool.deleteFace}} 도구를 클릭한 다음, [[Shift]]를 누른 채 구멍 안쪽을 클릭해 벽면 전체를 선택하고 [[Delete]] 키를 누릅니다. 그러면 주변 면들이 빈틈을 메웁니다. 각진 구멍은 벽면을 하나씩 모두 클릭하고, 바닥이 있는 구멍은 바닥도 클릭하세요. 가져온 STL, OBJ 또는 3MF 파일은 먼저 {{ui:editor.tool.makeExact}} 도구를 실행해야 합니다. 빈틈을 닫을 수 없다고 layerling이 알리면 직접 만든 솔리드를 구멍에 넣고 둘을 그룹화하세요.
+
+자세히 보기: [면 삭제](chapter:edges-and-hollowing#deleting-faces)
+
 ### 삼각형의 한가운데에 구멍을 뚫으려면 어떻게 하나요?
 
 {{ui:editor.tool.align}} 도구는 3각형 {{ui:shape.polygon}}을 이미 자연스러운 기하학적 중심(축이나 나사가 들어가야 할, 세 꼭짓점에서 같은 거리에 있는 점)에 맞춰 줍니다. {{ui:editor.tool.align}} 도구로 구멍을 좌우·앞뒤 중앙에 맞추면 별도로 이동할 필요 없이 정확히 한가운데에 놓입니다. {{ui:shape.polygon}}의 세 변은 {{ui:prop.length}} 값이 {{ui:prop.width}} 값에 0.866을 곱한 값일 때 같아지며, 너비가 30 mm라면 길이는 25.98 mm입니다.
@@ -386,7 +436,7 @@ STL, OBJ, 3MF 파일은 삼각형 정보만 담고 있으며, 모서리 도구�
 
 ### 스케치로 만든 바디의 높이는 얼마이며, 어떻게 바꾸나요?
 
-윤곽선을 위로 끌어올리는 별도의 단계는 없습니다. {{ui:sketch.extrude}} 옵션은 윤곽선이 어떤 형태가 될지만 정하고, {{ui:sketch.finishSketch}} 버튼을 누르면 높이 10 mm의 바디가 생성됩니다. 다른 도형과 마찬가지로 바디를 선택한 뒤 속성에서 {{ui:prop.height}} 값을 변경하세요.
+{{ui:sketch.finishSketch}}를 클릭하기 전에 스케치 상단 바에서 직접 {{ui:sketch.extrudeHeight}}를 설정할 수 있습니다(기본값 10 mm). 완료 후에도 다른 도형과 마찬가지로 바디를 선택해 속성에서 {{ui:prop.height}}를 바꿀 수 있습니다.
 
 자세히 보기: [윤곽선으로 바디 만들기](chapter:sketches#making-a-body-from-it)
 
@@ -404,19 +454,19 @@ STL, OBJ, 3MF 파일은 삼각형 정보만 담고 있으며, 모서리 도구�
 
 ### 속을 비운 바디의 바닥만 벽보다 두껍게 만들려면 어떻게 하나요?
 
-{{ui:editor.tool.hollow}} 도구는 벽과 바닥을 같은 두께로 만듭니다. 먼저 바디의 속을 비운 뒤 바디를 선택하고, {{ui:editor.section.mirrorPattern}} 그룹에서 {{ui:faceTool.title}} 도구를 여세요. 바닥의 안쪽 면을 클릭하고 방향을 {{ui:faceTool.direction.out}} 옵션으로 선택한 뒤, {{ui:faceTool.inset}} 값은 0으로 두고 {{ui:faceTool.depth}} 값에 추가할 두께(예: 2 mm 벽 아래에 4 mm 바닥을 만들려면 2 mm)를 입력합니다. 그런 다음 {{ui:faceTool.apply}} 버튼을 클릭하세요. 바깥쪽 크기는 그대로 유지됩니다.
+{{ui:editor.tool.hollow}} 창에서 {{ui:shell.floorOwn}} 옵션을 켜고 {{ui:shell.floorThickness}} 값을 정하세요(예: 2 mm 벽 아래에 4 mm). 바디의 속이 이미 비어 있다면 바디를 선택하고, {{ui:editor.section.mirrorPattern}} 그룹에서 {{ui:faceTool.title}} 도구를 여세요. 바닥의 안쪽 면을 클릭하고 방향을 {{ui:faceTool.direction.out}} 옵션으로 선택한 뒤, {{ui:faceTool.inset}} 값은 0으로 두고 {{ui:faceTool.depth}} 값에 추가할 두께(예: 2 mm 벽 아래에 4 mm 바닥을 만들려면 2 mm)를 입력합니다. 그런 다음 {{ui:faceTool.apply}} 버튼을 클릭하세요. 바깥쪽 크기는 그대로 유지됩니다.
 
 자세히 보기: [면 밀어내기 및 파내기](chapter:select-and-arrange#pushing-a-face-out-or-in)
 
 ### 원형 패턴의 사본이 왜 이렇게 멀리 떨어지나요?
 
-원형 패턴은 사본을 중심 둘레로 돌리며, 부품에서 그 중심까지의 거리가 반지름입니다. 회전 중심점을 설정하지 않으면 중심은 플레이트의 한가운데입니다. 그래서 한가운데에서 떨어진 부품은 큰 원이 됩니다. 촘촘한 고리를 만들려면 패턴의 {{ui:array.centerX}}와 {{ui:array.centerY}}를 부품 자신의 위치로 맞추거나, 패턴을 열기 전에 {{ui:editor.tool.rotationPivot}}로 부품의 면을 클릭하세요.
+원형 패턴은 사본을 중심 둘레로 돌리며, 부품에서 그 중심까지의 거리가 반지름입니다. 회전 중심점을 설정하지 않으면 중심은 플레이트의 한가운데입니다. 그래서 한가운데에서 떨어진 부품은 큰 원이 됩니다. 작은 고리를 만들려면 패턴의 {{ui:array.centerX}}와 {{ui:array.centerY}}를 부품 옆의 한 점으로 맞추거나(그 점에서 부품까지의 거리가 고리의 반지름이 됩니다), 패턴을 열기 전에 {{ui:editor.tool.rotationPivot}} 도구로 그 점 가까이에 있는 면을 클릭하세요.
 
 자세히: [패턴: 행과 원형](chapter:select-and-arrange#patterns-row-and-circle)
 
 ### 분할 시 어느 쪽 절반에 핀을 둘지 어떻게 선택하나요?
 
-{{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}}에서는 핀, 턱, 혀가 항상 절단 평면 화살표 뒤쪽 절반(마이너스 쪽)에 생기고 구멍, 홈, 장부 홈은 화살표가 가리키는 절반(플러스 쪽)에 파입니다. {{ui:split.title}} 창에서 {{ui:split.swapSides}}를 클릭하면 절단 위치를 옮기지 않고 평면만 제자리에서 180° 뒤집혀 두 절반의 역할이 바뀝니다. 도브테일은 마이너스 쪽 절반에 플러스 쪽보다 홈을 더 많이 낼 수 있는 절단에서는 스스로 역할을 바꿉니다. 절단면 한쪽만 두껍게 만든 부품이 그런 경우이며, 이렇게 해서 모든 절단이 텅을 유지합니다.
+{{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}}, {{ui:split.connectors.snaps}}에서는 핀, 턱, 혀 또는 날개가 항상 절단 평면 화살표 뒤쪽 절반(마이너스 쪽)에 생기고 구멍, 홈, 장부 홈 또는 슬롯은 화살표가 가리키는 절반(플러스 쪽)에 파입니다. {{ui:split.title}} 창에서 {{ui:split.swapSides}}를 클릭하면 절단 위치를 옮기지 않고 평면만 제자리에서 180° 뒤집혀 두 절반의 역할이 바뀝니다. 도브테일은 마이너스 쪽 절반에 플러스 쪽보다 홈을 더 많이 낼 수 있는 절단에서는 스스로 역할을 바꿉니다. 절단면 한쪽만 두껍게 만든 부품이 그런 경우이며, 이렇게 해서 모든 절단이 텅을 유지합니다.
 
 자세히 보기: [분할](chapter:solids-and-holes#splitting)
 
@@ -440,9 +490,39 @@ STL, OBJ, 3MF 파일은 삼각형 정보만 담고 있으며, 모서리 도구�
 
 ### 치수 입력란에 단위나 퍼센트를 입력하려면 어떻게 하나요?
 
-모든 길이 입력란은 숫자 뒤에 단위(`mm`, `cm`, `m`, `in` 또는 `"`, `ft` 또는 `'`, `stud`)를 입력하면 해당 입력란의 단위로 자동 변환합니다. 인치 분수(`1 5/8 in`), 여러 단위(`1 ft 2 in`), 덧셈(`1 in + 3 mm`)도 지원합니다. 퍼센트는 현재 값에 적용됩니다. `50%`는 절반, `110%`는 10% 증가이며 `(40+10)%`도 됩니다. `10+10%`처럼 덧셈에 퍼센트 기호가 들어간 식은 10.1인지 11인지 모호하므로 무시됩니다. 대신 `110%` 또는 `10*1.1`을 입력하세요.
+모든 길이 입력란은 숫자 뒤에 단위(`mm`, `cm`, `m`, `in` 또는 `"`, `ft` 또는 `'`, `stud`)를 입력하면 해당 입력란의 단위로 자동 변환합니다. 인치 분수(`1 5/8 in`), 여러 단위(`1 ft 2 in`), 덧셈(`1 in + 3 mm`)도 지원합니다. 너비, 길이, 높이, 지름에서는 퍼센트가 현재 값에 적용됩니다. `50%`는 절반, `110%`는 10% 증가이며 `(40+10)%`도 됩니다. `10+10%`처럼 덧셈에 퍼센트 기호가 들어간 식은 10.1인지 11인지 모호하므로 무시됩니다. 대신 `110%` 또는 `10*1.1`을 입력하세요.
 
 자세히 보기: [도형](chapter:shapes#the-shape-s-settings)
+
+### 글자나 부품을 다른 부품 위에 올려놓으려면 어떻게 하나요?
+
+선택하고 [[C]] 키를 누르거나, 마우스 오른쪽 버튼으로 클릭하고 {{ui:contextMenu.carry}} 항목을 고르세요. 그러면 Tinkercad의 Cruise처럼 마우스 포인터를 따라다니며 그 아래의 면에 놓입니다. 상자의 바닥이나 경사진 면도 됩니다. 클릭하면 내려놓아지고 [[Esc]] 키를 누르면 원래 자리에 남습니다. {{ui:editor.tool.layFlat}} 도구는 다른 기능입니다. 클릭한 면이 작업 평면에 닿도록 부품을 돌립니다.
+
+자세히 보기: [면을 바닥에 놓기](chapter:select-and-arrange#laying-flat-on-a-face)
+
+### 글자를 다른 부품에 면이 맞게 끼워 넣으려면 어떻게 하나요?
+
+글자를 끼워 넣고 싶은 깊이만큼 부품 안으로 들어가게, 그리고 윗면이 표면과 같은 높이가 되게 놓습니다. 글자와 부품을 선택하고 {{ui:editor.tool.cutOut}}을(를) 클릭한 뒤, {{ui:cutOut.clearance}}은(는) 0으로 두고 {{ui:cutOut.apply}}을(를) 클릭합니다. 부품에 글자 모양의 포켓이 생기고, 글자는 표면과 같은 높이로 그 안에 남습니다. 글자는 별도의 바디이므로 다른 색을 주거나 다른 필라멘트로 출력할 수 있습니다. 로고나 다른 솔리드도 같은 방법으로 됩니다.
+
+자세히 보기: [다른 바디에서 도려내기](chapter:solids-and-holes#cutting-one-body-out-of-another)
+
+### 부품에 로고를 지정한 깊이만큼 파내려면 어떻게 하나요?
+
+스케치나 가져온 SVG 같은 로고를 파낼 면 앞(예: 뚜껑 위)에 놓습니다. 두 도형이 서로 닿아 있을 필요는 없습니다. 먼저 로고를 선택하고 다음으로 부품을 선택한 뒤 {{ui:editor.tool.punch}} 도구를 클릭합니다. {{ui:punch.depthLimit}}을(를) 선택하고 {{ui:punch.depth}}를 예를 들어 1 mm로 설정한 다음 {{ui:punch.apply}} 버튼을 클릭하면 부품에 로고 모양의 바닥이 평평한 홈이 생깁니다. 로고는 제자리에 남으므로 더 이상 필요하지 않으면 삭제하거나 숨기세요. 다른 색의 조각이 홈 안에 들어가야 한다면 잘 맞도록 {{ui:punch.clearance}} 값을 설정하세요.
+
+자세히 보기: [바디를 관통하여 윤곽 펀치하기](chapter:solids-and-holes#punching-an-outline-through-a-body)
+
+### 단면들로 선체나 항공기 동체를 만들려면 어떻게 하나요?
+
+각 단면(늑골)을 별도의 스케치로 그리거나 윤곽선이 하나씩 있는 SVG로 가져옵니다. 선체를 따라 놓이는 각 높이에 평평하게 쌓아 두고, 최대 12개까지 모두 선택한 뒤 {{ui:editor.tool.loftSketches}} 도구를 클릭합니다. 설정의 {{ui:inspector.loftSmooth}} 옵션을 사용하면 벽면이 모든 단면을 하나의 곡선으로 부드럽게 지나갑니다. 완성된 바디를 돌려 선체를 눕히세요. 나중에 단면을 바꾸고 싶다면 {{ui:group.edit}} 기능으로 바디를 엽니다.
+
+자세히 보기: [{{ui:editor.tool.loftSketches}}](chapter:solids-and-holes#intersection)
+
+### 도형 라이브러리를 인쇄할 수 있나요?
+
+네. [모든 도형 한눈에 보기](chapter:shapes#all-shapes-at-a-glance) 섹션에 라이브러리의 모든 도형이 섹션별로 그림과 이름과 함께 정리되어 있습니다. 위의 버튼을 누르면 이 목록만 따로 인쇄하거나 PDF로 저장할 수 있으며, 각 도형 아래에는 메모를 적을 수 있는 줄이 표시됩니다.
+
+자세히 보기: [모든 도형 한눈에 보기](chapter:shapes#all-shapes-at-a-glance)
 
 ## 출력 및 내보내기
 
@@ -460,7 +540,7 @@ STL 파일에는 단위가 없고 숫자만 있습니다. layerling은 밀리미
 
 ### 3MF를 슬라이서에서 열면 한 플레이트에 모두 올라갑니다. 부품마다 플레이트를 따로 만들려면?
 
-layerling의 3MF에는 자체 플레이트가 들어 있지 않습니다. Bambu Studio와 OrcaSlicer는 3MF의 플레이트를 프로젝트 설정과 함께만 읽는데, 그 설정이 내 프린터·필라멘트·프로세스 프로필을 바꿔 버리므로 내보내기에서는 뺍니다. 파일을 연 뒤 슬라이서에서 **Arrange**(A)를 누르세요. 베드 대부분을 차지하는 부품은 플레이트마다 하나씩 놓입니다. 또는 내보내기의 {{ui:export.plates}}에서 {{ui:export.platesEach}}을(를) 고르면 플레이트마다 3MF 하나씩 든 ZIP을 받습니다.
+layerling의 3MF에는 자체 플레이트가 들어 있지 않습니다. Bambu Studio와 OrcaSlicer는 3MF의 플레이트를 프로젝트 설정과 함께만 읽는데, 그 설정이 내 프린터·필라멘트·프로세스 프로필을 바꿔 버리므로 내보내기에서는 뺍니다. 파일을 연 뒤 슬라이서에서 **Arrange**(A)를 누르세요. 베드 대부분을 차지하는 부품은 플레이트마다 하나씩 놓입니다. 또는 내보내기의 {{ui:export.plates}}에서 {{ui:export.platesEach}}을(를) 고르면 플레이트마다 3MF 하나씩 든 ZIP을 받으며, {{ui:export.saveToShared}}을(를) 사용하면 서버 폴더에 개별 파일로 저장됩니다.
 
 자세히 보기: [내보내기](chapter:files-and-saving#exporting)
 
@@ -474,11 +554,41 @@ Creality Print처럼 분리된 바디의 색상을 가져오지 못하는 슬라
 
 자세히 보기: [여러 색상으로 칠하기](chapter:shapes#painting-in-several-colours)
 
+### TPU와 PETG 같은 두 재료를 서로 잘 붙어 있게 출력하려면 어떻게 하나요?
+
+슬라이서에서 **beam interlocking**(빔 맞물림)을 켜세요. 두 필라멘트가 맞닿는 곳에서 서로의 안으로 파고드는 빔을 출력하고, 몇 레이어마다 방향을 바꿉니다. OrcaSlicer, Bambu Studio, PrusaSlicer 2.9에 있으며 기본값은 꺼짐입니다. layerling에서는 틈 없이 맞닿은 바디 두 개가 필요합니다. {{ui:editor.tool.split}} 도구로 부품을 나누고({{ui:split.connectors}}: {{ui:split.connectors.none}}), 각 절반에 다른 색을 준 다음 3MF로 내보내세요. 슬라이서에서는 둘을 한 오브젝트의 파트로 유지하세요. 모델 자체로도 고정하려면 대신 {{ui:split.connectors.dovetail}} 항목을 선택하고, {{ui:split.connectorClearance}} 값을 0으로 하고, {{ui:split.dovetailChamfers}} 옵션을 끄세요. 재료 조합마다 붙는 정도가 다르니 먼저 작은 시험 조각을 출력해 보세요.
+
+자세히 보기: [분할](chapter:solids-and-holes#splitting)
+
 ### 부품끼리 서로 맞지 않습니다. 유격(여유 공간)을 얼마나 줘야 하나요?
 
 프린터에 따라 보통 0.2~0.4 mm 정도입니다. 맞춤 테스트를 출력해 측정할 수 있습니다. 구멍 7개가 뚫린 작은 판을 출력한 뒤 핀이 여전히 돌아가는 가장 빡빡한 구멍을 찾아 그 값을 내 프린터의 유격 값으로 입력하세요. 이후 새로 만드는 뚜껑, 도브테일, 나사산은 이 값을 기준으로 시작합니다.
 
 자세히 보기: [프린터 유격 측정: 맞춤 테스트](chapter:printing#your-printer-s-play-the-fit-test)
+
+### 블록이 너무 빡빡하거나 너무 헐겁습니다. 알맞은 맞춤은 어떻게 찾나요?
+
+블록을 선택하고 설정에서 {{ui:workspace.fitTestMake}} 버튼을 클릭하세요. 맞춤이 서로 다른 작은 블록 열두 개가 플레이트에 놓이며, 각 블록 앞면에 값이 적혀 있습니다. 출력해서 가지고 있는 블록에 끼워 보세요. 가장 잘 고정되는 블록의 값을 블록 하나의 {{ui:brick.play}} 항목에 입력하고 {{ui:brick.playForAll}} 버튼을 클릭하면 디자인의 모든 블록에 이 맞춤이 적용되고 새 블록도 이 값으로 시작합니다. 잠긴 블록과 그룹 안의 블록은 원래 값을 유지합니다. 아랫면에는 다른 숫자가 더 잘 맞으면 {{ui:brick.playUnderOwn}} 옵션을 켜고 {{ui:brick.playTubes}} / {{ui:brick.playPins}}에 그 숫자를 입력하세요. 가장자리만 돌기에 걸린 곳에서 블록이 빠지면 {{ui:brick.wall}} 값을 높이세요.
+
+자세히 보기: [블록](chapter:shapes#building-bricks)
+
+### 볼트가 출력한 너트에는 맞는데 탭 구멍에는 안 맞습니다. 왜 그런가요?
+
+{{ui:thread.bore}}은 {{ui:thread.nut}}와 같은 방식으로 깎이지만 설정이 따로 있어 너트의 설정을 가져오지 않습니다. 가장 쉬운 방법은 잘 맞는 너트를 복제한 뒤 {{ui:inspector.threadRole}}를 {{ui:thread.bore}}(으)로 바꾸는 것입니다. {{ui:prop.clearance}}와 축 방향 유격은 그대로 남으므로 길이만 정하세요. 그런 다음 부품을 {{ui:editor.tool.ungroup}}하고 기존 나사산을 이것으로 바꾼 뒤 다시 {{ui:editor.tool.group}}하세요. 두꺼운 부품을 지나는 나사산은 너트보다 길어서 더 뻑뻑합니다. 여전히 걸리면 {{ui:prop.clearance}}를 0.1 mm 늘리세요.
+
+자세히 보기: [3D 프린팅용 나사산](chapter:threads-and-mechanics#threads-for-3d-printing)
+
+### 움직이는 부품을 출력하기 전에 확인할 수 있나요?
+
+layerling에는 움직임, 관절, 유동 시뮬레이션이 없지만, 부품을 한 위치씩 확인할 수 있습니다. {{ui:editor.tool.clearance}} 기능은 각 쌍마다 부품이 겹치는지, 닿는지, 간격이 너무 좁은지 보여 줍니다. 회전하는 부품은 {{ui:editor.tool.rotationPivot}} 기능으로 회전 중심점을 축에 놓고, {{ui:inspector.rotation}} 항목에 각도를 입력한 뒤 다시 확인하세요. 이 방법으로는 시험해 본 위치에서의 충돌만 찾을 수 있습니다.
+
+자세히 보기: [유격 확인](chapter:measuring-and-notes#checking-clearance), [회전 및 회전 중심점 설정하기](chapter:select-and-arrange#rotating-and-setting-the-pivot)
+
+### 출력하기 전에 뚜껑이 상자에 맞는지 어떻게 확인하나요?
+
+뚜껑이나 상자를 선택하고 {{ui:editor.tool.clearance}} 도구를 클릭합니다. {{ui:editor.tool.lid}} 도구로 만든 뚜껑은 상자 옆에 놓여 있어도 별도의 행으로 표시됩니다. 검사는 뚜껑을 상자에 닫은 것으로 가정하고 옆의 가장 좁은 간격을 보여 줍니다. 뚜껑이 들어가지 않으면 걸리는 부분이 빨간색으로 표시됩니다. 간격이 너무 좁다면 {{ui:lid.gap}} 값을 더 크게 해서 뚜껑을 다시 만드세요. 나사형, 바요넷형, 슬라이드형 뚜껑과 경첩, 걸쇠, 연결 끈이 있거나 나눈 뚜껑은 목록에 {{ui:clearance.kind.unchecked}} 항목으로 표시되므로 작은 시험용 한 쌍을 출력해 확인하세요.
+
+자세히 보기: [유격 확인](chapter:measuring-and-notes#checking-clearance)
 
 ### layerling이 부품이 프린터에 맞지 않는다고 하는 이유는 무엇인가요?
 
@@ -521,10 +631,10 @@ layerling은 계정 없이 사용할 수 있는 AGPL-3.0 라이선스 기반의 
 
 바닥글의 {{ui:editor.bugReport}} 버튼을 누르면 현재 디자인과 버전 및 브라우저에 대한 짧은 텍스트가 담긴 ZIP 파일이 저장되며, 개인 정보는 포함되지 않습니다. 이 파일을 포럼이나 GitHub의 Discussions에 첨부해 올려 주세요. 질문과 요청 모두 언제든 환영합니다.
 
-자세히 보기: [버그 신고하기](chapter:files-and-saving#reporting-a-bug) 및 [도움말 및 피드백](chapter:offline-and-install#help-and-feedback)
+자세히 보기: [버그 리포트](chapter:files-and-saving#reporting-a-bug) 및 [도움말 및 피드백](chapter:offline-and-install#help-and-feedback)
 
 ### layerling 로고는 어디에서 내려받나요?
 
-심볼 마크, 밝은 배경과 어두운 배경용 워드마크, 앱 아이콘은 [로고 페이지](/logos.html?lang=ko)에서 SVG, 투명 PNG, 하나의 ZIP 파일로 받을 수 있습니다. layerling을 다루는 영상, 튜토리얼, 글, 포럼 게시물에 자유롭게 사용하세요.
+심볼 마크, 밝은 배경과 어두운 배경용 워드마크, 앱 아이콘은 [로고 페이지](/logos.html?lang=ko)에서 SVG, 투명 PNG, 하나의 ZIP 파일로 받을 수 있습니다. layerling을 다루는 영상, 튜토리얼, 글, 포럼 게시물에 자유롭게 사용하세요. 같은 페이지에 MakerWorld 등에 쓸 수 있는 프로필 배너와 모델 사진 모서리에 넣는 “Made in layerling.com” 배지도 있습니다.
 
 자세히 보기: [도움말 및 피드백](chapter:offline-and-install#help-and-feedback)

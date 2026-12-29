@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { useEffect, useRef, type RefObject } from "react";
 import type { ThreeState } from "@/components/workplane/ViewportOverlays";
-import { CAMERA_MAX_DISTANCE, panCameraTo } from "@/components/workplane/cameraRig";
+import { cameraMaxDistanceOf, panCameraTo } from "@/components/workplane/cameraRig";
 import { aimPickRay, firstShapeHit, pickShapeIdAt, RENDER_LAYER_SHAPES } from "@/components/workplane/viewportPicking";
+import { snapValue } from "@/components/workplane/viewportResize";
+import type { PasteSpot } from "@/lib/pasteCentering";
 import { bodyLocked } from "@/lib/shapeLock";
-import { horizontalPlacementWorkplane, placementWorkplaneCoordinates, placementWorkplaneIsBase, type PlacementWorkplane } from "@/lib/placementWorkplane";
+import { horizontalPlacementWorkplane, placementWorkplaneCoordinates, placementWorkplaneIsBase, placementWorkplanePoint, type PlacementWorkplane } from "@/lib/placementWorkplane";
 import type { WorkplaneShape, WorkplaneWorkspaceSettings } from "@/types/layerling";
 
 /**
@@ -68,19 +70,24 @@ export function viewCentreAt(state: ThreeState, clientX: number, clientY: number
   aimPickRay(state, clientX, clientY, RENDER_LAYER_SHAPES);
   const point = firstShapeHit(state)?.point.clone() ?? nearestWorkplanePoint(state.raycaster.ray, drawn, width, depth);
   // A ray close to the horizon meets the plate's level thousands of millimetres out: no slide that far.
-  return point && point.distanceTo(state.controls.target) <= CAMERA_MAX_DISTANCE ? point : null;
+  return point && point.distanceTo(state.controls.target) <= cameraMaxDistanceOf(state) ? point : null;
 }
 
 /**
  * Where "Paste here" and Ctrl+Shift+V set the pasted parts (Discussion #2203): the drawn workplane, moved so its
  * origin is the spot under the pointer - beside the plate too, as on the other plates. Null where the ray runs along
- * the plane or meets it out of reach.
+ * the plane or meets it out of reach. On a workplane of its own with a snap grid set (`gridStep` in millimetres, 0 for off)
+ * the spot is the nearest one of the grid, as for a new shape set down there; on the plate the parts themselves move by
+ * whole steps instead (`pasteAtShift`, Discussion #3034).
  */
-export function pasteWorkplaneAt(state: ThreeState, clientX: number, clientY: number, drawn: PlacementWorkplane): PlacementWorkplane | null {
+export function pasteWorkplaneAt(state: ThreeState, clientX: number, clientY: number, drawn: PlacementWorkplane, gridStep = 0): PasteSpot | null {
   aimPickRay(state, clientX, clientY);
   const point = workplanePointOnRay(state.raycaster.ray, drawn);
-  if (!point || point.distanceTo(state.controls.target) > CAMERA_MAX_DISTANCE) return null;
-  return { ...drawn, origin: { x: point.x, y: point.y, z: point.z } };
+  if (!point || point.distanceTo(state.controls.target) > cameraMaxDistanceOf(state)) return null;
+  const onPlate = placementWorkplaneIsBase(drawn);
+  if (!(gridStep > 0) || onPlate) return { ...drawn, origin: { x: point.x, y: point.y, z: point.z }, onPlate };
+  const local = placementWorkplaneCoordinates(drawn, point);
+  return { ...drawn, origin: placementWorkplanePoint(drawn, snapValue(local.x, gridStep), snapValue(local.z, gridStep)) };
 }
 
 /**
@@ -101,7 +108,8 @@ export function useViewportDoubleClick(options: ViewportDoubleClickOptions) {
       const { shapesRef, selectedIdsRef, workspaceRef, pivotPickModeRef, toolBlocksDoubleClick, drawnWorkplane, onEditSketch, onOpenGroup } = optionsRef.current;
       if (event.button !== 0 || pivotPickModeRef.current) return;
       const settings = workspaceRef.current;
-      const id = pickShapeIdAt(state, event.clientX, event.clientY);
+      // Flush with another body, the double click means the one already selected, as the press does (#484).
+      const id = pickShapeIdAt(state, event.clientX, event.clientY, selectedIdsRef.current[0]);
       if (!id) {
         const press = emptyPressRef.current;
         if (!press || settings.doubleClickCentersView === false) return;
@@ -109,7 +117,7 @@ export function useViewportDoubleClick(options: ViewportDoubleClickOptions) {
         aimPickRay(state, event.clientX, event.clientY);
         const point = nearestWorkplanePoint(state.raycaster.ray, drawnWorkplane(), settings.width, settings.depth);
         // A ray close to the horizon meets the plate's level thousands of millimetres out: no slide that far.
-        if (point && point.distanceTo(state.controls.target) <= CAMERA_MAX_DISTANCE) {
+        if (point && point.distanceTo(state.controls.target) <= cameraMaxDistanceOf(state)) {
           panCameraTo(state, point);
           optionsRef.current.onViewCentredAt?.(point.x, point.z);
         }

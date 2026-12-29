@@ -20,9 +20,11 @@ import {
 import { MAX_DRAWING_DIMENSIONS, type DrawingDimension, type DrawingDimensionKind } from "@/lib/drawingInfo";
 import { drawingLabelsInLanguage } from "@/lib/drawingLabels";
 import type { DrawingPoint } from "@/lib/drawingProjection";
+import { editorWindowHome } from "@/lib/editorKeyTargets";
 import { t, type MessageKey } from "@/lib/i18n";
 import { pressedKey } from "@/lib/keyPressed";
 import { useLanguage } from "@/lib/useLanguage";
+import { localizedError } from "@/lib/userErrors";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { useMovablePanel, type MovablePanelOptions } from "@/lib/useMovablePanel";
 
@@ -164,7 +166,7 @@ export function DrawingDimensionsWindow({
           // The old views no longer say which dimensions fit: they would offer to remove the wrong ones as stale.
           setSource(null);
           setPending(null);
-          setLoadError(error instanceof Error ? error.message : String(error));
+          setLoadError(localizedError(error instanceof Error ? error.message : String(error)));
         },
       );
     }, 30);
@@ -501,6 +503,6 @@ export function DrawingDimensionsWindow({
         </div>
       </div>
     </aside>,
-    document.body,
+    editorWindowHome(),
   );
 }

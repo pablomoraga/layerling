@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { useEffect, type RefObject } from "react";
+import { viewToKeep } from "@/components/workplane/cameraViews";
 import { findShapeObject, type ThreeState } from "@/components/workplane/ViewportOverlays";
+import type { DesignView } from "@/lib/designView";
 import { visibleWorkArea } from "@/lib/visibleWorkArea";
 
 type Direction = { x: number; y: number; z: number };
@@ -17,6 +19,8 @@ declare global {
     layerlingFollowMove?: (ids: string[], translation: Direction) => void;
     /** Which way the view looks: the camera's turn as a quaternion (x, y, z, w), for the SVG of the current view (#2103). */
     layerlingViewQuaternion?: () => [number, number, number, number] | null;
+    /** The live camera view of the open 3D viewport, for carrying the camera into a new design (#3191). */
+    layerlingCurrentDesignView?: () => DesignView | null;
     /**
      * Tells the view that the arrow keys are about to move these bodies, so the movement
      * dimensions show the way, added up over the key steps (Discussion #1289). `up` is the up the keys move
@@ -50,6 +54,10 @@ export function useViewportKeyboardHooks(threeRef: RefObject<ThreeState | null>)
       camera.matrixWorld.decompose(new THREE.Vector3(), turn, new THREE.Vector3());
       return [turn.x, turn.y, turn.z, turn.w];
     };
+    window.layerlingCurrentDesignView = () => {
+      const state = threeRef.current;
+      return state ? viewToKeep(state) : null;
+    };
     window.layerlingFollowMove = (ids, translation) => {
       const state = threeRef.current;
       if (!state || !ids.length) return;
@@ -65,13 +73,15 @@ export function useViewportKeyboardHooks(threeRef: RefObject<ThreeState | null>)
       // takes the same step, so the bodies stay where they are on screen. Only for a body that was in
       // the picture and would leave it: one that already lies outside simply moves.
       // Following that too made the body stand still and everything else slide past (#486).
+      state.camera.updateMatrixWorld();
       const canvas = state.renderer.domElement;
       const area = visibleWorkArea(canvas, canvas.clientWidth, canvas.clientHeight);
       const isInPicture = (point: THREE.Vector3) => {
         const projected = point.clone().project(state.camera);
+        if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y) || projected.z < -1 || projected.z > 1) return false;
         const px = (projected.x + 1) / 2 * canvas.clientWidth;
         const py = (1 - projected.y) / 2 * canvas.clientHeight;
-        return projected.z < 1 && px >= area.left && px <= area.right && py >= area.top && py <= area.bottom;
+        return px >= area.left && px <= area.right && py >= area.top && py <= area.bottom;
       };
       if (!isInPicture(center) || isInPicture(moved)) return;
       const step = new THREE.Vector3(translation.x, translation.y, translation.z);
@@ -84,6 +94,7 @@ export function useViewportKeyboardHooks(threeRef: RefObject<ThreeState | null>)
       delete window.layerlingScreenDirections;
       delete window.layerlingFollowMove;
       delete window.layerlingViewQuaternion;
+      delete window.layerlingCurrentDesignView;
     };
   }, [threeRef]);
 }

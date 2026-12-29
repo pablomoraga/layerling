@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { BoxSelect, ChevronLeft, ChevronRight, Download, LayoutGrid, Maximize2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { markEscapeHandled } from "@/lib/escapeHandled";
 import { t } from "@/lib/i18n";
+import { useLanguage } from "@/lib/useLanguage";
 import { MAX_BUILD_PLATES } from "@/lib/buildPlateNames";
+import { isRepeatedClick } from "@/lib/repeatedClick";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 
 export type PlateBarPlate = {
@@ -23,7 +25,7 @@ export type PlateBarPlate = {
  * lit. A click on a chip looks at that plate and makes it the one new shapes land on; the tools beside it
  * act on the active plate. "Arrange" lays the selection, or all bodies, out on the plates.
  */
-export function PlateBar({
+export const PlateBar = memo(function PlateBar({
   plates,
   active,
   selectionCount,
@@ -61,14 +63,25 @@ export function PlateBar({
   onExport: (choose: boolean) => void;
   onClose: () => void;
 }) {
+  // Not drawn again with the editor: another language reaches it only this way.
+  useLanguage();
   const [renaming, setRenaming] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const tablistRef = useRef<HTMLDivElement | null>(null);
+  const restoreTabRef = useRef<number | null>(null);
   const renameFinishedRef = useRef(false);
   useEffect(() => {
     if (renaming !== null) {
       inputRef.current?.focus();
       inputRef.current?.select();
+    } else if (restoreTabRef.current !== null) {
+      const index = restoreTabRef.current;
+      restoreTabRef.current = null;
+      const now = document.activeElement;
+      if (!now || now === document.body) {
+        tablistRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index]?.focus({ preventScroll: true });
+      }
     }
   }, [renaming]);
   // A plate removed or moved away while its name was being typed: the field closes.
@@ -81,18 +94,21 @@ export function PlateBar({
     setDraft(plates[index]?.name ?? "");
     setRenaming(index);
   };
-  const finishRename = (keep: boolean) => {
+  const finishRename = (keep: boolean, restoreFocus = false) => {
     if (renameFinishedRef.current) return;
     renameFinishedRef.current = true;
-    if (renaming !== null && keep) onRename(renaming, draft);
+    if (renaming !== null) {
+      if (restoreFocus) restoreTabRef.current = renaming;
+      if (keep) onRename(renaming, draft);
+    }
     setRenaming(null);
   };
   const full = plates.length >= MAX_BUILD_PLATES;
   const activePlate = plates[active];
 
   return (
-    <div className="plate-bar" role="toolbar" aria-label={t("plates.bar")} data-help={t("plates.barHint")}>
-      <div className="plate-bar-chips" role="tablist" aria-label={t("plates.bar")}>
+    <div className="plate-bar" role="toolbar" aria-label={t("plates.bar")} data-help-section="buildPlates" title={t("plates.barHint")}>
+      <div ref={tablistRef} className="plate-bar-chips" role="tablist" aria-label={t("plates.bar")}>
         {plates.map((plate, index) => (
           renaming === index ? (
             <input
@@ -109,11 +125,11 @@ export function PlateBar({
                 if (event.nativeEvent.isComposing) return;
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  finishRename(true);
+                  finishRename(true, true);
                 } else if (event.key === "Escape") {
                   event.preventDefault();
                   markEscapeHandled(event.nativeEvent);
-                  finishRename(false);
+                  finishRename(false, true);
                 }
                 event.stopPropagation();
               }}
@@ -205,7 +221,7 @@ export function PlateBar({
           aria-label={t("plates.export")}
           title={t("plates.exportHint", { label: activePlate?.label ?? "" })}
           disabled={disabled || !activePlate || activePlate.bodies === 0}
-          onClick={(event) => onExport(event.shiftKey)}
+          onClick={(event) => { if (!isRepeatedClick(event)) onExport(event.shiftKey); }}
         >
           <Download size={16} strokeWidth={2.2} aria-hidden="true" />
         </button>
@@ -216,4 +232,4 @@ export function PlateBar({
       </div>
     </div>
   );
-}
+});

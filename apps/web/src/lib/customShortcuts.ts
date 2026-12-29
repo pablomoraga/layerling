@@ -4,6 +4,7 @@
  * tested on their own. The keys are a choice of this browser, kept in its storage like the theme.
  */
 
+import { keepsLetterKeys } from "@/lib/editorKeyTargets";
 import { pressedKey } from "@/lib/keyPressed";
 import { mergedLibraryId } from "@/lib/favoriteTools";
 
@@ -123,15 +124,17 @@ export function expandShortcutCombo(combo: string): string[] {
  */
 const EDITOR_KEYS: readonly string[] = [
   // Q with Shift too: Shift+Q shows and hides the handles (shortcuts.toggleHandles).
-  ..."BDEFHLMNOQRSTW".split("").flatMap((letter) => [letter, `Shift+${letter}`]),
-  // V held shows every detail of the view (shortcuts.showAllDetails).
-  ..."CPV".split(""),
+  ..."BDEFHLMNQRSTW".split("").flatMap((letter) => [letter, `Shift+${letter}`]),
+  // V held shows every detail of the view (shortcuts.showAllDetails). O switches the projection only without Shift.
+  ..."COPV".split(""),
   ..."ABCDEGHILOSVXYZ".split("").flatMap((letter) => [`Ctrl+${letter}`, `Ctrl+Shift+${letter}`]),
   "Alt+W",
   // J held moves along the shape's own axes: a key of your own on J would take the press and the hold never starts.
   "J", "Shift+J", "Alt+J",
   ..."0123456789".split("").flatMap((digit) => [digit, `Shift+${digit}`, `Alt+${digit}`]),
   "Shift+F1",
+  // They turn the view or move finely (#2996). No key of your own can go on an arrow; the interactive help asks here.
+  "Alt+←", "Alt+→", "Alt+↑", "Alt+↓",
 ];
 
 /** Keys the browser or the system keeps for itself, or that a page should not take away. */
@@ -191,14 +194,14 @@ export function keyRefusal(
 
 /** Commands whose id changes from design to design (a body of the design) cannot keep a key. */
 export function isBindableCommandId(id: string) {
-  return id.length > 0 && id.length <= 200 && !id.startsWith("object-");
+  return id.length > 0 && id.length <= 200 && !id.startsWith("object-") && id !== "__proto__" && id !== "constructor" && id !== "prototype";
 }
 
 /**
  * The keys the shortcut list names in its own lines and the two lists above do not hold. The list loads with its window,
  * so an import checks against these; a test keeps them in step with the list.
  */
-const LISTED_ONLY_KEYS: readonly string[] = ["Alt+C", "Alt+D", "Alt+V", "Alt+X", "Ctrl+Shift+F"];
+const LISTED_ONLY_KEYS: readonly string[] = ["Alt+C", "Alt+D", "Alt+V", "Alt+X", "Ctrl+Shift+F", "Ctrl+Alt+P", "Ctrl+Alt+F", "X", "Y", "Z"];
 
 let refusedKeys: ReadonlySet<string> | null = null;
 
@@ -246,7 +249,8 @@ function isTextEntry(target: EventTarget | null) {
 
 /**
  * Runs the command on a key of your own, if the key is one: the editor's toolbar calls this for every key, before
- * anything else sees it. It keeps out of the way where the editor's own keys do - in a text field, behind a window
+ * anything else sees it. It keeps out of the way where the editor's own keys do - in a text field, in a list or window
+ * that keeps the letters typed in it (the fonts, the patterns, the list of updates), behind a window
  * that holds the keys (any open dialog marked aria-modal), behind the project overview, while `blocked` (a body is
  * being split), while the shortcut list waits for a key - and for a key whose command is not there now (a command of
  * the other mode, a shape that is gone). Otherwise the key is stopped, so nothing else answers it as well, and the
@@ -255,10 +259,10 @@ function isTextEntry(target: EventTarget | null) {
 export function runCustomShortcutKey<T extends RunnableCommand>(
   event: KeyboardEvent,
   commands: () => readonly T[],
-  options: { blocked?: boolean; unavailable?: (command: T) => void } = {},
+  options: { blocked?: boolean; unavailable?: (command: T) => void; allowed?: (id: string) => boolean } = {},
 ): boolean {
   if (event.repeat || event.isComposing || recording || options.blocked) return false;
-  if (isTextEntry(event.target)) return false;
+  if (isTextEntry(event.target) || keepsLetterKeys(event)) return false;
   if (typeof document !== "undefined") {
     if (document.querySelector('[aria-modal="true"]')) return false;
     const stage = document.querySelector(".editor-stage");
@@ -266,7 +270,7 @@ export function runCustomShortcutKey<T extends RunnableCommand>(
   }
   const combo = comboFromKeyPress(event);
   const id = combo ? commandForCombo(readCustomShortcuts(), combo) : null;
-  if (!id) return false;
+  if (!id || (options.allowed && !options.allowed(id))) return false;
   const command = commands().find((entry) => entry.id === id);
   if (!command) return false;
   event.preventDefault();

@@ -4,6 +4,8 @@ import { MeshBVH } from "three-mesh-bvh";
 import { EdgeTable } from "@/lib/edgeTable";
 import { weldOnGrid } from "@/lib/gridWeld";
 import type { Vec3 } from "@/lib/editorMeshCore";
+import { noteManifoldFault } from "@/lib/manifoldHandle";
+import { composePreservingCavities } from "@/lib/manifoldSkin";
 
 /*
  * Split by colour: a body with colours on its faces (painted in the editor, or a 3MF whose triangles carry colours) cut
@@ -208,9 +210,34 @@ function bodyOf(runtime: ManifoldToplevel, mesh: { vertices: Vec3[]; faces: [num
     const body = runtime.Manifold.ofMesh(kernelMesh);
     created.push(body);
     return body.status() === "NoError" && body.numTri() > 0 && body.volume() > 0 ? body : null;
-  } catch {
+  } catch (error) {
+    if (noteManifoldFault(error)) throw error;
     return null;
   }
+}
+
+/** Assigns each negative-volume cavity shell to the smallest positive-volume body whose box encloses it. */
+function assignCavitiesToBodies(bodies: readonly Solid[], cavities: readonly Solid[]): Map<Solid, Solid[]> {
+  const map = new Map<Solid, Solid[]>();
+  const ranked = bodies
+    .map((body) => ({ body, vol: body.volume(), box: body.boundingBox() }))
+    .sort((a, b) => a.vol - b.vol);
+  for (const cavity of cavities) {
+    const cVol = -cavity.volume();
+    const cBox = cavity.boundingBox();
+    const holder = ranked.find(
+      ({ vol, box }) =>
+        vol > cVol &&
+        box.min[0] <= cBox.min[0] + 1e-4 && box.max[0] >= cBox.max[0] - 1e-4 &&
+        box.min[1] <= cBox.min[1] + 1e-4 && box.max[1] >= cBox.max[1] - 1e-4 &&
+        box.min[2] <= cBox.min[2] + 1e-4 && box.max[2] >= cBox.max[2] - 1e-4,
+    );
+    if (!holder) continue;
+    const list = map.get(holder.body);
+    if (list) list.push(cavity);
+    else map.set(holder.body, [cavity]);
+  }
+  return map;
 }
 
 /**
@@ -303,15 +330,29 @@ export function splitSolidByColors(runtime: ManifoldToplevel, input: ColorSplitM
       created.push(piece);
     }
     // Slivers the grid leaves along a border stay with the rest: an island far smaller than the patch's own solid.
+    // Negative-volume shells are internal cavities of a hollow body, never slivers: keep them with their enclosing body.
     const islands = piece.decompose();
     created.push(...islands);
     const total = islands.reduce((sum, island) => sum + island.volume(), 0);
-    const solids = islands.filter((island) => island.volume() > Math.min(spacing ** 3, total * 0.02));
+    const minIsland = Math.min(spacing ** 3, total * 0.02);
+    const cavities = islands.filter((island) => island.volume() < 0);
+    let solids: Solid[];
+    if (cavities.length === 0) {
+      solids = islands.filter((island) => island.volume() > minIsland);
+    } else {
+      const bodies = islands.filter((island) => island.volume() > 0);
+      const owned = assignCavitiesToBodies(bodies, cavities);
+      const keptBodies = bodies.filter((island) => {
+        const net = island.volume() + (owned.get(island)?.reduce((sum, c) => sum + c.volume(), 0) ?? 0);
+        return net > minIsland;
+      });
+      solids = keptBodies.flatMap((island) => [island, ...(owned.get(island) ?? [])]);
+    }
     if (!solids.length) {
       fine.add(color);
       continue;
     }
-    const taken = solids.length === islands.length ? piece : runtime.Manifold.compose(solids);
+    const taken = solids.length === islands.length ? piece : composePreservingCavities(runtime, solids);
     if (taken !== piece) created.push(taken);
     takenSoFar.push({ solid: taken, box: boxOf(taken) });
     madeOf.set(color, [...(madeOf.get(color) ?? []), taken]);
@@ -333,28 +374,47 @@ export function splitSolidByColors(runtime: ManifoldToplevel, input: ColorSplitM
   });
   const restIslands = rest.decompose();
   created.push(...restIslands);
-  if (restIslands.length > 1) {
-    const largest = Math.max(...restIslands.map((island) => island.volume()));
+  const restCavities = restIslands.filter((island) => island.volume() < 0);
+  const restBodies = restCavities.length === 0 ? restIslands : restIslands.filter((island) => island.volume() > 0);
+  if (restBodies.length > 1) {
+    const ownedCavities = restCavities.length ? assignCavitiesToBodies(restBodies, restCavities) : null;
+    const netVolume = (island: Solid) => island.volume() + (ownedCavities?.get(island)?.reduce((sum, c) => sum + c.volume(), 0) ?? 0);
+    const largest = Math.max(...restBodies.map(netVolume));
+    const pieceBoxes = pieces.map((piece) => {
+      const other = piece.solid.boundingBox();
+      return new THREE.Box3(new THREE.Vector3(...other.min), new THREE.Vector3(...other.max));
+    });
+    const extras = new Map<number, Solid[]>();
     const keep: Solid[] = [];
-    for (const island of restIslands) {
-      const volume = island.volume();
+    let moved = false;
+    for (const island of restBodies) {
+      const volume = netVolume(island);
+      const ownCavities = ownedCavities?.get(island);
       const box = island.boundingBox();
       const islandBox = new THREE.Box3(new THREE.Vector3(...box.min), new THREE.Vector3(...box.max)).expandByScalar(1e-3);
-      const touched = volume < largest * 0.01 ? pieces.find((piece) => {
-        const other = piece.solid.boundingBox();
-        return islandBox.intersectsBox(new THREE.Box3(new THREE.Vector3(...other.min), new THREE.Vector3(...other.max)));
-      }) : undefined;
-      if (touched) {
-        const joined = touched.solid.add(island);
-        created.push(joined);
-        touched.solid = joined;
+      const touchedIndex = volume > 0 && volume < largest * 0.01 && !ownCavities?.length
+        ? pieceBoxes.findIndex((otherBox) => islandBox.intersectsBox(otherBox))
+        : -1;
+      if (touchedIndex >= 0) {
+        moved = true;
+        const list = extras.get(touchedIndex);
+        if (list) list.push(island);
+        else extras.set(touchedIndex, [island]);
+        pieceBoxes[touchedIndex].expandByPoint(new THREE.Vector3(...box.min)).expandByPoint(new THREE.Vector3(...box.max));
       } else {
         keep.push(island);
+        if (ownCavities) keep.push(...ownCavities);
       }
     }
+    for (const [index, islands] of extras) {
+      const piece = pieces[index];
+      const joined = islands.length === 1 ? piece.solid.add(islands[0]) : runtime.Manifold.union([piece.solid, ...islands]);
+      created.push(joined);
+      piece.solid = joined;
+    }
     // All islands kept: `rest` stays the very handle it was, which is in `created` already (a second push would let it go twice).
-    if (keep.length !== restIslands.length) {
-      rest = runtime.Manifold.compose(keep);
+    if (moved) {
+      rest = composePreservingCavities(runtime, keep);
       created.push(rest);
     }
   }
@@ -363,6 +423,46 @@ export function splitSolidByColors(runtime: ManifoldToplevel, input: ColorSplitM
   pieces.forEach((piece) => fine.delete(piece.color));
   if (pieces.length < 2) return { error: "oneColor" };
   return { pieces, base, fine: [...fine] };
+}
+
+/**
+ * A body cut flat along slabs (Discussion #2833), as a body painted with height bands alone is (paintBandSlabs): every
+ * slab takes the body within it, less what the slabs laid after it take there, as a later band paints over an earlier
+ * one; what no slab reaches is `baseColor`, the body's own. The pieces of one colour are joined. Null when the body is
+ * not closed or the slabs leave fewer than two colours: then the level sets cut it as any painted body.
+ */
+export function splitSolidAlongSlabs(runtime: ManifoldToplevel, input: ColorSplitMesh, baseColor: string, slabs: readonly ColorSplitPiece[], created: Disposable[]): ColorSplitResult | null {
+  const mesh = weldedMesh(input);
+  if (!mesh.faces.length || !slabs.length) return null;
+  const body = bodyOf(runtime, mesh, created);
+  if (!body) return null;
+  const union = (solids: Solid[]) => {
+    const joined = solids.length === 1 ? solids[0] : runtime.Manifold.union(solids);
+    if (joined !== solids[0]) created.push(joined);
+    return joined;
+  };
+  const byColor = new Map<string, Solid[]>();
+  const keep = (color: string, solid: Solid) => {
+    if (solid.isEmpty() || solid.volume() <= 1e-9) return;
+    byColor.set(color, [...(byColor.get(color) ?? []), solid]);
+  };
+  slabs.forEach((slab, at) => {
+    let own = body.intersect(slab.solid);
+    created.push(own);
+    const later = slabs.slice(at + 1).map((entry) => entry.solid);
+    if (later.length) {
+      own = own.subtract(union(later));
+      created.push(own);
+    }
+    keep(slab.color.toLowerCase(), own);
+  });
+  const rest = body.subtract(union(slabs.map((slab) => slab.solid)));
+  created.push(rest);
+  const base = baseColor.toLowerCase();
+  keep(base, rest);
+  const pieces: ColorSplitPiece[] = [...byColor.entries()].map(([color, solids]) => ({ color, solid: union(solids) }));
+  if (pieces.length < 2) return null;
+  return { pieces, base, fine: [] };
 }
 
 /**
@@ -407,15 +507,20 @@ export function splitBodiesByColors(runtime: ManifoldToplevel, inputs: readonly 
   const order = ranked.slice(1, MAX_COLOR_SPLIT_COLORS);
   ranked.slice(MAX_COLOR_SPLIT_COLORS).forEach((color) => fine.add(color));
   const colorOf = (color: string) => (order.includes(color) ? color : base);
-  const joined = new Map<string, Solid>();
+  const grouped = new Map<string, Solid[]>();
   for (const region of regions) {
     const color = colorOf(region.color);
-    const before = joined.get(color);
-    if (!before) {
-      joined.set(color, region.solid);
+    const list = grouped.get(color);
+    if (list) list.push(region.solid);
+    else grouped.set(color, [region.solid]);
+  }
+  const joined = new Map<string, Solid>();
+  for (const [color, list] of grouped) {
+    if (list.length === 1) {
+      joined.set(color, list[0]);
       continue;
     }
-    const both = before.add(region.solid);
+    const both = runtime.Manifold.union(list);
     created.push(both);
     joined.set(color, both);
   }

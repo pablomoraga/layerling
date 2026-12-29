@@ -1,7 +1,9 @@
 "use client";
 
+import { sliceStartSafe } from "@/lib/exportNames";
 import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { markEscapeHandled } from "@/lib/escapeHandled";
 import { t } from "@/lib/i18n";
 
 /**
@@ -36,7 +38,9 @@ export function ProjectNameField({
     return () => document.removeEventListener("pointerdown", finishEdit, true);
   }, []);
   const commit = (value: string) => {
-    const nextName = value.trim().slice(0, 80);
+    // Left as it was: a name longer than can be typed here (an imported file's, a server design's) is not cut for it.
+    if (value === projectName) return;
+    const nextName = sliceStartSafe(value.trim(), 80);
     if (!nextName) {
       setDraft(projectName);
       return;
@@ -62,8 +66,12 @@ export function ProjectNameField({
           commit(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "Enter") event.currentTarget.blur();
           if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            markEscapeHandled(event.nativeEvent);
             cancelRef.current = true;
             event.currentTarget.blur();
           }

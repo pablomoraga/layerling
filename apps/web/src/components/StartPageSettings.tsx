@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { readViewHabits, VIEW_HABITS_CHANGED_EVENT, VIEW_HABITS_STORAGE_KEY, viewHabitPatch } from "@/lib/viewHabits";
+import { useEffect, useRef, useState } from "react";
 import { WorkspaceSettingsModal } from "@/components/workplane/WorkspaceSettingsModal";
 import { setAppTheme } from "@/lib/appTheme";
-import { readStartView, writeStartView } from "@/lib/designView";
+import { readStartView, START_VIEW_CHANGED_EVENT, START_VIEW_STORAGE_KEY, writeStartView } from "@/lib/designView";
 import {
+  EDITOR_VIEW_PREFERENCE_EVENT,
   MOVE_DIMENSIONS_ENABLED_STORAGE_KEY,
   ORIGIN_DIMENSIONS_ENABLED_STORAGE_KEY,
   START_IN_PERSPECTIVE_STORAGE_KEY,
@@ -14,7 +16,8 @@ import {
   writeEditorViewPreference,
 } from "@/lib/editorViewPreferences";
 import { useAppTheme } from "@/lib/useAppTheme";
-import { DEFAULT_SNAP_GRID, normalizeSnapGrid, normalizeWorkspaceSettings, readWorkspaceDefault, saveWorkspaceDefault } from "@/lib/workplaneSettings";
+import { WORKSPACE_DEFAULT_PULLED_EVENT } from "@/lib/serverWorkspaceDefault";
+import { DEFAULT_SNAP_GRID, normalizeSnapGrid, normalizeWorkspaceSettings, readWorkspaceDefault, saveWorkspaceDefault, WORKSPACE_DEFAULT_SAVED_EVENT, WORKSPACE_DEFAULT_STORAGE_KEY } from "@/lib/workplaneSettings";
 import type { GridSize, WorkplaneWorkspaceSettings } from "@/types/layerling";
 
 /**
@@ -30,11 +33,79 @@ export function StartPageSettings({ onClose }: { onClose: () => void }) {
   // The latest of both, as units and an imported file change them one after the other in the same click: each save
   // takes the other from here, not from the render before, which would put the old workspace back.
   const latest = useRef({ workspace, snap });
+  const savingOwnDefault = useRef(false);
+  const saveOwnDefault = (nextWorkspace: WorkplaneWorkspaceSettings, nextSnap: GridSize) => {
+    savingOwnDefault.current = true;
+    try {
+      saveWorkspaceDefault(nextWorkspace, nextSnap);
+    } finally {
+      savingOwnDefault.current = false;
+    }
+  };
   const themePreference = useAppTheme();
   const [moveDimensionsEnabled, setMoveDimensionsEnabled] = useState(readMoveDimensionsEnabled);
   const [originDimensionsEnabled, setOriginDimensionsEnabled] = useState(readOriginDimensionsEnabled);
   const [startInPerspective, setStartInPerspective] = useState(readStartInPerspective);
   const [hasStartView, setHasStartView] = useState(() => readStartView() !== null);
+  useEffect(() => {
+    const syncViewPrefs = () => {
+      setMoveDimensionsEnabled(readMoveDimensionsEnabled());
+      setOriginDimensionsEnabled(readOriginDimensionsEnabled());
+      setStartInPerspective(readStartInPerspective());
+    };
+    const syncStartView = () => setHasStartView(readStartView() !== null);
+    let previousHabits = readViewHabits();
+    const syncViewHabits = () => {
+      const habits = readViewHabits();
+      const patch = viewHabitPatch(previousHabits, habits);
+      previousHabits = habits;
+      if (Object.entries(patch).every(([name, value]) => latest.current.workspace[name as keyof typeof patch] === value)) return;
+      latest.current = { ...latest.current, workspace: { ...latest.current.workspace, ...patch } };
+      setWorkspace(latest.current.workspace);
+    };
+    const syncWorkspaceDefault = () => {
+      const saved = readWorkspaceDefault();
+      const nextWorkspace = saved?.workspace ?? normalizeWorkspaceSettings(undefined);
+      const nextSnap = saved?.snap ?? DEFAULT_SNAP_GRID;
+      previousHabits = readViewHabits();
+      latest.current = { workspace: nextWorkspace, snap: nextSnap };
+      setWorkspace(nextWorkspace);
+      setSnap(nextSnap);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === null
+        || event.key === MOVE_DIMENSIONS_ENABLED_STORAGE_KEY
+        || event.key === ORIGIN_DIMENSIONS_ENABLED_STORAGE_KEY
+        || event.key === START_IN_PERSPECTIVE_STORAGE_KEY
+      ) {
+        syncViewPrefs();
+      }
+      if (event.key === null || event.key === START_VIEW_STORAGE_KEY) syncStartView();
+      if (event.key === null || event.key === WORKSPACE_DEFAULT_STORAGE_KEY) {
+        syncWorkspaceDefault();
+      } else if (event.key === VIEW_HABITS_STORAGE_KEY) {
+        syncViewHabits();
+      }
+    };
+    const onWorkspaceDefaultSaved = () => {
+      if (!savingOwnDefault.current) syncWorkspaceDefault();
+    };
+    window.addEventListener(EDITOR_VIEW_PREFERENCE_EVENT, syncViewPrefs);
+    window.addEventListener(START_VIEW_CHANGED_EVENT, syncStartView);
+    window.addEventListener(VIEW_HABITS_CHANGED_EVENT, syncViewHabits);
+    window.addEventListener(WORKSPACE_DEFAULT_PULLED_EVENT, syncWorkspaceDefault);
+    window.addEventListener(WORKSPACE_DEFAULT_SAVED_EVENT, onWorkspaceDefaultSaved);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(EDITOR_VIEW_PREFERENCE_EVENT, syncViewPrefs);
+      window.removeEventListener(START_VIEW_CHANGED_EVENT, syncStartView);
+      window.removeEventListener(VIEW_HABITS_CHANGED_EVENT, syncViewHabits);
+      window.removeEventListener(WORKSPACE_DEFAULT_PULLED_EVENT, syncWorkspaceDefault);
+      window.removeEventListener(WORKSPACE_DEFAULT_SAVED_EVENT, onWorkspaceDefaultSaved);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
   return (
     <WorkspaceSettingsModal
       forNewDesigns
@@ -48,13 +119,13 @@ export function StartPageSettings({ onClose }: { onClose: () => void }) {
         const normalized = normalizeWorkspaceSettings(next);
         latest.current = { ...latest.current, workspace: normalized };
         setWorkspace(normalized);
-        saveWorkspaceDefault(normalized, latest.current.snap);
+        saveOwnDefault(normalized, latest.current.snap);
       }}
       onSnapChange={(next) => {
         const normalized = normalizeSnapGrid(next, DEFAULT_SNAP_GRID);
         latest.current = { ...latest.current, snap: normalized };
         setSnap(normalized);
-        saveWorkspaceDefault(latest.current.workspace, normalized);
+        saveOwnDefault(latest.current.workspace, normalized);
       }}
       onThemePreferenceChange={(preference) => setAppTheme(preference)}
       onMoveDimensionsEnabledChange={(enabled) => {
@@ -74,7 +145,7 @@ export function StartPageSettings({ onClose }: { onClose: () => void }) {
         writeStartView(null);
         setHasStartView(false);
       }}
-      onMakeDefault={() => saveWorkspaceDefault(latest.current.workspace, latest.current.snap)}
+      onMakeDefault={() => saveOwnDefault(latest.current.workspace, latest.current.snap)}
       onClose={onClose}
     />
   );

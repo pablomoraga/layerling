@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { fitCameraDepthRange, syncViewCube, toggleCameraProjection, type CameraRig } from "@/components/workplane/cameraRig";
+import { CAMERA_FOV, cameraMaxDistanceOf, cameraSceneSpanOf, fitCameraDepthRange, orthoHalfHeight, orthographicZoomRange, syncViewCube, toggleCameraProjection, updateControlsAndNotifyOrtho, updateOrthographicFrustum, type CameraRig } from "@/components/workplane/cameraRig";
+import { cameraBeforeLayerView } from "@/components/workplane/LayerViewOverlay";
 import type { ThreeState } from "@/components/workplane/ViewportOverlays";
+import { isDesignViewSuppressed } from "@/lib/designStorageCleanup";
 import { readDesignView, readSavedViews, SAVED_VIEW_KEYS, writeDesignView, writeSavedViews, type DesignView } from "@/lib/designView";
 import { t } from "@/lib/i18n";
 
@@ -12,11 +14,21 @@ import { t } from "@/lib/i18n";
  */
 
 /** Where the camera looked, per design, while the view was taken down for a sketch (#150). */
+const MAX_REMEMBERED_CAMERA_VIEWS = 64;
 const rememberedCameraViews = new Map<string, DesignView>();
 
 /** The view is taken down while a sketch is open; it comes back looking where it looked (#150). */
 export function rememberCameraView(projectId: string | null | undefined, state: ThreeState) {
-  rememberedCameraViews.set(projectId ?? "", cameraViewOf(state));
+  if (isDesignViewSuppressed(projectId)) {
+    if (projectId) rememberedCameraViews.delete(projectId);
+    return;
+  }
+  const key = projectId ?? "";
+  rememberedCameraViews.delete(key);
+  rememberedCameraViews.set(key, viewToKeep(state));
+  while (rememberedCameraViews.size > MAX_REMEMBERED_CAMERA_VIEWS) {
+    rememberedCameraViews.delete(rememberedCameraViews.keys().next().value!);
+  }
 }
 
 function cameraViewOf(state: CameraRig): DesignView {
@@ -29,16 +41,44 @@ function cameraViewOf(state: CameraRig): DesignView {
   };
 }
 
+/**
+ * The view a design is left in. The layer view brings the camera to its findings and puts it back when it closes: a
+ * design left while it is open keeps the view from before it, as it opens without the layer view.
+ */
+export function viewToKeep(state: ThreeState): DesignView {
+  const before = cameraBeforeLayerView(state);
+  if (!before) return cameraViewOf(state);
+  return {
+    orthographic: before.halfHeight !== null,
+    position: before.position.toArray(),
+    target: before.target.toArray(),
+    up: before.up.toArray(),
+    zoom: before.zoom,
+  };
+}
+
 function applyCameraView(state: CameraRig, view: DesignView) {
+  const prevZoom = state.camera.zoom;
+  const prevHalfHeight = orthoHalfHeight(state.camera);
   state.cameraTurn = null;
   state.camera.up.fromArray(view.up);
   state.camera.position.fromArray(view.position);
   state.controls.target.fromArray(view.target);
+  if (state.camera instanceof THREE.OrthographicCamera) {
+    const distance = state.camera.position.distanceTo(state.controls.target);
+    const halfHeight = Math.max(0.001, distance * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2)));
+    const canvas = state.renderer.domElement;
+    updateOrthographicFrustum(state.camera, canvas.clientWidth / Math.max(1, canvas.clientHeight), halfHeight);
+    const range = orthographicZoomRange(state.camera, cameraMaxDistanceOf(state));
+    state.controls.minZoom = range.min;
+    state.controls.maxZoom = range.max;
+  }
   state.camera.zoom = view.zoom;
   state.camera.lookAt(state.controls.target);
   state.camera.updateProjectionMatrix();
-  fitCameraDepthRange(state.camera, state.controls.target);
-  state.controls.update();
+  fitCameraDepthRange(state.camera, state.controls.target, cameraSceneSpanOf(state));
+  // A flat view that differs in its zoom alone is told of too, or the section and the second view stay behind.
+  updateControlsAndNotifyOrtho(state.controls, state.camera, prevZoom, prevHalfHeight);
   state.needsRender = true;
 }
 
@@ -79,6 +119,8 @@ type DesignViewOptions = {
   orthographicView: boolean;
   setOrthographicView: (orthographic: boolean) => void;
   onNotice?: (message: string) => void;
+  /** Called before the camera turns to a kept view: the 3D view lets a view held to one side go (viewLock.ts). */
+  onShowView?: () => void;
 };
 
 /**
@@ -92,7 +134,8 @@ export function useDesignViews(options: DesignViewOptions) {
   const readyRef = useRef(false);
 
   const showView = useCallback((state: ThreeState, view: DesignView) => {
-    const { viewCubeRef, setOrthographicView } = optionsRef.current;
+    const { viewCubeRef, setOrthographicView, onShowView } = optionsRef.current;
+    onShowView?.();
     showCameraView(state, view);
     syncViewCube(state, viewCubeRef.current);
     setOrthographicView(state.camera instanceof THREE.OrthographicCamera);
@@ -117,7 +160,12 @@ export function useDesignViews(options: DesignViewOptions) {
     let timer = 0;
     const save = () => {
       window.clearTimeout(timer);
-      writeDesignView(projectIdRef.current, cameraViewOf(state));
+      const id = projectIdRef.current;
+      if (isDesignViewSuppressed(id)) {
+        if (id) rememberedCameraViews.delete(id);
+        return;
+      }
+      writeDesignView(id, viewToKeep(state));
     };
     const saveSoon = () => {
       window.clearTimeout(timer);
@@ -143,7 +191,8 @@ export function useDesignViews(options: DesignViewOptions) {
   useEffect(() => {
     if (!readyRef.current) return;
     const state = optionsRef.current.threeRef.current;
-    if (state) writeDesignView(optionsRef.current.projectIdRef.current, cameraViewOf(state));
+    const id = optionsRef.current.projectIdRef.current;
+    if (state && !isDesignViewSuppressed(id)) writeDesignView(id, viewToKeep(state));
   }, [options.orthographicView]);
 
   /** Shift+7, 8, 9 or 0: the view as it is now - turn, pan, zoom and projection - goes into the slot. */

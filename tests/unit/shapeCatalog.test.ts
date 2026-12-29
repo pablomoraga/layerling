@@ -41,7 +41,7 @@ describe("shape catalog", () => {
     expect(kinds).toContain("heart");
     expect(kinds).toContain("crescent");
 
-    // Star, heart and crescent close the list with the pattern plate, the picture frame, the window frame, the pipe clamp, the caged ladder and the VESA plate, just before the ruler.
+    // Star, heart and crescent close the list with the pattern plate, the picture frame, the window frame, the pipe clamp, the caged ladder, the VESA plate and the building brick, just before the ruler.
     const starIndex = kinds.indexOf("star");
     const heartIndex = kinds.indexOf("heart");
     const crescentIndex = kinds.indexOf("crescent");
@@ -57,7 +57,13 @@ describe("shape catalog", () => {
     expect(kinds.indexOf("entryStairs")).toBe(pattiesIndex + 5);
     expect(kinds.indexOf("gratingPlatform")).toBe(pattiesIndex + 6);
     expect(kinds.indexOf("vesaPlate")).toBe(pattiesIndex + 7);
-    expect(rulerIndex).toBe(pattiesIndex + 8);
+    expect(kinds.indexOf("brick")).toBe(pattiesIndex + 8);
+    expect(kinds.indexOf("houseRoof")).toBe(pattiesIndex + 9);
+    expect(kinds.indexOf("profileBar")).toBe(pattiesIndex + 10);
+    expect(kinds.indexOf("marbleTrack")).toBe(pattiesIndex + 11);
+    expect(kinds.indexOf("corrugatedSheet")).toBe(pattiesIndex + 12);
+    expect(kinds.indexOf("gemstone")).toBe(pattiesIndex + 13);
+    expect(rulerIndex).toBe(pattiesIndex + 14);
     expect(rulerIndex).toBe(kinds.length - 1);
   });
 
@@ -87,9 +93,10 @@ describe("shape catalog", () => {
     const dovetailIndex = kinds.indexOf("dovetail");
     expect(kinds.indexOf("hirth")).toBe(gearIndex + 1);
     expect(kinds.indexOf("pulley")).toBe(gearIndex + 2);
-    expect(kinds.indexOf("knurl")).toBe(gearIndex + 3);
-    expect(kinds.indexOf("hinge")).toBe(gearIndex + 4);
-    expect(dovetailIndex).toBe(gearIndex + 5);
+    expect(kinds.indexOf("bearing")).toBe(gearIndex + 3);
+    expect(kinds.indexOf("knurl")).toBe(gearIndex + 4);
+    expect(kinds.indexOf("hinge")).toBe(gearIndex + 5);
+    expect(dovetailIndex).toBe(gearIndex + 6);
     // The enclosure parts come next (the latch with them, Discussion #2063), then the decorative shapes.
     expect(kinds.slice(dovetailIndex + 1, dovetailIndex + 5)).toEqual(["screwBoss", "snapFit", "latch", "rib"]);
     expect(kinds.indexOf("star")).toBe(dovetailIndex + 5);
@@ -270,7 +277,7 @@ describe("shape catalog", () => {
       color: "#d41721",
       width: 12,
       depth: 18,
-      rotation: 359.9,
+      rotation: 359.98,
       mirrorX: false,
     });
 

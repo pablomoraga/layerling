@@ -58,8 +58,8 @@ function escapeXml(value: string) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
-    // Control characters are not allowed in XML 1.0 at all.
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+    // Control characters and U+FFFE/U+FFFF non-characters are not allowed in XML 1.0 at all.
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "");
 }
 
 function displayColor(color: string | undefined) {
@@ -80,6 +80,7 @@ function paintColor(filament: number) {
 
 /** Micrometre precision keeps the file small without moving anything a printer could see. */
 function coordinate(value: number) {
+  if (!Number.isFinite(value)) throw new Error("3MF export contains a non-finite vertex");
   const rounded = Math.round(value * 1e6) / 1e6;
   return Object.is(rounded, -0) ? "0" : String(rounded);
 }

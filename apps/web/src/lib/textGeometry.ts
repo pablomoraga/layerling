@@ -6,6 +6,7 @@ import { shapeText, textNeedsShaping } from "@/lib/arabicShaping";
 import { normalizeSketchStroke } from "@/lib/sketchStroke";
 import { customFontEntry, customFontRevision, ensureJapaneseGlyphs, textFont, textFontsLoaded } from "@/lib/textFonts";
 import { isCustomFontId } from "@/lib/customFonts";
+import { MAX_TEXT_RADIUS, MIN_TEXT_RADIUS } from "@/lib/letterSizeLimits";
 import { shapeDepth, shapeWidth } from "@/lib/workplaneShapes";
 import { kernBetween, kernedFont } from "@/lib/textKerning";
 import { textLogoBridge, textLogoOf, textLogoShapes, textLogoSplit } from "@/lib/textLogo";
@@ -15,8 +16,7 @@ import type { FreeKeyring, TextKeyring, TextKeyringSide, TextPath, WorkplaneShap
 /** Font size the straight text is laid out at before it is fitted into its box. */
 const LAYOUT_SIZE = 20;
 export const DEFAULT_TEXT_SIZE = 10;
-export const MIN_TEXT_RADIUS = 5;
-export const MAX_TEXT_RADIUS = 500;
+export { MAX_TEXT_RADIUS, MIN_TEXT_RADIUS } from "@/lib/letterSizeLimits";
 /** Longest arc the lettering may take, as a share of the full circle - leaves a gap so the ends never meet. */
 const MAX_ARC_SHARE = 0.84;
 
@@ -42,9 +42,10 @@ function textOf(shape: Pick<WorkplaneShape, "text">) {
  */
 export function displayTextOf(shape: Pick<WorkplaneShape, "text" | "font">) {
   const text = textOf(shape);
-  if (!textNeedsShaping(text)) return text;
+  // Also without shaping: the invisible direction marks a copied text can bring would be drawn as "?".
+  if (!textNeedsShaping(text)) return shapeText(text) || " ";
   const glyphs = (textFont(shape.font ?? "Multilanguage").data as { glyphs?: Record<string, unknown> }).glyphs ?? {};
-  return shapeText(text, (char) => Boolean(glyphs[char]));
+  return shapeText(text, (char) => Boolean(glyphs[char])) || " ";
 }
 
 /** The space between letters (#594), in per cent of the letter size, either way. */
@@ -179,7 +180,7 @@ export function straightTextShapes(shape: Pick<WorkplaneShape, "text" | "font" |
         maxX = Math.max(maxX, point.x);
       }));
       // Each line is centred on the middle of its own letters; the second stands one leading below the first.
-      const shift = Number.isFinite(minX) ? -(minX + maxX) / 2 : 0;
+      const shift = Number.isFinite(minX) ? -(minX / 2 + maxX / 2) : 0;
       glyphs.forEach((glyph) => translateGlyph(glyph, shift, -index * cap * TEXT_LINE_LEADING));
       shapes.push(...glyphs);
     });
@@ -205,7 +206,7 @@ export function straightTextShapes(shape: Pick<WorkplaneShape, "text" | "font" |
       top -= cap + gap;
       continue;
     }
-    glyphs.forEach((glyph) => translateGlyph(glyph, -(minX + maxX) / 2, top - maxY));
+    glyphs.forEach((glyph) => translateGlyph(glyph, -(minX / 2 + maxX / 2), top - maxY));
     shapes.push(...glyphs);
     top -= maxY - minY + gap;
   }
@@ -213,7 +214,7 @@ export function straightTextShapes(shape: Pick<WorkplaneShape, "text" | "font" |
 }
 
 function textOptions(shape: WorkplaneShape, size: number) {
-  const bevel = clamp(shape.bevel ?? 0, 0, 8);
+  const bevel = Number.isFinite(shape.bevel) ? clamp(shape.bevel!, 0, 8) : 0;
   const fontName = shape.font ?? "Multilanguage";
   return {
     font: textLayoutFont(shape),
@@ -225,7 +226,8 @@ function textOptions(shape: WorkplaneShape, size: number) {
     bevelSize: bevel * 0.16,
     // At most what the properties field offers (24): a saved design or an MCP call with more would make every letter's
     // rounding millions of triangles (round 40).
-    bevelSegments: Math.min(24, Math.max(1, shape.segments ?? 0)),
+    // Whole steps, as those give (audit gp34-66): with a fraction three.js leaves corners without a place.
+    bevelSegments: Math.min(24, Math.max(1, Number.isFinite(shape.segments) ? Math.round(shape.segments!) : 0)),
   };
 }
 
@@ -246,7 +248,8 @@ function capHeightOf(font: Font, size: number): number {
 }
 
 export function curvedRadius(shape: WorkplaneShape) {
-  return clamp(shape.textRadius ?? 30, MIN_TEXT_RADIUS, MAX_TEXT_RADIUS);
+  const value = shape.textRadius;
+  return typeof value === "number" && Number.isFinite(value) ? clamp(value, MIN_TEXT_RADIUS, MAX_TEXT_RADIUS) : 30;
 }
 
 /** The smallest letters on a circle or a curve, in mm. */
@@ -563,7 +566,8 @@ export function textFillPatch(shape: WorkplaneShape, patch: Partial<WorkplaneSha
  * Returns the text options and, for every character that draws something, the
  * matrix that takes its TextGeometry (at the letter size, thickness along +Z) to its
  * place on the circle. The edge tool puts each glyph's exact outline through
- * the same matrices, so its CAD bodies land on the drawn letters.
+ * the same matrices, so its CAD bodies land on the drawn letters. `index` is the character's
+ * place in the text: upside down the line runs the other way round.
  */
 export function curvedTextLayout(shape: WorkplaneShape) {
   const text = displayTextOf(shape);
@@ -613,7 +617,7 @@ export function curvedTextLayout(shape: WorkplaneShape) {
   const bandMiddle = capHeightOf(font, size) / 2;
   const inward = Boolean(shape.textInward);
   const options = textOptions(shape, size);
-  const glyphs: Array<{ char: string; matrix: THREE.Matrix4 }> = [];
+  const glyphs: Array<{ char: string; index: number; matrix: THREE.Matrix4 }> = [];
 
   if (run && shape.textPath?.upright) {
     const placed = uprightPlaces(run, (scale) => advances.map((advance) => advance * scale), (scale) => kerns.map((kern) => kern * scale), bandMiddle * 2);
@@ -624,7 +628,7 @@ export function curvedTextLayout(shape: WorkplaneShape) {
       const matrix = new THREE.Matrix4().makeTranslation(place.x - (stretch * advanceOf(baseFont, char, letterSize)) / 2, 0, place.z);
       matrix.multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
       if (stretch !== 1) matrix.multiply(new THREE.Matrix4().makeScale(stretch, 1, 1));
-      glyphs.push({ char, matrix });
+      glyphs.push({ char, index: flipped ? chars.length - 1 - index : index, matrix });
     });
     return { options: textOptions(shape, letterSize), glyphs };
   }
@@ -665,7 +669,7 @@ export function curvedTextLayout(shape: WorkplaneShape) {
     // Flat on the workplane: letter height points to -Z, thickness to +Y.
     matrix.multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
     if (stretch !== 1) matrix.multiply(new THREE.Matrix4().makeScale(stretch, 1, 1));
-    glyphs.push({ char, matrix });
+    glyphs.push({ char, index: flipped ? chars.length - 1 - index : index, matrix });
   });
   return { options, glyphs };
 }
@@ -751,9 +755,9 @@ function curvedColumnLayout(shape: WorkplaneShape, text: string, radius: number,
   }
   const options = textOptions(shape, size);
   const inward = Boolean(shape.textInward);
-  const glyphs: Array<{ char: string; matrix: THREE.Matrix4 }> = [];
+  const glyphs: Array<{ char: string; index: number; matrix: THREE.Matrix4 }> = [];
   let start = -layout.total / 2;
-  layout.letters.forEach((letter) => {
+  layout.letters.forEach((letter, index) => {
     const angle = (start + letter.height / 2) / radius;
     start += letter.height + layout.gap;
     if (!letter.char) return;
@@ -764,20 +768,28 @@ function curvedColumnLayout(shape: WorkplaneShape, text: string, radius: number,
     const stretch = textLetterWidthOf(shape);
     if (stretch !== 1) matrix.multiply(new THREE.Matrix4().makeScale(stretch, 1, 1));
     matrix.multiply(new THREE.Matrix4().makeTranslation(-letter.cx, -letter.cy, 0));
-    glyphs.push({ char: letter.char, matrix });
+    glyphs.push({ char: letter.char, index, matrix });
   });
   return { options, glyphs };
 }
 
 export function buildCurvedText(shape: WorkplaneShape): THREE.BufferGeometry | null {
   const { options, glyphs } = curvedTextLayout(shape);
-  const placed = glyphs.map(({ char, matrix }) => new TextGeometry(char, options).applyMatrix4(matrix));
+  const placed: THREE.BufferGeometry[] = [];
+  for (const { char, matrix } of glyphs) {
+    const piece = new TextGeometry(char, options);
+    if (!piece.getAttribute("position")?.count) {
+      piece.dispose();
+      continue;
+    }
+    placed.push(piece.applyMatrix4(matrix));
+  }
   if (!placed.length) return null;
   const merged = mergeGeometries(placed, false);
   placed.forEach((glyph) => glyph.dispose());
   merged.computeBoundingBox();
   const box = merged.boundingBox;
-  if (box) merged.translate(0, -box.min.y, 0);
+  if (box && !box.isEmpty()) merged.translate(0, -box.min.y, 0);
   return merged;
 }
 
@@ -798,7 +810,7 @@ export function curvedTextTight(shape: Pick<WorkplaneShape, "textArcTight" | "te
 function curvedExtent(geometry: THREE.BufferGeometry, tight: boolean) {
   geometry.computeBoundingBox();
   const box = geometry.boundingBox;
-  if (!box) return null;
+  if (!box || box.isEmpty()) return null;
   if (tight) {
     return {
       width: Math.max(0.1, box.max.x - box.min.x),
@@ -1209,10 +1221,36 @@ export function textGlyphShapes(shape: WorkplaneShape): { glyphs: TextGlyphShape
   return glyphs.length ? { glyphs, curveSegments } : null;
 }
 
+/**
+ * The character each of textGlyphShapes' outlines belongs to, with its place in the text (an "i" has two outlines), in
+ * the order of those outlines. A logo's outlines come after the letters' and are not in the list. Null for a plate,
+ * which has no letters, and for Arabic and Hebrew: what is drawn there are joined forms from the left, not the letters
+ * as typed.
+ */
+export function textGlyphCharacters(shape: WorkplaneShape): { char: string; index: number }[] | null {
+  if (textTakesPlate(shape) || shape.textLogo?.draw === "only" || textNeedsShaping(shape.text ?? "")) return null;
+  const font = textFont(shape.font ?? "Multilanguage");
+  const drawn = shape.textCurved ? curvedTextLayout(shape).glyphs : [...(textTwoLinesOf(shape)?.map((line) => displayTextOf({ text: line, font: shape.font })).join("") ?? displayTextOf(shape))].map((char, index) => ({ char, index }));
+  // A straight line draws a tab, or half of a line break, as the "?" of a character the font does not have; a column does not.
+  return drawn.flatMap(({ char, index }) => (char.trim() || !shape.textVertical ? font.generateShapes(char, LAYOUT_SIZE).map(() => ({ char: char.trim() || "?", index })) : []));
+}
+
+/**
+ * Placeholder geometry returned when a text or fill leaves nothing behind (e.g. Narrower wider than all strokes,
+ * a flush pocket consuming the whole layer, or a cable channel swallowing a thin text). Tagged `userData.emptyFill`
+ * so the viewport skips drawing it and mesh/boolean/export paths treat it as empty rather than a 0.001 mm needle.
+ */
+export function emptyTextGeometry(height = 0.001): THREE.BufferGeometry {
+  const empty = new THREE.BoxGeometry(0.001, Math.max(0.001, height), 0.001);
+  empty.userData.emptyFill = true;
+  empty.computeBoundingBox();
+  return empty;
+}
+
 export function createTextGeometry(shape: WorkplaneShape): THREE.BufferGeometry {
   if (shape.textCurved) {
     const curved = buildCurvedText(shape);
-    if (!curved) return new THREE.BoxGeometry(0.001, shape.height, 0.001);
+    if (!curved) return emptyTextGeometry(shape.height);
     // The letters' middle in the middle of the box (#2196); an older text keeps the circle's centre there.
     const middle = curvedExtent(curved, curvedTextTight(shape));
     if (middle && (middle.x !== 0 || middle.z !== 0)) curved.translate(-middle.x, 0, -middle.z);

@@ -2,9 +2,14 @@ import * as THREE from "three";
 import type { ThreeState } from "@/components/workplane/ViewportOverlays";
 import { RENDER_LAYER_SHAPES } from "@/components/workplane/viewportPicking";
 import { updateSplitPlaneArrowScale } from "@/components/workplane/viewportScene";
+import { flushHatchSpacing, setFlushHatchSpacing } from "@/lib/flushHatch";
+import { worldLengthForScreenPixels } from "@/lib/workplaneGrid";
 
 /** What drawing one frame needs: the main view's state, or the second view's camera on the same scene. */
-export type FrameState = Pick<ThreeState, "renderer" | "scene" | "camera" | "shapeLayer" | "shapeRecords" | "sectionPlane">;
+export type FrameState = Pick<ThreeState, "renderer" | "scene" | "camera" | "shapeLayer" | "shapeRecords" | "sectionPlane"> & {
+  /** What the view turns around: how far off it lies is the zoom the hatching of flush faces goes by. */
+  controls?: { target: THREE.Vector3 };
+};
 
 // The cut a hole makes in a body is drawn from depth textures rather than from a
 // boolean. A hole fragment lies inside a body when it falls between the body's
@@ -361,11 +366,63 @@ export function cameraSideOfPlane(camera: THREE.Camera, point: THREE.Vector3, no
   return cameraLooks.copy(camera.position).sub(point).dot(normal) >= 0 ? 1 : -1;
 }
 
-function orderPlatesForView(scene: THREE.Scene, camera: THREE.Camera) {
+const thinNormal = new THREE.Vector3();
+const thinCentre = new THREE.Vector3();
+
+/**
+ * Thins the plate while it is looked at from below (Discussion #2962). `percent` is of the plate's usual opacity:
+ * 100 leaves it as it is, 0 takes it away and leaves the grid. The plate stops writing depth then, so an unseen
+ * plate hides nothing either. It decides anew for every camera that draws it and puts the material back after
+ * the draw: what runs before a frame (the face marks) reads the plate as it usually is.
+ */
+export function thinPlateFromBelow(surface: THREE.Mesh<THREE.BufferGeometry, THREE.Material>, percent: number) {
+  if (percent >= 100) return;
+  let usual: { opacity: number; depthWrite: boolean } | null = null;
+  surface.onBeforeRender = (_renderer, _scene, camera) => {
+    thinNormal.set(0, 0, 1).transformDirection(surface.matrixWorld);
+    if (cameraSideOfPlane(camera, thinCentre.setFromMatrixPosition(surface.matrixWorld), thinNormal) > 0) return;
+    const { opacity, depthWrite } = surface.material;
+    usual = { opacity, depthWrite };
+    surface.material.opacity = (opacity * percent) / 100;
+    surface.material.depthWrite = false;
+  };
+  surface.onAfterRender = () => {
+    if (!usual) return;
+    Object.assign(surface.material, usual);
+    usual = null;
+  };
+}
+
+function traverseVisibleExcluding(root: THREE.Object3D, exclude: THREE.Object3D | undefined, visit: (object: THREE.Object3D) => void) {
+  if (!root.visible || root === exclude) return;
+  visit(root);
+  const children = root.children;
+  for (let i = 0; i < children.length; i += 1) {
+    traverseVisibleExcluding(children[i], exclude, visit);
+  }
+}
+
+function findNamedLayer(root: THREE.Object3D, name: string, exclude?: THREE.Object3D): THREE.Object3D | undefined {
+  if (root.name === name) return root;
+  const children = root.children;
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i];
+    if (child.name === name) return child;
+  }
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i];
+    if (child === exclude) continue;
+    const found = child.getObjectByName(name);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function orderPlatesForView(scene: THREE.Scene, camera: THREE.Camera, skipLayer?: THREE.Object3D) {
   let activePlate: THREE.Object3D | null = null;
   // Only plates that are drawn: the view bar's switch hides them on their parent layer, and a hidden plate must not cut
   // see-through bodies in two (Antigravity, round 32).
-  scene.traverseVisible((object) => {
+  traverseVisibleExcluding(scene, skipLayer, (object) => {
     if (object.name === "WorkplaneBase") {
       activePlate = object;
       object.renderOrder = -10;
@@ -387,6 +444,8 @@ const bodyCenter = new THREE.Vector3();
 // dropped with it.
 const farHalfMaterials = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
 const farHalves = new WeakMap<THREE.Mesh, THREE.Mesh>();
+const EMPTY_SPLIT_GEOMETRY = new THREE.BufferGeometry();
+const EMPTY_SPLIT_MATERIAL = new THREE.MeshBasicMaterial();
 // A face lying on the plate - the floor of a body standing on it - belongs to the near half for sure.
 const NEAR_HALF_TOLERANCE = 1e-3;
 
@@ -439,8 +498,14 @@ export function splitSeeThroughAtPlate(state: Pick<FrameState, "scene" | "camera
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
       const material = mesh.material;
-      const materials = Array.isArray(material) ? material : [material];
-      if (!materials.length || !materials.every(standard) || !materials.some((entry) => entry.transparent)) return;
+      let materials: THREE.MeshStandardMaterial[];
+      if (Array.isArray(material)) {
+        if (material.length === 0 || !material.every(standard) || !material.some((entry) => entry.transparent)) return;
+        materials = material;
+      } else {
+        if (!(material instanceof THREE.MeshStandardMaterial) || !material.transparent) return;
+        materials = [material];
+      }
       const geometry = mesh.geometry;
       if (!geometry.boundingSphere) geometry.computeBoundingSphere();
       const sphere = geometry.boundingSphere;
@@ -475,9 +540,219 @@ export function splitSeeThroughAtPlate(state: Pick<FrameState, "scene" | "camera
     });
   });
   return () => {
-    halves.forEach((half) => state.scene.remove(half));
+    halves.forEach((half) => {
+      state.scene.remove(half);
+      half.geometry = EMPTY_SPLIT_GEOMETRY;
+      half.material = EMPTY_SPLIT_MATERIAL;
+    });
     clipped.forEach((material) => {
       material.clippingPlanes = section ? [section] : null;
+    });
+  };
+}
+
+const PLATE_NAMES = new Set(["WorkplaneBase", "WorkplaneBaseReference"]);
+
+// Far-side same-facing FlushHatch draws after far-side see-through bodies (-20) and before plates (-10),
+// mirroring near-side same-facing FlushHatch (1) after near-side see-through bodies (0) and before selected edges (2).
+// Far-side opposite-facing contact FlushHatch draws before far-side see-through bodies (-20),
+// mirroring near-side contact FlushHatch (-1) so a hole in front blends over the contact face instead of occluding it.
+const FLUSH_HATCH_FAR_SAME_FACING_RENDER_ORDER = -19;
+const FLUSH_HATCH_FAR_CONTACT_RENDER_ORDER = -21;
+const flushHatchFarMaterials = new WeakMap<THREE.Material, THREE.MeshBasicMaterial[]>();
+const flushHatchFarHalves = new WeakMap<THREE.Mesh, THREE.Mesh[]>();
+const hatchPlateNormal = new THREE.Vector3();
+const hatchPlateCenter = new THREE.Vector3();
+const hatchCorner = new THREE.Vector3();
+
+type PlateSplitPlanes = { near: THREE.Plane; far: THREE.Plane };
+
+function flushHatchFarMaterial(material: THREE.MeshBasicMaterial, index: number) {
+  let list = flushHatchFarMaterials.get(material);
+  if (!list) {
+    list = [];
+    flushHatchFarMaterials.set(material, list);
+    const owned = list;
+    material.addEventListener("dispose", () => {
+      owned.forEach((clone) => clone.dispose());
+    });
+  }
+  let half = list[index];
+  if (!half) {
+    half = material.clone();
+    list[index] = half;
+  }
+  half.color.copy(material.color);
+  half.opacity = material.opacity;
+  half.map = material.map;
+  return half;
+}
+
+function flushHatchFarHalf(mesh: THREE.Mesh, index: number) {
+  let list = flushHatchFarHalves.get(mesh);
+  if (!list) {
+    list = [];
+    flushHatchFarHalves.set(mesh, list);
+  }
+  let half = list[index];
+  if (!half) {
+    half = new THREE.Mesh();
+    half.matrixAutoUpdate = false;
+    half.matrixWorldAutoUpdate = false;
+    half.raycast = () => undefined;
+    list[index] = half;
+  }
+  return half;
+}
+
+function isObjectVisibleInHierarchy(object: THREE.Object3D): boolean {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    if (!current.visible) return false;
+    current = current.parent;
+  }
+  return true;
+}
+
+function collectFlushHatchPlatePlanes(scene: THREE.Object3D, camera: THREE.Camera, skipLayer?: THREE.Object3D): PlateSplitPlanes[] {
+  const planes: PlateSplitPlanes[] = [];
+  traverseVisibleExcluding(scene, skipLayer, (object) => {
+    if (!PLATE_NAMES.has(object.name)) return;
+    const material = (object as THREE.Mesh).material;
+    if (!material || Array.isArray(material) || !material.depthWrite) return;
+    object.updateWorldMatrix(true, false);
+    hatchPlateNormal.set(0, 0, 1).transformDirection(object.matrixWorld);
+    object.getWorldPosition(hatchPlateCenter);
+    const cameraSide = cameraSideOfPlane(camera, hatchPlateCenter, hatchPlateNormal);
+    // From its back side orderPlatesForView moves WorkplaneBaseReference to renderOrder 10 (after FlushHatch),
+    // so it already fades FlushHatch without occluding it.
+    if (object.name === "WorkplaneBaseReference" && cameraSide < 0) return;
+    const near = new THREE.Plane().setFromNormalAndCoplanarPoint(
+      hatchPlateNormal.clone().multiplyScalar(cameraSide),
+      hatchPlateCenter,
+    );
+    const far = near.clone().negate();
+    far.constant -= NEAR_HALF_TOLERANCE;
+    near.constant += NEAR_HALF_TOLERANCE;
+    // Extra build plates share the horizontal plane; split once per distinct plane.
+    if (planes.some((entry) =>
+      entry.near.normal.dot(near.normal) > 1 - 1e-5
+      && Math.abs(entry.near.constant - near.constant) < NEAR_HALF_TOLERANCE,
+    )) {
+      return;
+    }
+    planes.push({ near, far });
+  });
+  return planes;
+}
+
+/**
+ * FlushHatch stays out of showFaceMarksThroughPlates so plates keep writing depth (edge lines, helper lines,
+ * and other marks behind a plate draw unchanged). Any part of FlushHatch on the far side of a depth-writing
+ * plate is drawn before the plate (like splitSeeThroughAtPlate) so it shows through faded while still
+ * depth-testing against solid bodies. Returns what to undo after the frame, or null when nothing changed.
+ */
+export function splitFlushHatchAtPlates(state: Pick<FrameState, "scene" | "camera" | "sectionPlane"> & { shapeLayer?: THREE.Object3D }) {
+  const layer = findNamedLayer(state.scene, "FlushHatch", state.shapeLayer);
+  if (!layer || !isObjectVisibleInHierarchy(layer)) return null;
+  const meshes: THREE.Mesh[] = [];
+  layer.traverseVisible((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const material = mesh.material;
+    if (Array.isArray(material) || !(material instanceof THREE.MeshBasicMaterial) || !material.depthTest) return;
+    meshes.push(mesh);
+  });
+  if (meshes.length === 0) return null;
+
+  const platePlanes = collectFlushHatchPlatePlanes(state.scene, state.camera, state.shapeLayer);
+  if (platePlanes.length === 0) return null;
+
+  const section = state.sectionPlane ?? null;
+  const reordered: Array<{ mesh: THREE.Mesh; renderOrder: number }> = [];
+  const clipped: Array<{ material: THREE.MeshBasicMaterial; clippingPlanes: THREE.Plane[] | null }> = [];
+  const halves: THREE.Mesh[] = [];
+
+  for (const mesh of meshes) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox;
+    if (!box || box.isEmpty()) continue;
+    mesh.updateWorldMatrix(true, false);
+
+    let whollyBehind = false;
+    const straddling: PlateSplitPlanes[] = [];
+    for (const entry of platePlanes) {
+      let minNear = Infinity;
+      let maxNear = -Infinity;
+      for (let corner = 0; corner < 8; corner += 1) {
+        hatchCorner.set(
+          corner & 1 ? box.max.x : box.min.x,
+          corner & 2 ? box.max.y : box.min.y,
+          corner & 4 ? box.max.z : box.min.z,
+        ).applyMatrix4(mesh.matrixWorld);
+        const dist = entry.near.distanceToPoint(hatchCorner);
+        if (dist < minNear) minNear = dist;
+        if (dist > maxNear) maxNear = dist;
+      }
+      if (minNear >= 0) continue;
+      if (maxNear < 0) {
+        whollyBehind = true;
+        break;
+      }
+      straddling.push(entry);
+    }
+
+    const farRenderOrder = mesh.renderOrder < 0
+      ? FLUSH_HATCH_FAR_CONTACT_RENDER_ORDER
+      : FLUSH_HATCH_FAR_SAME_FACING_RENDER_ORDER;
+
+    if (whollyBehind) {
+      reordered.push({ mesh, renderOrder: mesh.renderOrder });
+      mesh.renderOrder = farRenderOrder;
+      continue;
+    }
+    if (straddling.length === 0) continue;
+
+    const material = mesh.material as THREE.MeshBasicMaterial;
+    const previousPlanes = material.clippingPlanes;
+    const basePlanes = previousPlanes?.length ? [...previousPlanes] : [];
+    if (section && !basePlanes.includes(section)) {
+      basePlanes.push(section);
+    }
+    clipped.push({ material, clippingPlanes: previousPlanes });
+    material.clippingPlanes = [...straddling.map((entry) => entry.near), ...basePlanes];
+
+    straddling.forEach((entry, index) => {
+      const farPlanes = [
+        ...straddling.slice(0, index).map((prior) => prior.near),
+        entry.far,
+        ...basePlanes,
+      ];
+      const half = flushHatchFarHalf(mesh, index);
+      half.geometry = mesh.geometry;
+      const halfMaterial = flushHatchFarMaterial(material, index);
+      halfMaterial.clippingPlanes = farPlanes;
+      half.material = halfMaterial;
+      half.matrixWorld.copy(mesh.matrixWorld);
+      half.layers.mask = mesh.layers.mask;
+      half.renderOrder = farRenderOrder;
+      halves.push(half);
+      state.scene.add(half);
+    });
+  }
+
+  if (reordered.length === 0 && halves.length === 0) return null;
+  return () => {
+    reordered.forEach(({ mesh, renderOrder }) => {
+      mesh.renderOrder = renderOrder;
+    });
+    halves.forEach((half) => {
+      state.scene.remove(half);
+      half.geometry = EMPTY_SPLIT_GEOMETRY;
+      half.material = EMPTY_SPLIT_MATERIAL;
+    });
+    clipped.forEach(({ material, clippingPlanes }) => {
+      material.clippingPlanes = clippingPlanes;
     });
   };
 }
@@ -486,7 +761,6 @@ export function splitSeeThroughAtPlate(state: Pick<FrameState, "scene" | "camera
 // (viewportTransformOverlays.ts), delete faces and the faces of a texture (viewportShapeObjects.ts).
 // With "Only visible edges" the edge tool's lines test the depth too, and from below they were gone behind the plate (#1982).
 const MARK_LAYERS = ["LayFlatHover", "CadFacePick", "EdgeModifier", "FaceMarks"];
-const PLATE_NAMES = new Set(["WorkplaneBase", "WorkplaneBaseReference"]);
 const markBox = new THREE.Box3();
 const markPart = new THREE.Box3();
 const markCorner = new THREE.Vector3();
@@ -502,11 +776,11 @@ const MARK_BEHIND_TOLERANCE = 1e-3;
  * and a mark write no depth, so the mark is drawn over the plate at full strength; a solid body standing in
  * front of the face still hides it. The edges of the edge tool are such marks as well. Returns what to undo after the frame, or null when nothing changed.
  */
-export function showFaceMarksThroughPlates(scene: THREE.Object3D, camera: THREE.Camera) {
+export function showFaceMarksThroughPlates(scene: THREE.Object3D, camera: THREE.Camera, skipLayer?: THREE.Object3D) {
   markBox.makeEmpty();
-  MARK_LAYERS.forEach((name) => {
-    const layer = scene.getObjectByName(name);
-    if (!layer?.visible) return;
+  for (let i = 0; i < MARK_LAYERS.length; i += 1) {
+    const layer = findNamedLayer(scene, MARK_LAYERS[i], skipLayer);
+    if (!layer?.visible) continue;
     layer.traverseVisible((child) => {
       const mesh = child as THREE.Mesh;
       if (!(mesh.isMesh || (child as THREE.Line).isLine) || !mesh.geometry) return;
@@ -518,11 +792,11 @@ export function showFaceMarksThroughPlates(scene: THREE.Object3D, camera: THREE.
       mesh.updateWorldMatrix(true, false);
       markBox.union(markPart.copy(box).applyMatrix4(mesh.matrixWorld));
     });
-  });
+  }
   if (markBox.isEmpty()) return null;
 
   const opened: THREE.Material[] = [];
-  scene.traverseVisible((object) => {
+  traverseVisibleExcluding(scene, skipLayer, (object) => {
     if (!PLATE_NAMES.has(object.name)) return;
     const material = (object as THREE.Mesh).material;
     if (!material || Array.isArray(material) || !material.depthWrite) return;
@@ -553,21 +827,46 @@ export function showFaceMarksThroughPlates(scene: THREE.Object3D, camera: THREE.
 }
 
 const renderViewportSize = new THREE.Vector2();
+const hatchSpacings = new WeakMap<THREE.Camera, number>();
+
+/**
+ * The stripes of flush faces are as wide as the zoom of this view asks for (Discussion #2406). The distance to the pivot
+ * stays the same while the view turns, so the stripes change only when it zooms. The views share one texture, so each
+ * sets it before its own frame.
+ */
+export function scaleFlushHatchToView(state: Pick<FrameState, "renderer" | "scene" | "camera" | "controls"> & { shapeLayer?: THREE.Object3D }) {
+  if (!state.controls) return;
+  // A picture without the hatching (the card of a design) borrows the camera for its own zoom: the view keeps its step.
+  const layer = findNamedLayer(state.scene, "FlushHatch", state.shapeLayer);
+  if (!layer || !isObjectVisibleInHierarchy(layer)) return;
+  const { camera } = state;
+  const height = state.renderer.getSize(renderViewportSize).y;
+  const mmPerPixel = camera instanceof THREE.PerspectiveCamera
+    ? worldLengthForScreenPixels({ perspective: true, fovDegrees: camera.fov, zoom: camera.zoom }, camera.position.distanceTo(state.controls.target), height, 1, Number.NaN)
+    : worldLengthForScreenPixels({ perspective: false, top: camera.top, bottom: camera.bottom, zoom: camera.zoom }, 0, height, 1, Number.NaN);
+  const spacing = flushHatchSpacing(mmPerPixel, hatchSpacings.get(camera));
+  hatchSpacings.set(camera, spacing);
+  setFlushHatchSpacing(spacing);
+}
 
 export function renderFrame(state: FrameState) {
-  const plate = orderPlatesForView(state.scene, state.camera);
+  const plate = orderPlatesForView(state.scene, state.camera, state.shapeLayer);
   const undoSplit = plate ? splitSeeThroughAtPlate(state, plate) : null;
-  const splitLayer = state.scene.getObjectByName("SplitPlane");
+  const splitLayer = findNamedLayer(state.scene, "SplitPlane", state.shapeLayer);
   if (splitLayer?.visible) {
     state.renderer.getSize(renderViewportSize);
     updateSplitPlaneArrowScale(splitLayer, state.camera, renderViewportSize.y);
   }
+  let undoFlushHatch: (() => void) | null = null;
   let undoMarks: (() => void) | null = null;
   try {
-    undoMarks = showFaceMarksThroughPlates(state.scene, state.camera);
+    scaleFlushHatchToView(state);
+    undoFlushHatch = splitFlushHatchAtPlates(state);
+    undoMarks = showFaceMarksThroughPlates(state.scene, state.camera, state.shapeLayer);
     state.renderer.render(state.scene, state.camera);
   } finally {
     undoMarks?.();
+    undoFlushHatch?.();
     undoSplit?.();
   }
   drawCutPreviews(state);
