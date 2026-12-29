@@ -7,6 +7,8 @@
   NODE_VERSION = "24"
   # La exportación es estática: sin el complemento de Next.js de Netlify, que es para servidores.
   NETLIFY_NEXT_PLUGIN_SKIP = "true"
+  # AGPL: la web enlaza al código de esta versión. También hace que el aviso de actualización mire este fork.
+  NEXT_PUBLIC_SOURCE_CODE_URL = "https://github.com/pablomoraga/layerling"
 
 [[headers]]
   for = "/*"
