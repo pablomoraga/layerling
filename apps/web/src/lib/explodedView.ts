@@ -28,10 +28,13 @@ export function explodeOffsets(boxes: readonly ExplodeBox[], axis: ExplodeAxis, 
   const across = [0, 1, 2].filter((index) => index !== along);
   const middle = (box: ExplodeBox) => (box.min[along]! + box.max[along]!) / 2;
   const length = (box: ExplodeBox) => box.max[along]! - box.min[along]!;
-  // Con el mismo centro, la que envuelve a la otra se queda y sale la de dentro.
+  // Lo que está dentro de otra pieza sale después de ella: la placa deja la caja por la boca, no a través del fondo.
+  const holders = boxes.map((box, index) => boxes.filter((other, place) => place !== index && length(other) > length(box)
+    && [0, 1, 2].every((side) => box.min[side]! >= other.min[side]! - 1 && box.max[side]! <= other.max[side]! + 1)));
+  const turn = boxes.map((box, index) => Math.max(middle(box), ...holders[index]!.map(middle)));
+  // En el mismo sitio, primero la que envuelve a las demás.
   const order = boxes.map((_, index) => index).sort((a, b) => {
-    const apart = middle(boxes[a]!) - middle(boxes[b]!);
-    return Math.abs(apart) > TOUCH ? apart : length(boxes[b]!) - length(boxes[a]!) || a - b;
+    return turn[a]! - turn[b]! || holders[a]!.length - holders[b]!.length || middle(boxes[a]!) - middle(boxes[b]!) || length(boxes[b]!) - length(boxes[a]!) || a - b;
   });
   const offsets = boxes.map(() => 0);
   order.forEach((index, place) => {

@@ -22,6 +22,7 @@ const ES = {
   failed: "No se ha podido terminar: {reason}. Deshaz con Ctrl+Z y prueba con otras medidas.",
   exists: "Este diseño ya tiene una lata CanSat. Abre un diseño nuevo o usa la pestaña CanSat.",
   bayonet: "La bayoneta va por fuera: la lata se hará de {max} mm para que quepa en las reglas.",
+  boardInside: "Con la placa montada dentro",
   measure: "Compara tu placa con las medidas de la plantilla antes de imprimir: hay versiones distintas con el mismo nombre.",
   changed: "el diseño ha cambiado mientras se creaba",
 };
@@ -46,6 +47,7 @@ const EN: typeof ES = {
   failed: "Could not finish: {reason}. Undo with Ctrl+Z and try other sizes.",
   exists: "This design already has a CanSat can. Open a new design or use the CanSat tab.",
   bayonet: "The bayonet goes outside: the can will be {max} mm wide to stay within the rules.",
+  boardInside: "With the board fitted inside",
   measure: "Compare your board with the template's sizes before printing: there are different versions under the same name.",
   changed: "the design changed meanwhile",
 };

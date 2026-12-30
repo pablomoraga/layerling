@@ -42,6 +42,7 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
   const [template, setTemplate] = useState<Template>(startBoard ? "box" : "cansat");
   const [can, setCan] = useState({ model: "plain" as CanModel, outerMm: CAN_DEFAULTS.outerMm, heightMm: CAN_DEFAULTS.heightMm, wallMm: CAN_DEFAULTS.wallMm, closure: "thread" as Closure });
   const [box, setBox] = useState(startBoard ? { ...BOARD_BOX_DEFAULTS, board: startBoard } : BOARD_BOX_DEFAULTS);
+  const [boardInside, setBoardInside] = useState(false);
   const [angle, setAngle] = useState(BRACKET_DEFAULTS);
   const [state, setState] = useState<{ busy: boolean; tone: "ok" | "warn" | "bad"; message: string } | null>(null);
   const latest = useRef(shapes);
@@ -95,7 +96,12 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       onAddShapes([parts.body], name);
       const hollow = await drill(parts.body.id, [parts.cavity], name);
       const whole = await drill(hollow, [...parts.inside, cutter], name);
-      return lid({ type: "plug", centreOnPlate: false }, whole);
+      const problem = await lid({ type: "plug", centreOnPlate: false }, whole);
+      if (boardInside) {
+        const real = await sbcBoardShape({ board: box.board, clearance: 0, reach: 0 }, TRIANGLES);
+        onAddShapes([placeBoard(real, box, 0, 0, { ...at, elevation: parts.boardAt })], SBC_BOARDS[box.board].name);
+      }
+      return problem;
     },
     bracket: async () => {
       const parts = bracket(angle, freeSpot({ width: angle.widthMm, depth: angle.depthMm }, latest.current, defaultAxis), text.bracket);
@@ -180,7 +186,10 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
           </div>
           <div className="cansat-grid">{fields[template]}</div>
           {template === "cansat" && can.closure === "bayonet" && can.outerMm > BAYONET_MAX_CAN_MM ? <p className="cansat-hint">{text.bayonet.replace("{max}", String(BAYONET_MAX_CAN_MM))}</p> : null}
-          {template === "box" ? <p className="cansat-hint">{text.measure}</p> : null}
+          {template === "box" ? (<>
+            <label className="cansat-check"><input type="checkbox" checked={boardInside} onChange={(event) => setBoardInside(event.currentTarget.checked)} data-testid="template-board-inside" /><span>{text.boardInside}</span></label>
+            <p className="cansat-hint">{text.measure}</p>
+          </>) : null}
           <button type="button" className="cansat-action primary" disabled={state?.busy} onClick={() => void create()} data-testid="template-create">{text.create}</button>
           {state ? <p className={`cansat-status ${state.tone}`} role="status" data-testid="template-state">{state.message}</p> : null}
         </div>

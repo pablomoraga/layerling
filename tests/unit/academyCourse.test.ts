@@ -71,14 +71,35 @@ describe("academy checks", () => {
 });
 
 describe("academy course", () => {
-  it("has the same five projects with the same steps in Spanish and English", () => {
+  it("has the same eleven projects with the same steps in Spanish and English", () => {
     const es = academyText("es").projects;
     const en = academyText("en").projects;
-    expect(es).toHaveLength(5);
+    expect(es).toHaveLength(11);
     expect(es.map((p) => p.id)).toEqual(en.map((p) => p.id));
     es.forEach((project, index) => {
       expect(project.steps.map((s) => s.id)).toEqual(en[index].steps.map((s) => s.id));
       expect(project.steps.map((s) => Boolean(s.check))).toEqual(en[index].steps.map((s) => Boolean(s.check)));
     });
+  });
+});
+
+describe("los proyectos nuevos", () => {
+  it("no dan por hecho un paso antes de tiempo", async () => {
+    const { moreChecks } = await import("@/lib/academy/moreProjects");
+    const shape = (extra: Record<string, unknown>) => ({ id: "a", name: "A", kind: "cylinder", color: "#ff0000", x: 0, z: 0, elevation: 0, width: 12, depth: 12, height: 20, rotation: 0, ...extra }) as never as WorkplaneShape;
+    const look = (...shapes: WorkplaneShape[]) => ({ shapes, mode: "geometry", cansatOpen: false }) as AcademyContext;
+    const holes = Array.from({ length: 6 }, (_, index) => shape({ id: `h${index}`, hole: true }));
+    const ring = shape({ id: "ring", kind: "mesh", hole: true, groupOperation: "group", groupedShapes: holes });
+    expect(moreChecks.holeRing(look(ring))).toBe(true);
+    expect(moreChecks.drilledWheel(look(ring))).toBe(false);
+    expect(moreChecks.drilledWheel(look(shape({ kind: "mesh", groupOperation: "group", groupedShapes: [shape({}), ring] })))).toBe(true);
+    const link = (id: string, color: string) => shape({ id, kind: "mesh", color });
+    const bundle = (...colors: string[]) => shape({ kind: "mesh", groupOperation: "bundle", groupedShapes: colors.map((color, index) => link(`l${index}`, color)) });
+    expect(moreChecks.linkColours(look(bundle("#111111", "#111111", "#111111")))).toBe(false);
+    expect(moreChecks.linkColours(look(bundle("#111111", "#222222", "#111111")))).toBe(true);
+    const half = (id: string, elevation: number) => shape({ id, kind: "mesh", elevation });
+    expect(moreChecks.halves(look(half("a", 90), half("b", 0)))).toBe(true);
+    expect(moreChecks.bothDown(look(half("a", 90), half("b", 0)))).toBe(false);
+    expect(moreChecks.bothDown(look(half("a", 0), half("b", 0)))).toBe(true);
   });
 });

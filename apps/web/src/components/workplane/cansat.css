@@ -261,3 +261,5 @@ html[data-theme="dark"] .cansat-status.bad { color: #ff9a94; }
 .hover-help-picture .metal { fill: #c98a2b; }
 .hover-help-picture .edge, .hover-help-picture .move { fill: none; stroke: var(--foreground); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .hover-help-picture .move { stroke: #1f9254; }
+
+.cansat-check { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 13.5px; cursor: pointer; }

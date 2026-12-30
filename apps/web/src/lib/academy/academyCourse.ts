@@ -1,9 +1,10 @@
 /**
- * [mis-mejoras] Academia: un tutorial práctico de cinco proyectos útiles que recorren las herramientas de layerling.
+ * [mis-mejoras] Academia: un tutorial práctico de once proyectos útiles que recorren las herramientas de layerling.
  * Cada paso dice qué hacer y, cuando se puede, comprueba solo en el diseño que ya está hecho; los demás se marcan a
  * mano. Español e inglés; el resto de idiomas usa el inglés.
  */
 import type { Language } from "@/lib/i18n";
+import { moreProjects } from "@/lib/academy/moreProjects";
 import type { WorkplaneShape } from "@/types/layerling";
 
 /** Lo que las comprobaciones miran: los cuerpos que se han creado desde que empezó el proyecto, y el editor. */
@@ -131,9 +132,9 @@ type CourseText = {
 
 const ES: CourseText = {
   button: "Academia",
-  buttonHint: "Tutorial práctico: aprende todas las herramientas haciendo cinco proyectos útiles",
+  buttonHint: "Tutorial práctico: aprende las herramientas haciendo once proyectos útiles",
   title: "Academia TrazoCube",
-  subtitle: "Aprende haciendo: cinco proyectos cortos y útiles. Cada paso se marca solo cuando lo haces.",
+  subtitle: "Aprende haciendo: once proyectos cortos y útiles. Cada paso se marca solo cuando lo haces.",
   close: "Cerrar la Academia",
   start: "Empezar",
   continue: "Seguir",
@@ -239,14 +240,15 @@ const ES: CourseText = {
         { id: "history", title: "Vuelve atrás sin miedo", text: "Abre el historial (bajo el cubo de vista), pulsa un paso anterior y vuelve al actual: nada se pierde." },
       ],
     },
+    ...moreProjects("es"),
   ],
 };
 
 const EN: CourseText = {
   button: "Academy",
-  buttonHint: "Hands-on tutorial: learn every tool by making five useful projects",
+  buttonHint: "Hands-on tutorial: learn the tools by making eleven useful projects",
   title: "TrazoCube Academy",
-  subtitle: "Learn by doing: five short, useful projects. Each step ticks itself off when you do it.",
+  subtitle: "Learn by doing: eleven short, useful projects. Each step ticks itself off when you do it.",
   close: "Close the Academy",
   start: "Start",
   continue: "Continue",
@@ -352,6 +354,7 @@ const EN: CourseText = {
         { id: "history", title: "Go back without fear", text: "Open the history (under the view cube), click an earlier step and come back to now: nothing is lost." },
       ],
     },
+    ...moreProjects("en"),
   ],
 };
 

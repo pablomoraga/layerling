@@ -12,7 +12,7 @@ import { useLanguage } from "@/lib/useLanguage";
 import "@/components/teacher/teacher.css";
 
 const TeacherSpace = lazy(() => import("@/components/teacher/TeacherSpace").then((module) => ({ default: module.TeacherSpace })));
-const PROJECT_ART: Record<string, HomeArtName> = { keychain: "keychain", jar: "jar", stand: "stand", organizer: "organizer", cansat: "cansat" };
+const PROJECT_ART: Record<string, HomeArtName> = { keychain: "keychain", jar: "jar", stand: "stand", organizer: "organizer", cansat: "cansat", wheel: "wheel", caterpillar: "caterpillar", cookie: "cookie", hook: "hook", vase: "vase", boardcase: "boardcase" };
 
 export function LearnMenu({ onStart, onContinue, onClose }: { onStart: () => void; onContinue: () => void; onClose: () => void }) {
   const language = useLanguage();

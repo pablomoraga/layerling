@@ -225,6 +225,14 @@ describe("vista explosionada", () => {
     const offsets = explodeOffsets([lid, board, can], "y", 10);
     expect(offsets).toEqual([60, 80, 0]);
   });
+  it("saca por la boca lo que está al fondo de una caja", async () => {
+    const { explodeOffsets } = await import("@/lib/explodedView");
+    const box3 = box([0, 0, 0], [60, 30, 32]);
+    const board = box([2, 3, 2], [58, 16, 30]);
+    const lid = box([0, 26, 0], [60, 32, 32]);
+    // La caja se queda, la placa sale por encima de ella y la tapa queda sobre la placa.
+    expect(explodeOffsets([box3, lid, board], "y", 10)).toEqual([0, 37 + 16 + 10 - 26, 37]);
+  });
   it("sube juntas las piezas iguales y deja quietas las que están al lado", async () => {
     const { explodeOffsets } = await import("@/lib/explodedView");
     const base = box([0, 0, 0], [50, 5, 50]);
