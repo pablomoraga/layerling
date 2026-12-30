@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from "react";
 import { HomeArt } from "@/components/HomeArt";
 import { LearnMenu } from "@/components/LearnMenu";
+import { OwnNotice } from "@/components/OwnNotice";
 import { START_PANELS, askStartPanel, homeText, type StartPanel } from "@/lib/homeStart";
 import { useLanguage } from "@/lib/useLanguage";
 
@@ -31,6 +32,7 @@ export function HomeSidebar({ onStart, onContinue, children }: { onStart: () => 
         <h2>{text.data}</h2>
         {children}
       </section>
+      <p className="home-credit"><OwnNotice /></p>
       {learning ? <LearnMenu onStart={onStart} onContinue={onContinue} onClose={() => setLearning(false)} /> : null}
     </aside>
   );

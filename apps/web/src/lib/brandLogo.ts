@@ -1,6 +1,6 @@
-export const BRAND_LOGO_DEFAULT = "/assets/layerling/layerling-logo.svg";
-export const BRAND_LOGO_XMAS = "/assets/layerling/layerling-logo-xmas.svg";
-export const BRAND_LOGO_NEWYEAR = "/assets/layerling/layerling-logo-newyear.svg";
+export const BRAND_LOGO_DEFAULT = "/assets/trazocube/trazocube-logo.svg";
+export const BRAND_LOGO_XMAS = "/assets/trazocube/trazocube-logo-xmas.svg";
+export const BRAND_LOGO_NEWYEAR = "/assets/trazocube/trazocube-logo-newyear.svg";
 
 /** True on New Year's Eve (Dec 31) and New Year's Day (Jan 1) in local browser time. */
 export function isNewYear(now: Date = new Date()): boolean {

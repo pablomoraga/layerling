@@ -196,3 +196,18 @@ describe("the free spot for a new part", () => {
     expect(Math.abs(spot.x - 5) >= 39 || Math.abs(spot.z - 5) >= 34).toBe(true);
   });
 });
+
+describe("el nombre propio", () => {
+  it("dice TrazoCube en la interfaz y deja el nombre original donde se habla del original", async () => {
+    const { ownBrandText: brand, originalBrandText } = await import("@/lib/ownBrand");
+    const ownBrandText = (language: "es" | "en", key: string, text: string) => brand(language, key, text, true);
+    const { MESSAGES_ES } = await import("@/lib/messages.es");
+    const shown = Object.entries(MESSAGES_ES as Record<string, string>).map(([key, text]) => ownBrandText("es", key, text));
+    expect(shown.filter((text) => text.includes("TrazoCube")).length).toBeGreaterThan(50);
+    expect(ownBrandText("es", "welcome.teaserTitle", "Te damos la bienvenida a layerling")).toBe("Te damos la bienvenida a TrazoCube");
+    expect(ownBrandText("es", "x", "LAYERLING\nES LO")).toBe("TRAZOCUBE\nES LO");
+    for (const same of ["layerling_set_history_view", "https://layerling.com", "Export to layerling", "«Start layerling»"]) expect(ownBrandText("es", "x", same)).toBe(same);
+    expect(ownBrandText("es", "dashboard.sponsor", "Donar a layerling")).toBe("Donar a layerling");
+    expect(originalBrandText("Abrir en TrazoCube")).toBe("Abrir en layerling");
+  });
+});

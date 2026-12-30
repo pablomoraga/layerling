@@ -3,7 +3,7 @@ import type { Language } from "@/lib/i18n";
 
 const ES = {
   title: "Plantillas",
-  hint: "Empieza con un diseño hecho: rellena unas medidas y layerling lo crea",
+  hint: "Empieza con un diseño hecho: rellena unas medidas y TrazoCube lo crea",
   close: "Cerrar plantillas",
   intro: "Elige qué quieres hacer, pon tus medidas y pulsa Crear. Después puedes cambiarlo todo.",
   cansat: "CanSat completo",
@@ -27,7 +27,7 @@ const ES = {
 };
 const EN: typeof ES = {
   title: "Templates",
-  hint: "Start from a finished design: fill in a few sizes and layerling makes it",
+  hint: "Start from a finished design: fill in a few sizes and TrazoCube makes it",
   close: "Close templates",
   intro: "Choose what to make, enter your sizes and press Create. You can change everything afterwards.",
   cansat: "Complete CanSat",

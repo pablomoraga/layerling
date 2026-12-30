@@ -132,7 +132,7 @@ type CourseText = {
 const ES: CourseText = {
   button: "Academia",
   buttonHint: "Tutorial práctico: aprende todas las herramientas haciendo cinco proyectos útiles",
-  title: "Academia layerling",
+  title: "Academia TrazoCube",
   subtitle: "Aprende haciendo: cinco proyectos cortos y útiles. Cada paso se marca solo cuando lo haces.",
   close: "Cerrar la Academia",
   start: "Empezar",
@@ -245,7 +245,7 @@ const ES: CourseText = {
 const EN: CourseText = {
   button: "Academy",
   buttonHint: "Hands-on tutorial: learn every tool by making five useful projects",
-  title: "layerling Academy",
+  title: "TrazoCube Academy",
   subtitle: "Learn by doing: five short, useful projects. Each step ticks itself off when you do it.",
   close: "Close the Academy",
   start: "Start",

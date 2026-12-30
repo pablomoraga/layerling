@@ -17,6 +17,8 @@ export default defineConfig({
     jsx: { runtime: "automatic" },
   },
   test: {
+    // [mis-mejoras] Las pruebas de layerling leen sus textos con el nombre original (lib/ownBrand.ts).
+    env: { NEXT_PUBLIC_OWN_BRAND: "off" },
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
     // German is a language fetched on demand: loaded before every file, as the tests switch to it synchronously.

@@ -64,8 +64,8 @@ describe("brandLogo", () => {
       expect(svg).toContain("<svg");
       expect(svg).toContain('viewBox="0 0 64 64"');
       expect(svg).toContain('role="img"');
-      expect(svg).toContain('aria-label="Layerling"');
-      expect(svg).toContain("<title>Layerling</title>");
+      expect(svg).toContain('aria-label="TrazoCube"');
+      expect(svg).toContain("<title>TrazoCube</title>");
     }
   });
 
@@ -92,6 +92,8 @@ describe("brandLogo", () => {
     for (const page of ["logos.html", "support.html"]) {
       const html = fs.readFileSync(path.join(publicDir, page), "utf8");
       for (const { label, date, expected } of DATE_CASES) {
+        // [mis-mejoras] estas dos páginas son las del proyecto original y conservan su logo.
+        const original = expected.replaceAll("trazocube", "layerling");
         const dom = new JSDOM(html, {
           url: `https://layerling.com/${page}`,
           runScripts: "dangerously",
@@ -102,8 +104,8 @@ describe("brandLogo", () => {
         const doc = dom.window.document;
         const iconHref = doc.querySelector('link[rel="icon"]')?.getAttribute("href");
         const headerLogoSrc = doc.querySelector("header img")?.getAttribute("src");
-        expect(iconHref, `${page} icon (${label})`).toBe(expected);
-        expect(headerLogoSrc, `${page} header logo (${label})`).toBe(expected);
+        expect(iconHref, `${page} icon (${label})`).toBe(original);
+        expect(headerLogoSrc, `${page} header logo (${label})`).toBe(original);
         dom.window.close();
       }
     }

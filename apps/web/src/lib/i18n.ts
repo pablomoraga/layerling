@@ -1,4 +1,5 @@
 import { MESSAGES_EN, type MessageKey } from "@/lib/messages.en";
+import { originalBrandText, ownBrandText } from "@/lib/ownBrand"; // [mis-mejoras]
 import { PROGRAM_FILE_MISSING_EVENT } from "@/lib/newVersionWatch";
 import { loadRepairing, repairProgramFile } from "@/lib/programFileRepair";
 import {
@@ -339,7 +340,7 @@ export function translate(
   key: MessageKey,
   values?: Record<string, string | number>,
 ): string {
-  return interpolate(catalogues.text(language, key), language, values);
+  return interpolate(ownBrandText(language, key, catalogues.text(language, key)), language, values);
 }
 
 /**
@@ -360,7 +361,7 @@ export function translatePlural(
   const category = pluralCategory(language, count);
   if (category !== "other") {
     const variant = catalogues.ownText(language, `${otherKey}.${category}`);
-    if (variant !== undefined) return interpolate(variant, language, merged);
+    if (variant !== undefined) return interpolate(ownBrandText(language, otherKey, variant), language, merged);
   }
   return translate(language, otherKey, merged);
 }
@@ -388,7 +389,7 @@ export function tPlural(
 
 /** Whether a text is one of the current language's own interface sentences, as it stands. */
 export function isInterfaceSentence(text: string, language: Language = current): boolean {
-  return catalogues.hasSentence(language, text);
+  return catalogues.hasSentence(language, text) || catalogues.hasSentence(language, originalBrandText(text));
 }
 
 /** A text that exists in some languages, in the current one or else in English. */

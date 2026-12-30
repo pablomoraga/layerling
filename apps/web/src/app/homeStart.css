@@ -74,3 +74,9 @@
 .learn-guides > * { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .learn-guides span { display: grid; }
 .learn-guides > *:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+
+/* El nombre propio */
+.brand-own { color: var(--primary); }
+html[data-theme="dark"] .brand-own { color: #6db4fa; }
+.home-credit { margin: 14px 0 0; padding: 12px 10px 0; border-top: 1px solid var(--border-strong); color: var(--muted-strong); font-size: 12px; line-height: 1.45; }
+.home-credit a { color: inherit; text-decoration: underline; }
