@@ -7,6 +7,7 @@ import { getManifoldRuntime, setManifoldAssetBase } from "@/lib/editorMeshCore";
 import { CAR_DEFAULTS, CAR_RULES, carChecks, carLayout, co2Car } from "@/lib/templates/co2Car";
 import { DRONE_DEFAULTS, DRONE_MOTORS, droneBudget, droneFrame, droneSpan, type DroneMotor } from "@/lib/templates/droneFrame";
 import { freeSpot } from "@/lib/templates/designTemplates";
+import { DRAWER_DEFAULTS, drawerBox, drawerBoxes } from "@/lib/templates/drawerOrganizer";
 import type { WorkplaneShape } from "@/types/layerling";
 
 beforeAll(() => setManifoldAssetBase(pathToFileURL(path.resolve("node_modules/manifold-3d") + path.sep).href));
@@ -91,5 +92,26 @@ describe("sitio libre", () => {
     const spot = freeSpot({ width: 200, depth: 60 }, [full], at);
     expect(spot.x - 100).toBeGreaterThan(95);
     expect(freeSpot({ width: 210, depth: 60 }, [], at)).toEqual(at);
+  });
+});
+
+describe("organizador de cajón", () => {
+  it.each([[300, 200, 60, 3, 2], [420, 380, 80, 4, 3], [90, 60, 30, 1, 1]])("%s × %s × %s mm, %s × %s cajas", async (widthMm, depthMm, heightMm, across, deep) => {
+    const options = { ...DRAWER_DEFAULTS, widthMm, depthMm, heightMm, across, deep };
+    const boxes = drawerBoxes(options, at, "Caja de cajón");
+    expect(boxes).toHaveLength(across * deep);
+    const { pieces, box, volume } = await measure(boxes.map((entry) => entry.body), boxes.map((entry) => entry.cavity));
+    // Sueltas entre sí, dentro del cajón y sin sobresalir.
+    expect(pieces).toBe(across * deep);
+    expect(box.max[0] - box.min[0]).toBeCloseTo(widthMm - 2, 2);
+    expect(box.max[2] - box.min[2]).toBeCloseTo(depthMm - 2, 2);
+    expect(box.max[1]).toBeCloseTo(heightMm - 2, 2);
+    const { width, depth, height } = drawerBox(options);
+    const each = width * depth * height - (width - 3.2) * (depth - 3.2) * (height - 1.6);
+    expect(volume).toBeCloseTo(each * across * deep, -1);
+  });
+  it("avisa de cajas muy grandes o muy pequeñas", () => {
+    expect(drawerBox({ ...DRAWER_DEFAULTS, across: 1 }).tooLarge).toBe(true);
+    expect(drawerBox({ ...DRAWER_DEFAULTS, widthMm: 60, across: 6 }).tooSmall).toBe(true);
   });
 });

@@ -323,6 +323,9 @@ import { LidCouponHost } from "@/components/workplane/LidCouponHost"; // [mis-me
 import { cansatText } from "@/lib/cansat/cansatMessages"; // [mis-mejoras]
 import type { CansatLidOptions } from "@/lib/cansat/cansatParts"; // [mis-mejoras]
 import { bricksText } from "@/lib/bricks/bricksMessages"; // [mis-mejoras]
+import { fitTogether, isAssembly, mountParts, partsOfSet, separateParts } from "@/lib/assembly/assembly"; // [mis-mejoras]
+import { assemblyText } from "@/lib/assembly/assemblyMessages"; // [mis-mejoras]
+import { askLookAround } from "@/lib/lookAround"; // [mis-mejoras]
 import { EXPLODED_VIEW_EVENT } from "@/lib/explodedView"; // [mis-mejoras]
 import { distinctServerPlateBaseName, exportNameAsksForNewFile, exportNameWithAddition, plateExportName, plateNameEndings, projectExportFileName, projectNameWithSuffix, shortenPickerFileName, sliceStartSafe } from "@/lib/exportNames";
 import { useEditorNotice } from "@/components/workplane/useEditorNotice";
@@ -4244,7 +4247,7 @@ export function LayerlingEditor({
   // [mis-mejoras] The panel asked for on the start page.
   useEffect(() => {
     const panel = takeStartPanel();
-    if (panel) ({ cansat: setCansatPanelOpen, electronics: setElectronicsOpen, templates: setTemplatesOpen, academy: setAcademyOpen })[panel](true);
+    if (panel) ({ cansat: setCansatPanelOpen, electronics: setElectronicsOpen, templates: setTemplatesOpen, academy: setAcademyOpen, bricks: setBricksOpen })[panel](true);
   }, []);
   // "Earlier versions": the automatic backups of this design, from the export window, the command search or a notice.
   const [backupsOpen, setBackupsOpen] = useState(false);
@@ -20838,6 +20841,56 @@ export function LayerlingEditor({
     commitShapes([...shapesRef.current.filter((shape) => !selected.has(shape.id)), bundle], bundle.id, tPlural(selectedShapes.length, "status.bundledMany", "status.bundledMany"));
   }, [liveSelection, refuseLockedSelection, commitShapes, activeRotationPivot]);
 
+  /** [mis-mejoras] Botón derecho: encajar dos piezas, montar un conjunto o separarlo en orden. Un solo paso para deshacer. */
+  const runAssembly = useCallback(async (action: "fit" | "mount" | "separate") => {
+    const { selectedShapes: chosen } = liveSelection();
+    const text = assemblyText(getLanguage());
+    if (!chosen.length) return;
+    const held = chosen.find((shape) => shape.locked || isNonSolidShape(shape));
+    if (held) {
+      setNotice(text.locked.replace("{name}", held.name), true);
+      return;
+    }
+    const parts = action === "mount" ? [...new Set([...chosen, ...partsOfSet(shapesRef.current, chosen)])] : chosen;
+    if (parts.some((shape) => shape.locked)) {
+      setNotice(t("status.groupLocked"));
+      return;
+    }
+    if (action === "separate") {
+      const loose = separateParts(chosen[0]!, workspaceSettingsRef.current.width);
+      commitShapes([...shapesRef.current.filter((shape) => shape.id !== chosen[0]!.id), ...loose], loose.map((shape) => shape.id), text.separated);
+      return;
+    }
+    const project = projectInfoRef.current.projectId;
+    const ids = new Set(parts.map((shape) => shape.id));
+    const print = () => projectShapesFingerprint(shapesRef.current.filter((shape) => ids.has(shape.id)));
+    const before = print();
+    setNotice(text.working, "stay");
+    let made: { group: WorkplaneShape; message: string } | null = null;
+    try {
+      if (action === "fit") {
+        const fitted = await fitTogether(chosen[0]!, chosen[1]!, text.name);
+        made = fitted && { group: fitted.group, message: fitted.inside ? text.fitted : text.resting };
+      } else {
+        const mounted = await mountParts(shapesRef.current, chosen, text.name);
+        made = mounted && { group: mounted.group, message: text.mounted };
+      }
+    } catch {
+      made = null;
+    }
+    if (projectInfoRef.current.projectId !== project) return;
+    if (historyViewStateRef.current || print() !== before) {
+      setNotice(text.changed);
+      return;
+    }
+    if (!made) {
+      setNotice(text.failed, true);
+      return;
+    }
+    const { group, message } = made;
+    commitShapes([...shapesRef.current.filter((shape) => !ids.has(shape.id)), group], group.id, message);
+  }, [liveSelection, commitShapes, setNotice]);
+
   /**
    * A socket with screw holes (D-Sub 9, Toslink) chosen for an opening: the opening takes it, and it and its
    * screw holes become one group in its place, selected, in one step to undo.
@@ -35899,6 +35952,7 @@ export function LayerlingEditor({
       { key: "selectMultiple", label: t("contextMenu.selectMultiple"), onSelect: startMultiSelect },
       ...selectOther,
       ...centreView,
+      { key: "lookAround", label: assemblyText(getLanguage()).look, title: assemblyText(getLanguage()).lookHint, onSelect: () => askLookAround(selectedShapes.map((shape) => shape.id)) },
     ];
     if (!bodyHeld && selectedShapes.some((shape) => !isNonSolidShape(shape))) {
       items.push(allHoles
@@ -35906,6 +35960,15 @@ export function LayerlingEditor({
         : { key: "hole", label: t("contextMenu.toHole"), shortcut: "H", separated: true, onSelect: () => setSelectionHoleMode(true) });
     }
     if (selectedShapes.length >= 2 && !selectionLocked && selectedShapes.every((shape) => !isNonSolidShape(shape))) items.push({ key: "group", label: t("contextMenu.group"), shortcut: "Ctrl+G", onSelect: () => void groupSelected() });
+    // [mis-mejoras] Encajar, montar y separar piezas (lib/assembly).
+    // Con dos piezas sale siempre: si una es la guía del CanSat o está bloqueada, el aviso lo explica.
+    if (selectedShapes.length === 2 && selectedShapes.every((shape) => !shape.hole && (!isNonSolidShape(shape) || shape.cansatGuide)) && (bodyHeld || selectedShapes.some(isNonSolidShape))) items.push({ key: "assemblyFit", label: assemblyText(getLanguage()).fit, title: assemblyText(getLanguage()).fitHint, onSelect: () => void runAssembly("fit") });
+    if (!bodyHeld && selectedShapes.every((shape) => !shape.hole && !isNonSolidShape(shape))) {
+      const text = assemblyText(getLanguage());
+      if (selectedShapes.length === 2) items.push({ key: "assemblyFit", label: text.fit, title: text.fitHint, onSelect: () => void runAssembly("fit") });
+      if (selectedShapes.length >= 2 || (single && partsOfSet(shapes, [single]).length > 1)) items.push({ key: "assemblyMount", label: text.mount, title: text.mountHint, onSelect: () => void runAssembly("mount") });
+      if (single && isAssembly(single)) items.push({ key: "assemblySeparate", label: text.separate, title: text.separateHint, disabled: groupsHeld, onSelect: () => void runAssembly("separate") });
+    }
     if (selectedShapes.length >= 2 && !bodyHeld && selectedShapes.every((shape) => !shape.hole && !isNonSolidShape(shape) && shape.groupOperation !== "bundle")) {
       items.push({ key: "cutOut", label: t("editor.tool.cutOut"), onSelect: startCutOutTool });
     }

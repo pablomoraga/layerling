@@ -4,7 +4,7 @@ import { CANSAT_RULES as R } from "@/lib/cansat/cansatRules";
 export type Fact = { title: string; text: string; keys?: string[] };
 
 export const SCREEN_ZONES: Fact[] = [
-  { title: "Pestañas", text: "Editor 3D para construir, Boceto para dibujar en plano, CanSat para el desafío y Plantillas para empezar con algo hecho." },
+  { title: "Pestañas", text: "Editor 3D para construir, Boceto para dibujar en plano, CanSat para el desafío, Plantillas para empezar con algo hecho y Bricks para piezas de construcción." },
   { title: "Cinta de herramientas", text: "Formas, combinar, aristas, superficie, imprimir. Si no encuentras algo, Ctrl+K lo busca por su nombre." },
   { title: "Cubo de vista e historial", text: "Gira la vista. Debajo está cada paso hecho; al lado, el árbol de versiones." },
   { title: "Plano de trabajo", text: "La cama de la impresora. Todo se mide desde aquí, en milímetros." },
@@ -24,6 +24,7 @@ export const GLOSSARY: Fact[] = [
   { title: "Sólido", text: "Cuerpo que ocupa material." },
   { title: "Hueco", text: "Cuerpo que quita material al agruparlo con otro." },
   { title: "Agrupar", text: "Unir varios cuerpos en uno. Se puede deshacer con Desagrupar." },
+  { title: "Conjunto", text: "Varias piezas montadas que se mueven juntas sin fundirse." },
   { title: "Boceto", text: "Dibujo plano con medidas del que sale un cuerpo." },
   { title: "Extruir", text: "Dar altura a un boceto." },
   { title: "Vaciar", text: "Dejar solo las paredes, con el grosor que elijas." },
@@ -39,11 +40,36 @@ export const GLOSSARY: Fact[] = [
   { title: "Laminar", text: "Convertir el modelo en capas para la impresora." },
 ];
 
-export type Closure = { id: "thread" | "bayonet" | "click" | "screws"; title: string; use: string; care: string };
+/** Montar y separar piezas, con el botón derecho. */
+export const ASSEMBLY: Fact[] = [
+  { title: "Encajar", text: "Elige dos piezas (Mayús + clic), botón derecho y «Encajar». La tapa va a su cuerpo; si no, la pequeña baja sobre la grande hasta tocar." },
+  { title: "Ver en 360°", text: "La vista rodea lo elegido. Va bien para explicar el montaje en la pizarra digital." },
+  { title: "Separar en orden", text: "Las piezas quedan sueltas y ordenadas sobre la cama para imprimirlas." },
+  { title: "Montar conjunto", text: "Con una de esas piezas elegida, todas vuelven a su sitio." },
+];
+
+/** Lo que hacen las plantillas y en qué fijarse en clase. */
+export const TEMPLATES: Fact[] = [
+  { title: "Organizador de cajón", text: "Pide ancho, fondo y alto por dentro. Para trabajar la medida, el reparto y la holgura." },
+  { title: "Caja para una placa", text: "Caja con apoyos, huecos y tapa para placas como las de Keyestudio. Une diseño y electrónica." },
+  { title: "Minidrón con ESP32", text: "Compara peso y empuje. Los valores de partida son orientativos: pesad vuestras piezas. Se programa sin hélices y se vuela en interior, con una persona adulta y nadie cerca." },
+  { title: "Coche de CO₂", text: "Base para STEM Racing (antes F1 in Schools), con medidas del reglamento australiano de 2025. Comprobad el de vuestra sede antes de imprimir." },
+  { title: "Bricks", text: "Ladrillos de tetones, barras de 12,5 mm y tiras de media pulgada. Para trabajar patrones, múltiplos y tolerancias. Son piezas compatibles, no oficiales." },
+];
+
+/** Para ver el proceso del alumnado y no solo el resultado. */
+export const PROCESS: Fact[] = [
+  { title: "¿Qué cambió?", text: "Pide que guarden una versión en cada sesión. Al compararlas se ve qué piezas y medidas cambiaron." },
+  { title: "Pieza de prueba de la tapa", text: "Ctrl+K y «probar tapa»: imprime solo el borde y el cierre. Ahorra plástico y tiempo de impresora." },
+  { title: "Aviso de holgura", text: "En el panel de la tapa, cada equipo elige su material y ve si la holgura es pequeña para él." },
+];
+
+export type Closure = { id: "thread" | "bayonet" | "click" | "hooks" | "screws"; title: string; use: string; care: string };
 export const CLOSURES: Closure[] = [
   { id: "thread", title: "Rosca", use: "Firme y sencilla. Buena primera opción.", care: "Gira varias vueltas: los cables no deben ir sujetos a la tapa." },
   { id: "bayonet", title: "Bayoneta", use: "Abre y cierra con un giro corto.", care: "Va por fuera: la lata no puede pasar de 59 mm de diámetro." },
   { id: "click", title: "Clic", use: "Lo más rápido en el campo.", care: "No confíes solo en él si la tapa sujeta el paracaídas." },
+  { id: "hooks", title: "Ganchos a presión", use: "Cuatro patas con diente que entran en las ventanas de la lata.", care: "Necesita pared recta. Imprime antes el anillo de prueba: las patas se parten si el plástico es frágil." },
   { id: "screws", title: "Tornillos", use: "Lo más seguro para la tapa del paracaídas.", care: "Pesa más y los postes quitan sitio dentro." },
 ];
 
@@ -83,6 +109,11 @@ export const LESSONS: Lesson[] = [
     result: "Soporte con medidas propias.",
   },
   {
+    title: "Un organizador para mi cajón", goal: "Medir bien y repartir un espacio.", academy: "Organizador de cajón",
+    plan: [["10 min", "Miden un cajón por dentro: ancho, fondo y alto. Dos personas lo miden por separado y comparan."], ["10 min", "Calculan en papel cuánto mide cada caja si ponen 3 × 2."], ["25 min", "Academia: escriben sus medidas, comparan con su cálculo y colorean las cajas."], ["10 min", "Explican por qué la caja mide algo menos que el hueco."]],
+    result: "Cajas a medida y su cálculo.",
+  },
+  {
     title: "La lata CanSat", goal: "Diseñar dentro de unas reglas.", academy: "Tu primer CanSat",
     plan: [["10 min", "Presenta las reglas con la infografía del CanSat."], ["25 min", "Academia: tu primer CanSat."], ["10 min", "Cada equipo elige su cierre y lo defiende con un motivo."], ["10 min", "Preparan el anillo de prueba para imprimir."]],
     result: "Lata, tapa y anillo de prueba.",
@@ -91,6 +122,20 @@ export const LESSONS: Lesson[] = [
     title: "Probar y mejorar", goal: "Decidir con datos y no a ojo.",
     plan: [["15 min", "Prueban el anillo impreso: ¿aprieta, baila o encaja?"], ["20 min", "Corrigen la holgura y guardan una versión con nombre."], ["10 min", "Cuelgan 5,1 kg del anclaje, cerca del suelo y sin nadie debajo."], ["10 min", "Anotan qué cambiaron y por qué."]],
     result: "Segunda versión, con su explicación.",
+  },
+];
+
+/** Proyectos de varias sesiones, para adaptar al grupo. */
+export const LONG_PROJECTS: Lesson[] = [
+  {
+    title: "Minidrón: peso y empuje", goal: "Usar una relación para decidir un diseño.",
+    plan: [["Sesión 1", "Buscan el empuje de su motor y pesan placa, motores y batería."], ["Sesión 2", "Crean el bastidor en Plantillas y buscan que el empuje sea al menos el doble del peso."], ["Sesión 3", "Imprimen, pesan el bastidor y comparan con lo calculado."], ["Sesión 4", "Montaje y programación sin hélices. El vuelo, en interior y con supervisión."]],
+    result: "Bastidor impreso y tabla de pesos.",
+  },
+  {
+    title: "Coche de CO₂", goal: "Diseñar con un reglamento en la mano.",
+    plan: [["Sesión 1", "Leen el reglamento de su sede y anotan las medidas obligatorias."], ["Sesión 2", "Crean la base en Plantillas y corrigen lo que no coincida."], ["Sesión 3", "Rediseñan la forma y guardan una versión por cada idea."], ["Sesión 4", "Comparan versiones y defienden la elegida."]],
+    result: "Un diseño propio y su justificación.",
   },
 ];
 
@@ -106,6 +151,8 @@ export const PROBLEMS: Fact[] = [
   { title: "Queda una capa finísima", text: "El hueco acaba justo en la superficie. Alárgalo 1 mm por cada lado." },
   { title: "La pieza flota", text: "Selecciónala y pulsa D para apoyarla en el plano." },
   { title: "La tapa no entra", text: "Mide la holgura de la impresora con su pieza de prueba e imprime primero el anillo del cierre." },
+  { title: "«Encajar» dice que una pieza está bloqueada", text: "En el CanSat se suele elegir la guía transparente en vez de la lata. Ocúltala con Ctrl+H y elige lata y tapa (Mayús + clic)." },
+  { title: "La pieza queda encima y no entra", text: "Es más grande que el hueco. Resta la holgura o usa «Alinear caras» para elegir dónde va." },
   { title: "No encuentro una herramienta", text: "Ctrl+K y escribe lo que quieres hacer." },
   { title: "He estropeado el diseño", text: "Ctrl+Z, o haz clic en un paso anterior del historial." },
   { title: "Cambié de ordenador y no está", text: "Los diseños se guardan en el navegador de cada equipo. Guarda el archivo .lyl y ábrelo en el otro." },

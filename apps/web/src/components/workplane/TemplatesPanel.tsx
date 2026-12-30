@@ -16,6 +16,9 @@ import type { LidOptions } from "@/lib/lidTool";
 import { ALL_BOARD_ORDER, SBC_BOARDS, type SbcBoardType } from "@/lib/sbcBoards";
 import { BOARD_BOX_DEFAULTS, BRACKET_DEFAULTS, boardBox, boardBoxReach, bracket, freeSpot, placeBoard } from "@/lib/templates/designTemplates";
 import { CAR_DEFAULTS, carChecks, co2Car } from "@/lib/templates/co2Car";
+import { DRAWER_DEFAULTS, DRAWER_LIMITS, drawerBox, drawerBoxes } from "@/lib/templates/drawerOrganizer";
+import { buildGroupedShapeOffThread } from "@/lib/geometryWorker";
+import { canonicalizeShape } from "@/lib/workplaneShapes";
 import { DRONE_DEFAULTS, DRONE_MOTORS, droneBudget, droneFrame, type DroneMotor } from "@/lib/templates/droneFrame";
 import { numberLocale } from "@/lib/i18n";
 import { templatesText } from "@/lib/templates/templatesMessages";
@@ -23,8 +26,8 @@ import { useLanguage } from "@/lib/useLanguage";
 import type { WorkplaneShape } from "@/types/layerling";
 import "./cansat.css";
 
-type Template = "cansat" | "box" | "bracket" | "drone" | "car";
-const TEMPLATES: Template[] = ["cansat", "box", "bracket", "drone", "car"];
+type Template = "cansat" | "box" | "drawer" | "bracket" | "drone" | "car";
+const TEMPLATES: Template[] = ["cansat", "box", "drawer", "bracket", "drone", "car"];
 const BOARD_CLEARANCE = 0.4;
 const TRIANGLES = 500_000;
 const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
@@ -47,6 +50,7 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
   const [box, setBox] = useState(startBoard ? { ...BOARD_BOX_DEFAULTS, board: startBoard } : BOARD_BOX_DEFAULTS);
   const [boardInside, setBoardInside] = useState(false);
   const [angle, setAngle] = useState(BRACKET_DEFAULTS);
+  const [drawer, setDrawer] = useState(DRAWER_DEFAULTS);
   const [drone, setDrone] = useState(DRONE_DEFAULTS);
   const [car, setCar] = useState(CAR_DEFAULTS);
   const [state, setState] = useState<{ busy: boolean; tone: "ok" | "warn" | "bad"; message: string } | null>(null);
@@ -107,6 +111,19 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
         onAddShapes([placeBoard(real, box, 0, 0, { ...at, elevation: parts.boardAt })], SBC_BOARDS[box.board].name);
       }
       return problem;
+    },
+    drawer: async () => {
+      if (drawerBox(drawer).tooSmall) throw new Error(text.drawerSmall);
+      const at = freeSpot({ width: drawer.widthMm, depth: drawer.depthMm }, latest.current, defaultAxis);
+      const made: WorkplaneShape[] = [];
+      for (const { body, cavity } of drawerBoxes(drawer, at, text.drawerName)) {
+        const { group } = await buildGroupedShapeOffThread([body, cavity], TRIANGLES);
+        if (!group) throw new Error(text.changed);
+        made.push(canonicalizeShape({ ...group, name: body.name }));
+      }
+      // Todas a la vez: un solo paso en el historial.
+      onAddShapes(made, text.drawer);
+      return null;
     },
     drone: async () => {
       const size = droneFrame(drone, defaultAxis, text.drone);
@@ -177,6 +194,14 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       {measure(text.gap, box.gapMm, 0.3, 5, 0.1, (gapMm) => setBox({ ...box, gapMm }))}
       {measure(text.headroom, box.headroomMm, 8, 80, 1, (headroomMm) => setBox({ ...box, headroomMm }))}
     </>),
+    drawer: (<>
+      {measure(text.drawerWidth, drawer.widthMm, DRAWER_LIMITS.side[0], DRAWER_LIMITS.side[1], 1, (widthMm) => setDrawer({ ...drawer, widthMm }))}
+      {measure(text.drawerDepth, drawer.depthMm, DRAWER_LIMITS.side[0], DRAWER_LIMITS.side[1], 1, (depthMm) => setDrawer({ ...drawer, depthMm }))}
+      {measure(text.drawerHeight, drawer.heightMm, DRAWER_LIMITS.height[0], DRAWER_LIMITS.height[1], 1, (heightMm) => setDrawer({ ...drawer, heightMm }))}
+      {measure(text.across, drawer.across, 1, DRAWER_LIMITS.boxes, 1, (across) => setDrawer({ ...drawer, across: Math.round(across) }), text.drawerBoxes)}
+      {measure(text.deep, drawer.deep, 1, DRAWER_LIMITS.boxes, 1, (deep) => setDrawer({ ...drawer, deep: Math.round(deep) }), text.drawerBoxes)}
+      {measure(text.wall, drawer.wallMm, 1.2, 4, 0.2, (wallMm) => setDrawer({ ...drawer, wallMm }))}
+    </>),
     drone: (<>
       {choice(text.motor, drone.motor, Object.keys(DRONE_MOTORS).map((id) => [id, `${id} (Ø ${DRONE_MOTORS[id as DroneMotor].diameter.toLocaleString(numberLocale())} mm)`]), (motor) => setDrone({ ...drone, motor: motor as DroneMotor, propMm: DRONE_MOTORS[motor as DroneMotor].prop }))}
       {measure(text.prop, drone.propMm, 25, 80, 1, (propMm) => setDrone({ ...drone, propMm }))}
@@ -200,8 +225,9 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       {measure(text.screw, angle.screwMm, 2, 6, 0.5, (screwMm) => setAngle({ ...angle, screwMm }))}
     </>),
   };
-  const names: Record<Template, [string, string]> = { cansat: [text.cansat, text.cansatHint], box: [text.box, text.boxHint], bracket: [text.bracket, text.bracketHint], drone: [text.drone, text.droneHint], car: [text.car, text.carHint] };
+  const names: Record<Template, [string, string]> = { cansat: [text.cansat, text.cansatHint], box: [text.box, text.boxHint], bracket: [text.bracket, text.bracketHint], drawer: [text.drawer, text.drawerHint], drone: [text.drone, text.droneHint], car: [text.car, text.carHint] };
   const write = (value: number) => value.toLocaleString(numberLocale(), { maximumFractionDigits: 1 });
+  const bin = drawerBox(drawer);
   const budget = droneBudget(drone);
   const checks = Object.entries(carChecks(car)) as [keyof typeof text.carCheck, { ok: boolean; value: number }][];
 
@@ -225,6 +251,10 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
           </div>
           <div className="cansat-grid">{fields[template]}</div>
           {template === "cansat" && can.closure === "bayonet" && can.outerMm > BAYONET_MAX_CAN_MM ? <p className="cansat-hint">{text.bayonet.replace("{max}", String(BAYONET_MAX_CAN_MM))}</p> : null}
+          {template === "drawer" ? (<>
+            <p className={`cansat-status ${bin.tooSmall ? "bad" : bin.tooLarge ? "warn" : "ok"}`} data-testid="drawer-size">{text.drawerSize.replace("{count}", String(drawer.across * drawer.deep)).replace("{width}", write(bin.width)).replace("{depth}", write(bin.depth)).replace("{height}", write(bin.height))} {bin.tooSmall ? text.drawerSmall : bin.tooLarge ? text.drawerLarge : ""}</p>
+            <p className="cansat-hint">{text.drawerNote}</p>
+          </>) : null}
           {template === "drone" ? (<>
             <p className={`cansat-status ${budget.tone}`} data-testid="drone-budget">{text.droneBudget.replace("{frame}", write(budget.frameG)).replace("{total}", write(budget.totalG)).replace("{ratio}", write(budget.ratio))} {budget.tone === "ok" ? text.droneOk : budget.tone === "warn" ? text.droneWarn : text.droneBad}</p>
             <p className="cansat-hint">{text.droneNote}</p>

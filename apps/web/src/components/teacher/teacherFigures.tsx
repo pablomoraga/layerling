@@ -106,6 +106,7 @@ export function ClosureFigure({ id }: { id: Closure["id"] }) {
       {id === "thread" ? <path d="M50 48l7 4M50 57l7 4M50 66l7 4M150 48l-7 4M150 57l-7 4M150 66l-7 4" className="tf-accent" /> : null}
       {id === "bayonet" ? <><rect x="32" y="64" width="9" height="7" className="tf-accent-fill" /><rect x="159" y="64" width="9" height="7" className="tf-accent-fill" /><path d="M80 14a26 8 0 0 1 40 0m0 0l-8-1m8 1l1-8" className="tf-accent" /></> : null}
       {id === "click" ? <><circle cx="53" cy="68" r="5" className="tf-accent-fill" /><circle cx="147" cy="68" r="5" className="tf-accent-fill" /><path d="M100 2v14m-5-5l5 6 5-6" className="tf-accent" /></> : null}
+      {id === "hooks" ? <path d="M66 74v26l-14 0M134 74v26l14 0M52 94h-8M148 94h8" className="tf-accent" /> : null}
       {id === "screws" ? <><path d="M60 14v66M140 14v66M53 14h14M133 14h14" className="tf-accent" /></> : null}
     </svg>
   );

@@ -31,7 +31,7 @@
   .dashboard-layout > .dashboard-legal { order: 3; margin-inline: 16px; }
   /* The tools become a row over the page; the backups go under the designs. */
   .dashboard-layout > .home-sidebar { display: contents; }
-  .home-sidebar > nav { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--border-strong); }
+  .home-sidebar > nav { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--border-strong); }
   .home-sidebar > nav h2, .home-sidebar .home-tool small { display: none; }
   .home-sidebar .home-tool { flex-direction: column; gap: 4px; padding: 8px 4px; color: var(--foreground); text-align: center; }
   .home-sidebar .home-tool strong { font-size: 13px; }

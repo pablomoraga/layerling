@@ -6,13 +6,14 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createPortal } from "react-dom";
 import { comboLabel } from "@/lib/keyNames";
 import { rememberTeacher, teacherLogin, teacherSignedIn } from "@/lib/teacher/teacherAccess";
-import { CANSAT_FACTS, CLOSURES, FITS, GLOSSARY, LESSONS, LINKS, PROBLEMS, QUICK_STEPS, RUBRIC, SCREEN_ZONES, type Fact } from "@/lib/teacher/teacherContent";
+import { ASSEMBLY, CANSAT_FACTS, CLOSURES, FITS, GLOSSARY, LESSONS, LINKS, LONG_PROJECTS, PROBLEMS, PROCESS, QUICK_STEPS, RUBRIC, SCREEN_ZONES, TEMPLATES, type Fact, type Lesson } from "@/lib/teacher/teacherContent";
 import { CansatExploded, ClosureFigure, HoleFlow, OverhangFigure, ScreenMap } from "./teacherFigures";
 
 const SECTIONS = [
   { id: "start", label: "Pasos rápidos" },
   { id: "names", label: "Nombres" },
   { id: "print", label: "Imprimir bien" },
+  { id: "build", label: "Plantillas y montaje" },
   { id: "cansat", label: "CanSat" },
   { id: "lessons", label: "Clases" },
   { id: "help", label: "Soluciones" },
@@ -38,6 +39,16 @@ function Figure({ title, note, children }: { title: string; note?: string; child
   return <figure className="teacher-figure"><h3>{title}</h3>{children}{note ? <figcaption>{note}</figcaption> : null}</figure>;
 }
 
+function Lessons({ items }: { items: Lesson[] }) {
+  return items.map((lesson, index) => (
+    <article className="teacher-lesson" key={lesson.title}>
+      <header><span className="teacher-number" aria-hidden="true">{index + 1}</span><div><h3>{lesson.title}</h3><p>{lesson.goal}</p></div></header>
+      <ol>{lesson.plan.map(([time, what]) => <li key={what}><b>{time}</b><span>{what}</span></li>)}</ol>
+      <footer><b>Se llevan:</b> {lesson.result}{lesson.academy ? <> <b>Academia:</b> {lesson.academy}.</> : null}</footer>
+    </article>
+  ));
+}
+
 function Section({ id }: { id: SectionId }) {
   switch (id) {
     case "start":
@@ -61,6 +72,15 @@ function Section({ id }: { id: SectionId }) {
           <tbody>{FITS.map((fit) => <tr key={fit.gap}><th>{fit.gap}</th><td>{fit.feel}</td><td>{fit.use}</td></tr>)}</tbody></table>
         <p className="teacher-note">Son valores orientativos: cada impresora y cada plástico cambian. La pieza de prueba te da el tuyo.</p>
       </>);
+    case "build":
+      return (<>
+        <h3>Plantillas y Bricks</h3>
+        <Facts items={TEMPLATES} />
+        <h3>Montar y separar, con el botón derecho</h3>
+        <Facts items={ASSEMBLY} numbered />
+        <h3>Seguir el proceso</h3>
+        <Facts items={PROCESS} />
+      </>);
     case "cansat":
       return (<>
         <div className="teacher-split">
@@ -75,14 +95,10 @@ function Section({ id }: { id: SectionId }) {
       </>);
     case "lessons":
       return (<>
-        <p className="teacher-note">Cinco sesiones de 55 minutos. Las cuatro primeras usan un proyecto de la Academia (el birrete, arriba a la derecha).</p>
-        {LESSONS.map((lesson, index) => (
-          <article className="teacher-lesson" key={lesson.title}>
-            <header><span className="teacher-number" aria-hidden="true">{index + 1}</span><div><h3>{lesson.title}</h3><p>{lesson.goal}</p></div></header>
-            <ol>{lesson.plan.map(([time, what]) => <li key={what}><b>{time}</b><span>{what}</span></li>)}</ol>
-            <footer><b>Se llevan:</b> {lesson.result}{lesson.academy ? <> <b>Academia:</b> {lesson.academy}.</> : null}</footer>
-          </article>
-        ))}
+        <p className="teacher-note">Seis sesiones de 55 minutos. Las cinco primeras usan un proyecto de la Academia (el birrete, arriba a la derecha).</p>
+        <Lessons items={LESSONS} />
+        <h3>Proyectos de varias sesiones</h3>
+        <Lessons items={LONG_PROJECTS} />
         <h3>Rúbrica</h3>
         <table className="teacher-table"><thead><tr><th>Criterio</th><th>Empieza</th><th>Lo consigue</th><th>Destaca</th></tr></thead>
           <tbody>{RUBRIC.map((row) => <tr key={row.what}><th>{row.what}</th><td>{row.start}</td><td>{row.good}</td><td>{row.great}</td></tr>)}</tbody></table>

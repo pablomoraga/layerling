@@ -92,6 +92,8 @@ export const academyChecks = {
     any(c, (s) => s.kind === "gridfinity" && ((s.gridfinityCompartmentsX ?? 1) > 1 || (s.gridfinityCompartmentsZ ?? 1) > 1)),
   label: (c: AcademyContext) =>
     any(c, (s) => s.kind === "gridfinity" && Boolean(s.gridfinityLabelBack || s.gridfinityLabelFront || s.gridfinityLabelLeft || s.gridfinityLabelRight)),
+  drawerBoxes: (c: AcademyContext) => count(c, isDrawerBox) >= 2,
+  drawerColours: (c: AcademyContext) => new Set(allShapes(c.shapes).filter(isDrawerBox).map((s) => s.color.toLowerCase())).size >= 2,
   twoBins: (c: AcademyContext) => count(c, (s) => s.kind === "gridfinity") >= 2,
   binColours: (c: AcademyContext) => new Set(allShapes(c.shapes).filter((s) => s.kind === "gridfinity").map((s) => s.color.toLowerCase())).size >= 2,
   locked: (c: AcademyContext) => any(c, (s) => Boolean(s.locked)),
@@ -101,6 +103,9 @@ export const academyChecks = {
   cansatLid: (c: AcademyContext) => any(c, (s) => Boolean(s.lidFor)),
   cansatRing: (c: AcademyContext) => any(c, (s) => s.cansatRole === "cord"),
 };
+
+/** Una caja de la plantilla «Organizador de cajón» (templatesMessages.ts drawerName). */
+const isDrawerBox = (shape: WorkplaneShape) => /^(Caja de cajón|Drawer box) \d/.test(shape.name);
 
 const k = academyChecks;
 
@@ -209,16 +214,13 @@ const ES: CourseText = {
       id: "organizer",
       emoji: "🗄️",
       title: "Organizador de cajón",
-      goal: "Cajitas Gridfinity con compartimentos y etiquetas, para ordenar cualquier cajón.",
-      learns: "formas paramétricas, ajustes, duplicar, colores, alinear, bloquear, ocultar",
+      goal: "Cajas a la medida de tu cajón: tú pones el ancho, el fondo y el alto.",
+      learns: "medir, plantillas, medidas paramétricas, colores, bloquear, ocultar",
       minutes: 5,
       steps: [
-        { id: "bin", title: "Añade una caja Gridfinity", text: "Pulsa Ctrl+K, escribe «Gridfinity» y colócala en el plano.", keys: ["Ctrl+K"], check: k.gridfinity },
-        { id: "split", title: "Divide en compartimentos", text: "En los ajustes de la derecha, pon 2 o más compartimentos.", check: k.compartments },
-        { id: "label", title: "Añade una etiqueta", text: "Activa la repisa para etiqueta en uno de los lados.", check: k.label },
-        { id: "copy", title: "Haz otra", text: "Duplica la caja con Ctrl+D (o arrastra con Alt).", keys: ["Ctrl+D"], check: k.twoBins },
-        { id: "colour", title: "Distínguelas por color", text: "Pon un color distinto a cada caja.", check: k.binColours },
-        { id: "align", title: "Alinéalas", text: "Selecciona las dos y pulsa L para alinearlas en fila.", keys: ["L"] },
+        { id: "measure", title: "Mide tu cajón", text: "Mide por dentro el ancho, el fondo y el alto, en milímetros." },
+        { id: "create", title: "Crea las cajas", text: "Abre Plantillas, elige «Organizador de cajón», escribe las tres medidas y cuántas cajas quieres, y pulsa Crear.", check: k.drawerBoxes },
+        { id: "colour", title: "Distínguelas por color", text: "Pon un color distinto a dos de las cajas.", check: k.drawerColours },
         { id: "lock", title: "Bloquea una", text: "Selecciona una caja y bloquéala con Ctrl+L para no moverla por error.", keys: ["Ctrl+L"], check: k.locked },
         { id: "hide", title: "Oculta y muestra", text: "Oculta una caja con Ctrl+H y vuelve a mostrarla con Ctrl+Mayús+H.", keys: ["Ctrl+H", "Ctrl+Shift+H"] },
       ],
@@ -323,16 +325,13 @@ const EN: CourseText = {
       id: "organizer",
       emoji: "🗄️",
       title: "Drawer organiser",
-      goal: "Gridfinity bins with compartments and labels, to tidy up any drawer.",
-      learns: "parametric shapes, settings, duplicate, colours, align, lock, hide",
+      goal: "Boxes made to fit your drawer: you set the width, depth and height.",
+      learns: "measuring, templates, parametric sizes, colours, lock, hide",
       minutes: 5,
       steps: [
-        { id: "bin", title: "Add a Gridfinity bin", text: "Press Ctrl+K, type «Gridfinity» and place it on the workplane.", keys: ["Ctrl+K"], check: k.gridfinity },
-        { id: "split", title: "Split it into compartments", text: "In the settings on the right, set 2 or more compartments.", check: k.compartments },
-        { id: "label", title: "Add a label", text: "Turn on the label shelf on one side.", check: k.label },
-        { id: "copy", title: "Make another one", text: "Duplicate the bin with Ctrl+D (or drag with Alt).", keys: ["Ctrl+D"], check: k.twoBins },
-        { id: "colour", title: "Tell them apart", text: "Give each bin its own colour.", check: k.binColours },
-        { id: "align", title: "Line them up", text: "Select both and press L to align them in a row.", keys: ["L"] },
+        { id: "measure", title: "Measure your drawer", text: "Measure its width, depth and height inside, in millimetres." },
+        { id: "create", title: "Make the boxes", text: "Open Templates, choose «Drawer organiser», type the three sizes and how many boxes you want, and press Create.", check: k.drawerBoxes },
+        { id: "colour", title: "Tell them apart", text: "Give two of the boxes different colours.", check: k.drawerColours },
         { id: "lock", title: "Lock one", text: "Select a bin and lock it with Ctrl+L so it cannot be moved by mistake.", keys: ["Ctrl+L"], check: k.locked },
         { id: "hide", title: "Hide and show", text: "Hide a bin with Ctrl+H and show it again with Ctrl+Shift+H.", keys: ["Ctrl+H", "Ctrl+Shift+H"] },
       ],

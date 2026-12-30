@@ -186,6 +186,7 @@ import { RENDER_LAYER_HELPERS, setObjectRenderLayer, activeClippingPlanes, hasAc
 import { MIN_SHAPE_SIZE, partColorsDrawn, RENDER_LAYER_PREVIEWS, overhangUniforms, setEdgeLineStyle, setStrongHoles, setHoleColor, setFlushFaces, syncFlushHatchOverlay, setTextureLookShape, setRulerInchScale, MODIFIER_EDGE_DEPTH_PULL, clamp, selectionFrameForShapes, turnCentreForFrame, refreshFrozenObjectMatrix, updateShapeObjectTransform, applySectionClipping, rebuildShapes, setShapeColorPreview, syncSectionCapColorPreview, withColorPreviewSuspended, rebuildModifierEdges, setModifierEdgeHover, rebuildSelectionHelpers, cadFacePickLayerMesh, syncCadFaceLayer, syncBentTubeSegment, TRANSPARENT_SOLID_OPACITY, createShapeObject, onGroupDisplayReady, tagsShownTurnedNow, suspendTagTurn, turnTagsShown, shownShapes, rulerMarkSizePatch, firstShapeById, tapeShapeTopologyKey } from "./workplane/viewportShapeObjects";
 import { getPresentationBackground, subscribeToPresentationBackground } from "@/lib/presentationBackground";
 import type { PresentationText } from "@/lib/presentationText";
+import { LOOK_AROUND_EVENT, lookAroundStep } from "@/lib/lookAround"; // [mis-mejoras]
 import { movePivotToDepthUnder, WorkspaceSettings, createThreeScene, rebuildWorkplane, setOwnBackground, showWorkplanePlates, syncWorkplaneHoverPreview, syncShapeWorkplanePreview, updateSectionPlaneHelper, syncSplitPlane, updateSplitPlaneArrowScale, type SplitConnectorMarks, disposeOrbitControls, disposeViewportScene } from "./workplane/viewportScene";
 import { pointInsideOutline } from "@/lib/screenHull";
 import { editorEditKeysHeld, editorKeysHeld, isNonTextControl, isTypingTarget, spaceMouseHeld } from "@/lib/editorKeyTargets";
@@ -3164,6 +3165,8 @@ export function WorkplaneViewport({
   const sectionMeasureModeRef = useRef(false);
   /** The turntable: when it turned last, or null when it stands. */
   const turntableRef = useRef<{ at: number; held: boolean } | null>(null);
+  /** [mis-mejoras] «Ver en 360°» (lookAround.ts): los grados que quedan, o null. */
+  const lookAroundRef = useRef<{ at: number; left: number } | null>(null);
   /** The view as the presentation found it, given back when it ends (#2974). */
   const presentationViewRef = useRef<PresentationCameraSnapshot | null>(null);
   sectionMeasureModeRef.current = sectionMeasureMode;
@@ -5559,6 +5562,20 @@ export function WorkplaneViewport({
     const releaseTurntable = () => { if (turntableRef.current) turntableRef.current.held = false; };
     state.controls.addEventListener("start", holdTurntable);
     state.controls.addEventListener("end", releaseTurntable);
+    // [mis-mejoras] Una vuelta alrededor de lo elegido; tocar la vista o pulsar Esc la para.
+    const stopLookAround = () => { lookAroundRef.current = null; };
+    const stopLookAroundOnKey = (event: KeyboardEvent) => { if (event.key === "Escape") stopLookAround(); };
+    const startLookAround = (event: Event) => {
+      const bounds = selectionBounds(state, (event as CustomEvent<string[]>).detail);
+      if (!bounds) return;
+      letGoOfHeldView();
+      frameBounds(state, bounds);
+      lookAroundRef.current = { at: performance.now(), left: 360 };
+      state.needsRender = true;
+    };
+    state.controls.addEventListener("start", stopLookAround);
+    window.addEventListener(LOOK_AROUND_EVENT, startLookAround);
+    window.addEventListener("keydown", stopLookAroundOnKey, true);
     window.layerlingTurntable = (on, onlyIds) => {
       if (on === true) {
         // The turntable turns the view, so it lets a view held to one side go where it is (viewLock.ts).
@@ -5805,6 +5822,13 @@ export function WorkplaneViewport({
           state.needsRender = true;
         }
       }
+      const lookAround = lookAroundRef.current;
+      if (lookAround && !state.cameraTurn) {
+        const step = lookAroundStep(lookAround.left, now - lookAround.at);
+        lookAroundRef.current = step.left > 0 ? { at: now, left: step.left } : null;
+        orbitViewBy(state, -step.turn, 0);
+        state.needsRender = true;
+      }
       state.controls.dampingFactor = timedCameraDamping(now - lastFrameAt);
       lastFrameAt = now;
       const controlsChanged = state.controls.update();
@@ -5980,6 +6004,9 @@ export function WorkplaneViewport({
       delete window.layerlingTurntable;
       delete window.layerlingTurnPictures;
       delete window.layerlingColorsDrawn;
+      state.controls.removeEventListener("start", stopLookAround);
+      window.removeEventListener(LOOK_AROUND_EVENT, startLookAround);
+      window.removeEventListener("keydown", stopLookAroundOnKey, true);
       state.controls.removeEventListener("start", holdTurntable);
       state.controls.removeEventListener("end", releaseTurntable);
       turntableRef.current = null;

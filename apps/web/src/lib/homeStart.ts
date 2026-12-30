@@ -1,7 +1,7 @@
 /** [mis-mejoras] La entrada de la aplicación: textos y el panel con el que se abre un diseño nuevo. */
 import type { Language } from "@/lib/i18n";
 
-export const START_PANELS = ["cansat", "electronics", "templates", "academy"] as const;
+export const START_PANELS = ["cansat", "electronics", "templates", "academy", "bricks"] as const;
 export type StartPanel = (typeof START_PANELS)[number];
 const KEY = "layerling.startPanel";
 const PROJECT_KEY = "layerling.startProject";
@@ -53,7 +53,8 @@ export function readCourseProgress(): Record<string, { step: number; finished: b
 const ES = {
   hello: "¿Qué quieres diseñar hoy?", nav: "Empezar con", data: "Copias y archivos",
   cansat: "CanSat", cansatHint: "Lata, tapas y paracaídas", electronics: "Electrónica", electronicsHint: "Placas y sensores Keyestudio",
-  templates: "Plantillas", templatesHint: "Cajas y soportes a medida", academy: "Aprender", academyHint: "Proyectos y guías",
+  templates: "Plantillas", templatesHint: "Cajón, cajas, dron y coche", academy: "Aprender", academyHint: "Proyectos y guías",
+  bricks: "Bricks", bricksHint: "Piezas de construcción",
   learnTitle: "¿Qué quieres aprender?", learnIntro: "Elige un proyecto y el programa te guía paso a paso mientras lo haces.", close: "Cerrar",
   projects: "Proyectos guiados", guides: "Guías", finished: "Terminado",
   quick: "Guía rápida", quickHint: "Lo más usado y sus atajos", full: "Guía completa", fullHint: "Todo el programa, por temas",
@@ -62,7 +63,8 @@ const ES = {
 const EN: typeof ES = {
   hello: "What do you want to design today?", nav: "Start with", data: "Backups and files",
   cansat: "CanSat", cansatHint: "Can, lids and parachute", electronics: "Electronics", electronicsHint: "Keyestudio boards and sensors",
-  templates: "Templates", templatesHint: "Boxes and brackets to size", academy: "Learn", academyHint: "Projects and guides",
+  templates: "Templates", templatesHint: "Drawer, boxes, drone and car", academy: "Learn", academyHint: "Projects and guides",
+  bricks: "Bricks", bricksHint: "Construction parts",
   learnTitle: "What do you want to learn?", learnIntro: "Pick a project and the program guides you step by step as you make it.", close: "Close",
   projects: "Guided projects", guides: "Guides", finished: "Finished",
   quick: "Quick guide", quickHint: "What you use most, and its shortcuts", full: "Full guide", fullHint: "The whole program, by topic",
