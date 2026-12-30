@@ -45,3 +45,32 @@
   .dashboard-main .dashboard-action-tile { gap: 10px; padding: 12px; }
   .dashboard-main .dashboard-action-tile .dashboard-action-thumb { display: none; }
 }
+
+/* Ilustraciones */
+.home-art { display: block; flex: none; }
+.dashboard-main .dashboard-action-tile .dashboard-action-icon, .dashboard-main .dashboard-action-tile.create .dashboard-action-icon { width: 60px; height: 60px; background: transparent; }
+.dashboard-main .dashboard-action-tile.create .dashboard-action-icon { background: rgb(255 255 255 / 92%); border-radius: 12px; }
+@media (max-width: 560px) { .dashboard-main .dashboard-action-icon .home-art { width: 48px; height: 48px; } }
+
+/* «Aprender» */
+.learn-menu { margin: auto; width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--panel); color: var(--foreground); }
+.learn-menu::backdrop { background: rgb(15 25 38 / 55%); }
+.learn-body { padding: 20px 22px 24px; }
+.learn-menu header { display: flex; align-items: center; gap: 14px; }
+.learn-menu header div { flex: 1; }
+.learn-menu h2 { margin: 0; font-size: 22px; }
+.learn-menu p { margin: 2px 0 0; color: var(--muted-strong); font-size: 14px; }
+.learn-menu h3 { margin: 22px 0 10px; font-size: 15px; }
+.learn-close { align-self: flex-start; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.learn-menu ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.learn-menu li { display: flex; gap: 14px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 10px; }
+.learn-menu li > div { display: grid; flex: 1; gap: 4px; align-content: start; font-size: 13.5px; line-height: 1.4; }
+.learn-menu strong { font-size: 15px; }
+.learn-menu small { color: var(--muted-strong); font-size: 12.5px; }
+.learn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.learn-actions button { padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 7px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.learn-actions button.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+.learn-guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.learn-guides > * { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.learn-guides span { display: grid; }
+.learn-guides > *:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }

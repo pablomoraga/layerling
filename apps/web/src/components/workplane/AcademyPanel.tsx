@@ -7,6 +7,7 @@
  */
 import { Check, ChevronDown, ChevronUp, GraduationCap, RotateCcw, SkipForward, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { takeStartProject } from "@/lib/homeStart";
 import { comboLabel } from "@/lib/keyNames";
 import type { Language } from "@/lib/i18n";
 import type { WorkplaneShape } from "@/types/layerling";
@@ -95,6 +96,15 @@ export function AcademyPanel({
       projects: { ...current.projects, [id]: { step: 0, done: [], baseline: shapes.map((shape) => shape.id), finished: false } },
     }));
   const resume = (id: string) => setProgress((current) => ({ ...current, active: id }));
+  // The project picked on the start page.
+  useEffect(() => {
+    const asked = takeStartProject();
+    if (!asked || !text.projects.some((entry) => entry.id === asked.project)) return;
+    if (asked.again || !progress.projects[asked.project]) start(asked.project);
+    else resume(asked.project);
+    // Once, when the panel opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const toCatalog = () => setProgress((current) => ({ ...current, active: null }));
 
   const finishedCount = text.projects.filter((entry) => progress.projects[entry.id]?.finished).length;

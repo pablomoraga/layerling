@@ -114,6 +114,7 @@ import { findNewerRevision, openProjectShapesDatabase, PROJECT_SHAPE_RESOURCES_S
 import { sessionRaisePolicy } from "@/lib/projectShapesRaisePolicy";
 import { LEGACY_PROJECT_SHAPES_MIGRATED_KEY, migrateLegacyProjectShapes, migrateLegacyStorageKeys } from "@/lib/storageMigration";
 import { useLanguage } from "@/lib/useLanguage";
+import { HomeArt } from "@/components/HomeArt"; // [mis-mejoras]
 import { HomeHeading, HomeSidebar } from "@/components/HomeSidebar"; // [mis-mejoras]
 import { waitForInputPause, watchUserInput } from "@/lib/inputPause";
 import { createLocalId } from "@/lib/localIds";
@@ -8612,29 +8613,29 @@ function Dashboard({
 
       <div className="dashboard-layout">
         {/* [mis-mejoras] The backup buttons of the designs' line, moved here. */}
-        <HomeSidebar onStart={onCreate}>
+        <HomeSidebar onStart={onCreate} onContinue={onWorkspace}>
             <button
               className="dashboard-select dashboard-backup-button"
               type="button"
               title={t(activeSection === "shared" ? "dashboard.downloadAllServerTitle" : "dashboard.backupAllTitle")}
               onClick={activeSection === "shared" ? onBackupAllServer : onBackupAll}
             >
-              <Archive size={17} />
+              <HomeArt name="disk" size={28} />
               <span>{t("dashboard.backupAll")}</span>
             </button>
             {activeSection !== "shared" && localDesigns.length > 0 ? (
               <button className="dashboard-select dashboard-backup-button" type="button" title={t("dashboard.designListTitle")} onClick={onSaveDesignList}>
-                <FileSpreadsheet size={17} />
+                <HomeArt name="list" size={28} />
                 <span>{t("dashboard.designList")}</span>
               </button>
             ) : null}
             {/* Also there with no designs yet: a new computer is where a backup is restored. */}
             <button className="dashboard-select dashboard-backup-button" type="button" title={t("dashboard.restoreBackupTitle")} onClick={onRestoreBackup}>
-              <ArchiveRestore size={17} />
+              <HomeArt name="restore" size={28} />
               <span>{t("dashboard.restoreBackup")}</span>
             </button>
             <button className="dashboard-select dashboard-backup-button" type="button" title={t("backups.allTitle")} onClick={() => onShowBackups(null)}>
-              <History size={17} />
+              <HomeArt name="versions" size={28} />
               <span>{t("backups.title")}</span>
             </button>
         </HomeSidebar>
@@ -8680,21 +8681,20 @@ function Dashboard({
           <div className="dashboard-actions-band">
             <button className="dashboard-action-tile create" type="button" onClick={onCreate}>
               <span className="dashboard-action-icon">
-                <Plus size={25} strokeWidth={2.8} />
+                <HomeArt name="create" size={56} />
               </span>
               <span>{t("dashboard.createDesign")}</span>
             </button>
             <button className="dashboard-action-tile" type="button" onClick={onWorkspace}>
               <span className="dashboard-action-icon">
-                <Clock3 size={24} strokeWidth={2.4} />
+                <HomeArt name="resume" size={56} />
               </span>
               <span>{t("dashboard.continueWorkplane")}</span>
               {latestThumbnailUrl ? <img className="dashboard-action-thumb" src={latestThumbnailUrl} alt="" /> : null}
             </button>
             <button className="dashboard-action-tile" type="button" onClick={onImportFile}>
               <span className="dashboard-action-icon">
-                {/* The same picture as the import button in the editor. */}
-                <ToolbarImportIcon width={30} height={30} />
+                <HomeArt name="open" size={56} />
               </span>
               <span>{t("dashboard.importGeometry")}</span>
             </button>

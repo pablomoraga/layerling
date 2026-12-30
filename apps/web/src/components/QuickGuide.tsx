@@ -10,7 +10,7 @@ import {
   Keyboard, Layers, LayoutGrid, Lock, LogOut, Move, Redo2, Rocket, Rotate3d, RotateCw, Ruler, Save, Search, Spline,
   Trash2, Umbrella, Undo2, Ungroup, Upload, X, ZoomIn, type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { comboLabel } from "@/lib/keyNames";
 import { scrollIntoViewSmooth } from "@/lib/scrollIntoView";
@@ -36,10 +36,17 @@ function keysText(item: GuideItem) {
   return (item.keys ?? []).map((combo) => comboLabel(combo)).join(" · ");
 }
 
-export function QuickGuide({ onOpenShortcuts }: { onOpenShortcuts?: () => void }) {
+/** `startOpen`: opened from the start page, without its button; `onClosed` when it is put away. */
+export function QuickGuide({ onOpenShortcuts, startOpen = false, onClosed }: { onOpenShortcuts?: () => void; startOpen?: boolean; onClosed?: () => void }) {
   const language = useLanguage();
   const text = quickGuideText(language);
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(startOpen);
+  const closed = useRef(onClosed);
+  useEffect(() => { closed.current = onClosed; });
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    if (!next) closed.current?.();
+  }, []);
   const [query, setQuery] = useState("");
   const [hovered, setHovered] = useState<GuideItem | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -59,7 +66,7 @@ export function QuickGuide({ onOpenShortcuts }: { onOpenShortcuts?: () => void }
       window.removeEventListener("keydown", onKey, true);
       window.clearTimeout(focus);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   const sections = useMemo(() => {
     const needle = normalize(query.trim());
@@ -80,16 +87,16 @@ export function QuickGuide({ onOpenShortcuts }: { onOpenShortcuts?: () => void }
 
   return (
     <>
-      <button
+      {startOpen ? null : <button
         type="button"
         className={open ? "quick-guide-button active" : "quick-guide-button"}
         title={text.buttonHint}
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpen(!open)}
       >
         <BookOpen size={13} aria-hidden="true" />
         <span>{text.button}</span>
-      </button>
+      </button>}
       {open && typeof document !== "undefined"
         ? createPortal(
             <div className="quick-guide-backdrop" onPointerDown={(event) => event.target === event.currentTarget && setOpen(false)}>
