@@ -1,5 +1,8 @@
 // [mis-mejoras] Plantillas, versiones dentro del diseño, revisión de vuelo y espacio del profesor.
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { setManifoldAssetBase } from "@/lib/editorMeshCore";
 import { CAN_DEFAULTS, cansatCanBody, isLooseLid, radialExtent } from "@/lib/cansat/cansatParts";
 import { checkEnvelope } from "@/lib/cansat/cansatRules";
 import { FLIGHT_MANUAL, flightReview } from "@/lib/cansat/flightReview";
@@ -210,4 +213,47 @@ describe("el nombre propio", () => {
     expect(ownBrandText("es", "dashboard.sponsor", "Donar a layerling")).toBe("Donar a layerling");
     expect(originalBrandText("Abrir en TrazoCube")).toBe("Abrir en layerling");
   });
+});
+
+describe("vista explosionada", () => {
+  const box = (min: [number, number, number], max: [number, number, number]) => ({ min, max });
+  it("saca lo de dentro, deja la tapa encima y no mezcla el orden", async () => {
+    const { explodeOffsets } = await import("@/lib/explodedView");
+    const can = box([0, 0, 0], [60, 100, 60]);
+    const board = box([10, 30, 10], [50, 70, 50]);
+    const lid = box([0, 100, 0], [60, 105, 60]);
+    const offsets = explodeOffsets([lid, board, can], "y", 10);
+    expect(offsets).toEqual([60, 80, 0]);
+  });
+  it("sube juntas las piezas iguales y deja quietas las que están al lado", async () => {
+    const { explodeOffsets } = await import("@/lib/explodedView");
+    const base = box([0, 0, 0], [50, 5, 50]);
+    const screws = [2, 40].map((x) => box([x, 3, 2], [x + 4, 12, 6]));
+    const beside = box([80, 0, 0], [90, 20, 10]);
+    const [still, one, two, apart] = explodeOffsets([base, ...screws, beside], "y", 10);
+    expect([still, one, two, apart]).toEqual([0, 12, 12, 0]);
+    expect(explodeOffsets([], "x")).toEqual([]);
+  });
+});
+
+describe("las tapas en la vista explosionada", () => {
+  it("pone cada tapa sobre el extremo para el que se hizo y no cambia la original", async () => {
+    setManifoldAssetBase(pathToFileURL(path.resolve("node_modules/manifold-3d") + path.sep).href);
+    const { withLidsInPlace } = await import("@/lib/explodedLids");
+    const { lidForShapes, normalizeLidOptions } = await import("@/lib/lidTool");
+    const { lidBodyUp } = await import("@/lib/lidGroup");
+    const body = { id: "tube", name: "Tubo", kind: "tube", color: "#2f86dd", x: 0, z: 0, width: 60, depth: 60, height: 100, size: 60, rotation: 0, elevation: 0, bevel: 2 } as never as import("@/types/layerling").WorkplaneShape;
+    const options = { type: "cap" };
+    const made = await lidForShapes([body], normalizeLidOptions(options));
+    expect(made.lid, made.error).toBeTruthy();
+    const lid = { ...made.lid!, id: "lid", x: 90, lidFor: { body: "tube", options, up: lidBodyUp(body) } };
+    const under = { ...lid, id: "under", x: -90, lidFor: { ...lid.lidFor, up: [0, -1, 0] as [number, number, number] } };
+    const [, top, bottom] = await withLidsInPlace([body, lid, under]);
+    const middle = (shape: { elevation?: number; height: number }) => (shape.elevation ?? 0) + shape.height / 2;
+    expect([top!.x, top!.z, bottom!.x, bottom!.z].every((value) => Math.abs(value) < 0.1)).toBe(true);
+    expect(middle(top!)).toBeGreaterThan(90);
+    expect(middle(bottom!)).toBeLessThan(10);
+    expect(middle(top!) + middle(bottom!)).toBeCloseTo(100, 1);
+    expect(lid.x).toBe(90);
+  }, 60000);
 });

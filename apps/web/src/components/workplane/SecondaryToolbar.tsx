@@ -20,7 +20,7 @@ import { ShapeMenuPanel } from "@/components/workplane/ShapeMenuPanel";
 import { MyShapeTileButton } from "@/components/workplane/MyShapesSection";
 import { ShapeLibraryList } from "@/components/workplane/ShapeLibraryList";
 import { LIBRARY_TOOL_IDS, storeRecentShape } from "@/lib/shapeLibrarySections";
-import { AlertTriangle, ClipboardPaste, Copy, Eraser, PanelLeft, ArchiveRestore, ArrowDownToLine, ArrowLeftRight, Baseline, BookmarkPlus, ArrowUpFromLine, BookOpen, Check, CircleHelp, Percent, Circle as CircleIcon, Eye, Cylinder, Download, EyeOff, FilePlus2, FileText, Hexagon as HexagonIcon, FolderPlus, ListTree, Maximize2, Minimize2, Palette, Pentagon as PentagonIcon, Pin, PinOff, Presentation, Rotate3d, Route as RouteIcon, ScanEye, Search, Sparkles, Split, Square as SquareIcon, Star as StarIcon, Triangle as TriangleIcon, X } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, Copy, Eraser, PanelLeft, ArchiveRestore, ArrowDownToLine, ArrowLeftRight, Baseline, BookmarkPlus, ArrowUpFromLine, BookOpen, Check, CircleHelp, Percent, Circle as CircleIcon, Eye, Cylinder, Download, EyeOff, FilePlus2, FileText, Hexagon as HexagonIcon, FolderPlus, ListTree, Maximize2, Minimize2, Palette, Pentagon as PentagonIcon, Pin, PinOff, Presentation, Rotate3d, Route as RouteIcon, ScanEye, Search, Sparkles, Split, Square as SquareIcon, Star as StarIcon, Triangle as TriangleIcon, UnfoldVertical, X } from "lucide-react";
 import { OPEN_FILE_BACKUPS_EVENT } from "@/lib/fileBackups";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -31,6 +31,7 @@ import { getLanguage, t, type MessageKey } from "@/lib/i18n";
 import { historyTreeText } from "@/lib/historyTree/historyTreeMessages";
 import { cansatText } from "@/lib/cansat/cansatMessages"; // [mis-mejoras]
 import { useLanguage } from "@/lib/useLanguage";
+import { askExplodedView, explodedText } from "@/lib/explodedView"; // [mis-mejoras]
 import { useBrandLogoSrc } from "@/lib/useBrandLogoSrc";
 import { useSimpleMode } from "@/lib/useSimpleMode";
 import { simpleModeKeepsShape, simpleModeKeepsTool } from "@/lib/simpleMode";
@@ -1732,6 +1733,7 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
       ...selectionSetNames.map((name) => plain(`selection-set:${name}`, t("selectionSets.command", { name }), t("shortcuts.group.selection"), true, () => onSelectSet(name), { icon: BookmarkPlus })),
       plain("notes", t("visibility.notes"), visibilityGroup, noteCount > 0, onToggleNotes, { icon: notesVisible ? Eye : EyeOff, active: notesVisible }),
       plain("overhangs", t("visibility.overhangs", { angle: overhangAngle }), visibilityGroup, true, onToggleOverhangs, { icon: AlertTriangle, active: overhangsVisible }),
+      plain("exploded-view", explodedText(toolbarLanguage).title, visibilityGroup, true, askExplodedView, { icon: UnfoldVertical }), // [mis-mejoras]
       // Hide or show the plate and its grid with a key of one's own, like the eye over the grid in the view bar (Discussion #2545).
       plain("toggle-workplane", t("camera.hideWorkplane"), t("shortcuts.group.view"), true, () => window.dispatchEvent(new Event("layerling:toggle-workplane")), { icon: GridEyeIcon }),
       plain("look-onto-workplane", t("camera.lookOntoWorkplane"), t("shortcuts.group.view"), true, () => window.dispatchEvent(new Event("layerling:look-onto-workplane")), { icon: ScanEye }),
@@ -2380,6 +2382,20 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
               >
                 <AlertTriangle size={20} aria-hidden="true" className={overhangsVisible ? "overhang-menu-icon active" : "overhang-menu-icon"} />
                 <strong>{t("visibility.overhangs", { angle: overhangAngle })}</strong>
+              </button>
+              {/* [mis-mejoras] */}
+              <button
+                className="visibility-dropdown-action"
+                type="button"
+                role="menuitem"
+                data-testid="open-exploded-view"
+                onClick={() => {
+                  setVisibilityOpen(false);
+                  askExplodedView();
+                }}
+              >
+                <UnfoldVertical size={20} aria-hidden="true" />
+                <strong>{explodedText(toolbarLanguage).title}</strong>
               </button>
               <div className="visibility-dropdown-help">
                 <span>{t("visibility.eyeAgain")}</span>

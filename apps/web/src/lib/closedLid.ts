@@ -87,7 +87,7 @@ export function lidGoesStraightDown(given: Partial<Record<keyof LidOptions, unkn
 }
 
 /** What Make lid made the lid for: the body as it stands, without what the lid itself put into its group. */
-function lidTargets(body: WorkplaneShape): WorkplaneShape[] {
+export function lidTargets(body: WorkplaneShape): WorkplaneShape[] {
   const bare = lidBodyUnderTexture(body);
   const box = lidGroupBody(bare, isLidBox);
   if (box) return [box];

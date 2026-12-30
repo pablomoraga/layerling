@@ -311,6 +311,7 @@ import { carryShapePivot, heightPatchKeepingBase, pivotAfterJoin, shapeIsTurned,
 import { createLocalId } from "@/lib/localIds";
 import { canEditGroupAtLevel, mcpOpenGroupSummary, openGroupLevelsStillOpen, openGroupPartOrder, trackOpenGroupLevels, type OpenGroupLevel } from "@/lib/openGroupParts";
 import type { TapeMeasurementsAnswer, TapeMeasurementsRequest } from "@/lib/tapeLengthEdit";
+import { EXPLODED_VIEW_EVENT } from "@/lib/explodedView"; // [mis-mejoras]
 import { distinctServerPlateBaseName, exportNameAsksForNewFile, exportNameWithAddition, plateExportName, plateNameEndings, projectExportFileName, projectNameWithSuffix, shortenPickerFileName, sliceStartSafe } from "@/lib/exportNames";
 import { useEditorNotice } from "@/components/workplane/useEditorNotice";
 import { rotateSketchPoints, selectedClosedSketchPoints } from "@/lib/sketchRotation";
@@ -563,6 +564,7 @@ const CableChannelPanel = lazyPanel(() => import("./workplane/CableChannelPanel"
 const IconTagPanel = lazyPanel(() => import("@/components/workplane/IconTagPanel").then((module) => module.IconTagPanel));
 // [mis-mejoras] CanSat panel.
 const AcademyPanel = lazyPanel(() => import("@/components/workplane/AcademyPanel").then((m) => m.AcademyPanel)); // [mis-mejoras]
+const ExplodedView = lazyPanel(() => import("@/components/workplane/ExplodedView").then((m) => m.ExplodedView)); // [mis-mejoras]
 const HistoryTimelinePanel = lazyPanel(() => import("@/components/workplane/HistoryTimelinePanel").then((m) => m.HistoryTimelinePanel)); // [mis-mejoras]
 const TemplatesPanel = lazyPanel(() => import("@/components/workplane/TemplatesPanel").then((module) => module.TemplatesPanel)); // [mis-mejoras]
 const ElectronicsPanel = lazyPanel(() => import("@/components/workplane/ElectronicsPanel").then((module) => module.ElectronicsPanel)); // [mis-mejoras]
@@ -4150,6 +4152,12 @@ export function LayerlingEditor({
   const [templateBoard, setTemplateBoard] = useState<SbcBoardType | null>(null); // [mis-mejoras] the box asked for in Electrónica
   const versionsText = useMemo(() => versionsFileText(projectAttachments), [projectAttachments]); // [mis-mejoras]
   const [academyOpen, setAcademyOpen] = useState(false); // [mis-mejoras]
+  const [explodedOpen, setExplodedOpen] = useState(false); // [mis-mejoras]
+  useEffect(() => {
+    const open = () => setExplodedOpen(true);
+    window.addEventListener(EXPLODED_VIEW_EVENT, open);
+    return () => window.removeEventListener(EXPLODED_VIEW_EVENT, open);
+  }, []);
   const [historyTreeRequest, setHistoryTreeRequest] = useState(0); // [mis-mejoras]
   const [toolInsertPanelOpen, setToolInsertPanelOpen] = useState(false);
   // The tool insert the window was opened again for from its properties panel (Discussion #2427); null makes a new one.
@@ -36240,6 +36248,7 @@ export function LayerlingEditor({
       {viewMode.mode ? <ViewModeExit mode={viewMode.mode} onLeave={() => viewMode.set(null)} turntable={turntable} onTurntable={sketchActive ? undefined : () => setTurntable((on) => !on)} saving={turnSaving} backgroundOpen={presentationBackgroundOpen} onBackgroundOpenChange={setPresentationBackgroundOpen} textOpen={presentationTextOpen} onTextOpenChange={setPresentationTextOpen} projectId={projectId ?? null} /> : null}
       {presentationOn && !sketchActive ? <PresentationTextBox projectId={projectId ?? null} /> : null}
       <AppFooter variant="editor" focusFooterPeek={focusMode.active && !viewMode.mode} showHoverHints={workspaceSettings.showHoverHints || workspaceSettings.hoverHintsOffOnWorkplaneOnly} hoverHintsSkip={workspaceSettings.showHoverHints ? undefined : onTheWorkplane} toolCards={workspaceSettings.showToolCards} placing={Boolean(cruiseAsset || sketchCruisePrimitive)} version={LYL_CREATED_WITH_VERSION} onBugReport={footerHandlers.onBugReport} center={quickGuide} memoryMeter={meterInFooter ? memoryMeter : null} />
+      {explodedOpen && !historyViewState ? <ExplodedView shapes={shapes} name={projectName} onClose={() => setExplodedOpen(false)} /> : null}
       {/* [mis-mejoras] Academia: tutorial práctico. */}
       {academyOpen && !historyViewState ? (
         <AcademyPanel

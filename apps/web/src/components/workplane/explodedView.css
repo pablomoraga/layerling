@@ -1,0 +1,24 @@
+/* [mis-mejoras] La vista explosionada. */
+.exploded-view { width: min(1100px, calc(100vw - 24px)); height: min(820px, calc(100dvh - 24px)); max-width: none; max-height: none; margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--panel); color: var(--foreground); }
+.exploded-view::backdrop { background: rgb(15 25 38 / 55%); }
+.exploded-body { display: flex; flex-direction: column; height: 100%; }
+.exploded-view header { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px 10px; }
+.exploded-view header div { flex: 1; }
+.exploded-view h2 { margin: 0; font-size: 20px; }
+.exploded-view p { margin: 2px 0 0; color: var(--muted-strong); font-size: 13.5px; }
+.exploded-close { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.exploded-close:hover { background: var(--own-hover); }
+.exploded-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(color-mix(in srgb, var(--primary) 5%, var(--panel)), color-mix(in srgb, var(--primary) 12%, var(--panel))); }
+.exploded-stage canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+.exploded-stage > small { position: absolute; z-index: 1; bottom: 8px; left: 14px; color: var(--muted-strong); font-size: 12px; pointer-events: none; }
+.exploded-stage > p { display: grid; place-items: center; height: 100%; margin: 0; padding: 24px; font-size: 15px; text-align: center; }
+.exploded-view footer { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding: 14px 18px 16px; }
+.exploded-view footer > p { flex-basis: 100%; }
+.exploded-amount { display: flex; flex: 1 1 260px; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; }
+.exploded-amount input { flex: 1; min-width: 90px; accent-color: var(--primary); }
+.exploded-amount output { min-width: 48px; text-align: end; font-variant-numeric: tabular-nums; }
+.exploded-axis { display: flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.exploded-axis button { padding: 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
+.exploded-axis button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.exploded-save { display: flex; gap: 8px; align-items: center; padding: 9px 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.exploded-save:hover { background: var(--own-hover); }

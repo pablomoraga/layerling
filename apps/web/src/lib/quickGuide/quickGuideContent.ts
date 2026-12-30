@@ -129,6 +129,7 @@ const ES: GuideText = {
       intro: "Cuando no encuentras algo.",
       items: [
         { icon: "search", title: "Buscar cualquier herramienta", text: "Escribe lo que quieres hacer y TrazoCube te muestra la herramienta.", keys: ["Ctrl+K"] },
+        { icon: "search", title: "Ver cómo va montado", text: "Con Ctrl+K escribe «Vista explosionada» (también al final del menú del ojo): un deslizador separa las piezas y puedes guardar la imagen.", keys: ["Ctrl+K"] },
         { icon: "help", title: "Ayuda interactiva", text: "Señala cualquier botón y te explica para qué sirve.", keys: ["Shift+F1"] },
         { icon: "save", title: "Guardar", text: "Guarda el diseño ahora (también se guarda solo).", keys: ["Ctrl+S"] },
         { icon: "import", title: "Importar", text: "Trae un STL, 3MF, SVG o imagen al diseño.", keys: ["Ctrl+I"] },
@@ -231,6 +232,7 @@ const EN: GuideText = {
       intro: "When you cannot find something.",
       items: [
         { icon: "search", title: "Find any tool", text: "Type what you want to do and TrazoCube shows you the tool.", keys: ["Ctrl+K"] },
+        { icon: "search", title: "See how it fits together", text: "Press Ctrl+K and type “Exploded view” (also last in the eye menu): a slider moves the parts apart, and you can save the picture.", keys: ["Ctrl+K"] },
         { icon: "help", title: "Interactive help", text: "Point at any button and it explains what it is for.", keys: ["Shift+F1"] },
         { icon: "save", title: "Save", text: "Saves the design now (it also saves by itself).", keys: ["Ctrl+S"] },
         { icon: "import", title: "Import", text: "Brings an STL, 3MF, SVG or image into the design.", keys: ["Ctrl+I"] },
