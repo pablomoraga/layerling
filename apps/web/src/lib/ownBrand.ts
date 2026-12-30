@@ -23,7 +23,7 @@ const SHOWN = process.env.NEXT_PUBLIC_OWN_BRAND !== "off";
 
 export function ownBrandText(language: Language, key: string, text: string, shown = SHOWN): string {
   if (!shown) return text;
-  if (key === "brand.tagline") return language === "es" ? `Mejoras de ${OWN_AUTHOR}` : language === "en" ? `Improved by ${OWN_AUTHOR}` : text;
+  if (key === "brand.tagline") return language === "es" ? "Para impresión 3D" : language === "en" ? "For 3D printing" : text;
   if (!/layerling/i.test(text) || ABOUT_THE_ORIGINAL.some((start) => key.startsWith(start))) return text;
   return text.replace(NAME, (word) => (word === "LAYERLING" ? OWN_NAME.toUpperCase() : OWN_NAME));
 }
@@ -35,3 +35,6 @@ export const ownNotice = (language: Language) =>
   language === "es"
     ? { before: "Versión independiente basada en ", after: ". No es la oficial.", code: "Código" }
     : { before: "Independent version based on ", after: ". Not the official one.", code: "Source" };
+
+/** Cómo se presenta el programa en los archivos 3MF. */
+export const THREEMF_APPLICATION = SHOWN ? OWN_NAME : "layerling";

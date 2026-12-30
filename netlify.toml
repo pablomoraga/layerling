@@ -1,6 +1,6 @@
 # [mis-mejoras] Despliegue en Netlify como web estática (npm run export).
 [build]
-  command = "npm run export"
+  command = "npm run export && node scripts/own-site-files.mjs"
   publish = "apps/web/.next-export"
 
 [build.environment]

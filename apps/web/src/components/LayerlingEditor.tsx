@@ -311,6 +311,10 @@ import { carryShapePivot, heightPatchKeepingBase, pivotAfterJoin, shapeIsTurned,
 import { createLocalId } from "@/lib/localIds";
 import { canEditGroupAtLevel, mcpOpenGroupSummary, openGroupLevelsStillOpen, openGroupPartOrder, trackOpenGroupLevels, type OpenGroupLevel } from "@/lib/openGroupParts";
 import type { TapeMeasurementsAnswer, TapeMeasurementsRequest } from "@/lib/tapeLengthEdit";
+import { LidCouponHost } from "@/components/workplane/LidCouponHost"; // [mis-mejoras]
+import { cansatText } from "@/lib/cansat/cansatMessages"; // [mis-mejoras]
+import type { CansatLidOptions } from "@/lib/cansat/cansatParts"; // [mis-mejoras]
+import { bricksText } from "@/lib/bricks/bricksMessages"; // [mis-mejoras]
 import { EXPLODED_VIEW_EVENT } from "@/lib/explodedView"; // [mis-mejoras]
 import { distinctServerPlateBaseName, exportNameAsksForNewFile, exportNameWithAddition, plateExportName, plateNameEndings, projectExportFileName, projectNameWithSuffix, shortenPickerFileName, sliceStartSafe } from "@/lib/exportNames";
 import { useEditorNotice } from "@/components/workplane/useEditorNotice";
@@ -568,6 +572,7 @@ const ExplodedView = lazyPanel(() => import("@/components/workplane/ExplodedView
 const HistoryTimelinePanel = lazyPanel(() => import("@/components/workplane/HistoryTimelinePanel").then((m) => m.HistoryTimelinePanel)); // [mis-mejoras]
 const TemplatesPanel = lazyPanel(() => import("@/components/workplane/TemplatesPanel").then((module) => module.TemplatesPanel)); // [mis-mejoras]
 const ElectronicsPanel = lazyPanel(() => import("@/components/workplane/ElectronicsPanel").then((module) => module.ElectronicsPanel)); // [mis-mejoras]
+const BricksPanel = lazyPanel(() => import("@/components/workplane/BricksPanel").then((module) => module.BricksPanel)); // [mis-mejoras]
 const CansatPanel = lazyPanel(() => import("@/components/workplane/CansatPanel").then((module) => module.CansatPanel));
 const QrCodePanel = lazyPanel(() => import("@/components/workplane/QrCodePanel").then((module) => module.QrCodePanel));
 const ToolInsertPanel = lazyPanel(() => import("@/components/workplane/ToolInsertPanel").then((module) => module.ToolInsertPanel));
@@ -4148,6 +4153,7 @@ export function LayerlingEditor({
   const [qrCodePanelOpen, setQrCodePanelOpen] = useState(false);
   const [cansatPanelOpen, setCansatPanelOpen] = useState(false); // [mis-mejoras]
   const [templatesOpen, setTemplatesOpen] = useState(false); // [mis-mejoras]
+  const [bricksOpen, setBricksOpen] = useState(false); // [mis-mejoras]
   const [electronicsOpen, setElectronicsOpen] = useState(false); // [mis-mejoras]
   const [templateBoard, setTemplateBoard] = useState<SbcBoardType | null>(null); // [mis-mejoras] the box asked for in Electrónica
   const versionsText = useMemo(() => versionsFileText(projectAttachments), [projectAttachments]); // [mis-mejoras]
@@ -35100,6 +35106,7 @@ export function LayerlingEditor({
   const myShapesDefaultName = selectedShapes.length === 1 ? displayShapeName(selectedShapes[0]) : t("myShapes.defaultName");
   // [mis-mejoras] Stable, so the memoized toolbar and footer are not drawn again with every change.
   const toggleCansatPanel = useCallback(() => {
+    setBricksOpen(false);
     setTemplatesOpen(false);
     setElectronicsOpen(false);
     setCansatPanelOpen((open) => !open);
@@ -35115,6 +35122,7 @@ export function LayerlingEditor({
         onClick={() => {
           setCansatPanelOpen(false);
           setTemplatesOpen(false);
+          setBricksOpen(false);
           setElectronicsOpen((open) => !open);
         }}
         data-testid="electronics-tab"
@@ -35131,6 +35139,7 @@ export function LayerlingEditor({
           setCansatPanelOpen(false);
           setElectronicsOpen(false);
           setTemplateBoard(null);
+          setBricksOpen(false);
           setTemplatesOpen((open) => !open);
         }}
         data-testid="templates-tab"
@@ -35138,8 +35147,24 @@ export function LayerlingEditor({
         {templatesText(editorLanguage).title}
       </button>
       <TeacherTab />
+      <button
+        className={`toolbar-cansat-tab${bricksOpen ? " active" : ""}`}
+        type="button"
+        aria-pressed={bricksOpen}
+        title={bricksText(editorLanguage).hint}
+        disabled={toolbarMode !== "geometry"}
+        onClick={() => {
+          setCansatPanelOpen(false);
+          setElectronicsOpen(false);
+          setTemplatesOpen(false);
+          setBricksOpen((open) => !open);
+        }}
+        data-testid="bricks-tab"
+      >
+        {bricksText(editorLanguage).title}
+      </button>
     </>
-  ), [templatesOpen, electronicsOpen, editorLanguage, toolbarMode]);
+  ), [bricksOpen, templatesOpen, electronicsOpen, editorLanguage, toolbarMode]);
   const requestHistoryTree = useCallback(() => setHistoryTreeRequest((count) => count + 1), []);
   const academyButton = useMemo(() => (
     <AcademyButton
@@ -36248,6 +36273,7 @@ export function LayerlingEditor({
       {viewMode.mode ? <ViewModeExit mode={viewMode.mode} onLeave={() => viewMode.set(null)} turntable={turntable} onTurntable={sketchActive ? undefined : () => setTurntable((on) => !on)} saving={turnSaving} backgroundOpen={presentationBackgroundOpen} onBackgroundOpenChange={setPresentationBackgroundOpen} textOpen={presentationTextOpen} onTextOpenChange={setPresentationTextOpen} projectId={projectId ?? null} /> : null}
       {presentationOn && !sketchActive ? <PresentationTextBox projectId={projectId ?? null} /> : null}
       <AppFooter variant="editor" focusFooterPeek={focusMode.active && !viewMode.mode} showHoverHints={workspaceSettings.showHoverHints || workspaceSettings.hoverHintsOffOnWorkplaneOnly} hoverHintsSkip={workspaceSettings.showHoverHints ? undefined : onTheWorkplane} toolCards={workspaceSettings.showToolCards} placing={Boolean(cruiseAsset || sketchCruisePrimitive)} version={LYL_CREATED_WITH_VERSION} onBugReport={footerHandlers.onBugReport} center={quickGuide} memoryMeter={meterInFooter ? memoryMeter : null} />
+      <LidCouponHost shapes={shapes} selectedIds={selectedIds} language={editorLanguage} at={buildPlates.newShapeOrigin(placementWorkplane)} onAdd={(added, message) => commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message)} onNotice={(message) => setNotice(message)} />
       {explodedOpen && !historyViewState ? <ExplodedView shapes={shapes} name={projectName} onClose={() => setExplodedOpen(false)} /> : null}
       {/* [mis-mejoras] Academia: tutorial práctico. */}
       {academyOpen && !historyViewState ? (
@@ -37300,7 +37326,7 @@ export function LayerlingEditor({
           }}
         />
       ) : null}
-      {(cansatPanelOpen || templatesOpen) && toolbarMode === "geometry" && !historyViewState ? createElement((templatesOpen ? TemplatesPanel : CansatPanel) as typeof CansatPanel, {
+      {(cansatPanelOpen || templatesOpen || bricksOpen) && toolbarMode === "geometry" && !historyViewState ? createElement((templatesOpen ? TemplatesPanel : bricksOpen ? BricksPanel : CansatPanel) as typeof CansatPanel, {
           ...(templatesOpen ? { startBoard: templateBoard } : {}),
           projectId,
           shapes,
@@ -37308,6 +37334,7 @@ export function LayerlingEditor({
           onClose: () => {
             setCansatPanelOpen(false);
             setTemplatesOpen(false);
+            setBricksOpen(false);
           },
           onAddShapes: (added: WorkplaneShape[], message: string) => {
             commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message);
@@ -37329,35 +37356,61 @@ export function LayerlingEditor({
             const drilled = canonicalizeShape({ ...group, name: body.name, groupOperation: "group" });
             return commitShapes(shapesRef.current.map((shape) => (shape.id === bodyId ? drilled : shape)), drilled.id, message) !== false && drilled.id;
           },
-          onMakeLid: async (end: "top" | "bottom", options: Partial<LidOptions>, bodyId?: string) => {
-            if (bodyId) {
-              await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
-              const body = shapesRef.current.find((shape) => shape.id === bodyId);
-              return body ? makeLid(options, [body]) : { ok: false, message: "" };
-            }
-            // [mis-mejoras] The lid tool on the CanSat's can. The tool closes a body's upper end, so for the bottom the
-            // can is opened underneath, turned over, given its lid and turned back.
-            const holds = (shape: WorkplaneShape, id: string): boolean => shape.id === id || Boolean(shape.groupedShapes?.some((child) => holds(child, id)));
-            const isCan = (shape: WorkplaneShape): boolean => shape.cansatRole === "can" || Boolean(shape.groupedShapes?.some(isCan));
-            // The can itself, or the group it went into when a lid's thread or lugs were added to it.
-            const can = shapesRef.current.find(isCan);
-            if (!can) return { ok: false, message: "" };
-            if (end === "top") return makeLid(options, [can]);
-            const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
-            // Only a can open at both ends (a tube) can take a bottom lid: the panel makes it so when a bottom lid is chosen.
-            const flipped: WorkplaneShape = { ...can, rotationX: 180 };
-            commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? flipped : shape)), can.id);
-            await settle();
-            const result = await makeLid(options, [flipped]);
-            await settle();
-            // No lid: the can goes back as it was.
-            if (result && typeof result === "object" && "ok" in result && result.ok === false) {
-              commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? can : shape)), can.id, undefined, undefined, true);
+          onMakeLid: async (end: "top" | "bottom", { hooks, ...options }: CansatLidOptions, bodyId?: string) => {
+            const make = async () => {
+              if (bodyId) {
+                await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+                const body = shapesRef.current.find((shape) => shape.id === bodyId);
+                return body ? makeLid(options, [body]) : { ok: false, message: "" };
+              }
+              // [mis-mejoras] The lid tool on the CanSat's can. The tool closes a body's upper end, so for the bottom the
+              // can is opened underneath, turned over, given its lid and turned back.
+              const holds = (shape: WorkplaneShape, id: string): boolean => shape.id === id || Boolean(shape.groupedShapes?.some((child) => holds(child, id)));
+              const isCan = (shape: WorkplaneShape): boolean => shape.cansatRole === "can" || Boolean(shape.groupedShapes?.some(isCan));
+              // The can itself, or the group it went into when a lid's thread or lugs were added to it.
+              const can = shapesRef.current.find(isCan);
+              if (!can) return { ok: false, message: "" };
+              if (end === "top") return makeLid(options, [can]);
+              const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+              // Only a can open at both ends (a tube) can take a bottom lid: the panel makes it so when a bottom lid is chosen.
+              const flipped: WorkplaneShape = { ...can, rotationX: 180 };
+              commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? flipped : shape)), can.id);
+              await settle();
+              const result = await makeLid(options, [flipped]);
+              await settle();
+              // No lid: the can goes back as it was.
+              if (result && typeof result === "object" && "ok" in result && result.ok === false) {
+                commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? can : shape)), can.id, undefined, undefined, true);
+                return result;
+              }
+              const turned = shapesRef.current.find((shape) => holds(shape, can.id));
+              if (turned) commitShapes(shapesRef.current.map((shape) => (shape.id === turned.id ? { ...shape, rotationX: 0 } : shape)), turned.id, undefined, undefined, true);
               return result;
-            }
-            const turned = shapesRef.current.find((shape) => holds(shape, can.id));
-            if (turned) commitShapes(shapesRef.current.map((shape) => (shape.id === turned.id ? { ...shape, rotationX: 0 } : shape)), turned.id, undefined, undefined, true);
-            return result;
+            };
+            const made = await make() as { ok?: boolean; id?: string } | undefined;
+            if (!hooks || !made?.id || made.ok === false) return made;
+            // Las patas con diente se hacen sobre la tapa que acaba de poner la herramienta.
+            const addHooks = async (lidId: string, end: "top" | "bottom", message: string): Promise<boolean> => {
+              await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+              const lid = shapesRef.current.find((shape) => shape.id === lidId);
+              const body = lid && shapesRef.current.find((shape) => shape.id === lid.lidFor?.body);
+              if (!lid || !body) return false;
+              const { hookedLid } = await import("@/lib/cansat/hookLid");
+              const made = await hookedLid(lid, body, end);
+              const group = made === "wall" ? null : (await buildGroupedShapeOffThread([body, ...made.windows], workspaceSettingsRef.current.booleanTriangleLimit, geometryAbortRef.current?.signal)).group;
+              // Changed meanwhile: nothing is touched.
+              const same = (was: WorkplaneShape) => shapesRef.current.some((now) => now.id === was.id && (["x", "z", "elevation", "width", "depth", "height", "rotation", "rotationX", "rotationZ"] as const).every((key) => (now[key] ?? 0) === (was[key] ?? 0)));
+              if (!same(lid) || !same(body)) return false;
+              if (made === "wall" || !group) {
+                commitShapes(shapesRef.current.filter((shape) => shape.id !== lid.id), body.id, undefined, undefined, true);
+                return false;
+              }
+              const drilled = canonicalizeShape({ ...group, name: body.name, groupOperation: "group" });
+              const hooked: WorkplaneShape = { ...made.lid, lidFor: { ...made.lid.lidFor!, body: drilled.id } };
+              commitShapes(shapesRef.current.map((shape) => (shape.id === lid.id ? hooked : shape.id === body.id ? drilled : shape.lidFor?.body === body.id ? { ...shape, lidFor: { ...shape.lidFor, body: drilled.id } } : shape)), hooked.id, message, undefined, true);
+              return true;
+            };
+            return (await addHooks(made.id, end, cansatText(editorLanguage, "lid.done"))) ? made : { ok: false, message: cansatText(editorLanguage, "lid.hooksWall") };
           },
         }) : null}
       {qrCodePanelOpen && !historyViewState ? (

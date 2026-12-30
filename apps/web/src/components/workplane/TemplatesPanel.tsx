@@ -15,13 +15,16 @@ import { sbcBoardShape } from "@/lib/editorSbcBoard";
 import type { LidOptions } from "@/lib/lidTool";
 import { ALL_BOARD_ORDER, SBC_BOARDS, type SbcBoardType } from "@/lib/sbcBoards";
 import { BOARD_BOX_DEFAULTS, BRACKET_DEFAULTS, boardBox, boardBoxReach, bracket, freeSpot, placeBoard } from "@/lib/templates/designTemplates";
+import { CAR_DEFAULTS, carChecks, co2Car } from "@/lib/templates/co2Car";
+import { DRONE_DEFAULTS, DRONE_MOTORS, droneBudget, droneFrame, type DroneMotor } from "@/lib/templates/droneFrame";
+import { numberLocale } from "@/lib/i18n";
 import { templatesText } from "@/lib/templates/templatesMessages";
 import { useLanguage } from "@/lib/useLanguage";
 import type { WorkplaneShape } from "@/types/layerling";
 import "./cansat.css";
 
-type Template = "cansat" | "box" | "bracket";
-const TEMPLATES: Template[] = ["cansat", "box", "bracket"];
+type Template = "cansat" | "box" | "bracket" | "drone" | "car";
+const TEMPLATES: Template[] = ["cansat", "box", "bracket", "drone", "car"];
 const BOARD_CLEARANCE = 0.4;
 const TRIANGLES = 500_000;
 const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
@@ -44,6 +47,8 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
   const [box, setBox] = useState(startBoard ? { ...BOARD_BOX_DEFAULTS, board: startBoard } : BOARD_BOX_DEFAULTS);
   const [boardInside, setBoardInside] = useState(false);
   const [angle, setAngle] = useState(BRACKET_DEFAULTS);
+  const [drone, setDrone] = useState(DRONE_DEFAULTS);
+  const [car, setCar] = useState(CAR_DEFAULTS);
   const [state, setState] = useState<{ busy: boolean; tone: "ok" | "warn" | "bad"; message: string } | null>(null);
   const latest = useRef(shapes);
   useEffect(() => { latest.current = shapes; }, [shapes]);
@@ -103,6 +108,22 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       }
       return problem;
     },
+    drone: async () => {
+      const size = droneFrame(drone, defaultAxis, text.drone);
+      const around = size.span + size.pod;
+      const parts = droneFrame(drone, freeSpot({ width: around, depth: around }, latest.current, defaultAxis), text.drone);
+      onAddShapes([parts.body], text.drone);
+      // Primero el hueco de la bandeja; después, brazos y motores.
+      const tray = await drill(parts.body.id, parts.rest.slice(0, 1), text.drone);
+      await drill(tray, parts.rest.slice(1), text.drone);
+      return null;
+    },
+    car: async () => {
+      const parts = await co2Car(car, freeSpot({ width: car.lengthMm, depth: 64 }, latest.current, defaultAxis), text.car);
+      onAddShapes([parts.body], text.car);
+      await drill(parts.body.id, parts.holes, text.car);
+      return null;
+    },
     bracket: async () => {
       const parts = bracket(angle, freeSpot({ width: angle.widthMm, depth: angle.depthMm }, latest.current, defaultAxis), text.bracket);
       onAddShapes([parts.base], text.bracket);
@@ -128,10 +149,10 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
     }
   };
 
-  const measure = (label: string, value: number, min: number, max: number, step: number, onChange: (value: number) => void) => (
+  const measure = (label: string, value: number, min: number, max: number, step: number, onChange: (value: number) => void, unit = "mm") => (
     <label className="cansat-field">
       <span>{label}</span>
-      <span className="cansat-input"><DecimalInput value={value} min={min} max={max} step={step} onChange={onChange} /><small>mm</small></span>
+      <span className="cansat-input"><DecimalInput value={value} min={min} max={max} step={step} onChange={onChange} /><small>{unit}</small></span>
     </label>
   );
   const choice = (label: string, value: string, options: [string, string][], onChange: (value: string) => void) => (
@@ -156,6 +177,21 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       {measure(text.gap, box.gapMm, 0.3, 5, 0.1, (gapMm) => setBox({ ...box, gapMm }))}
       {measure(text.headroom, box.headroomMm, 8, 80, 1, (headroomMm) => setBox({ ...box, headroomMm }))}
     </>),
+    drone: (<>
+      {choice(text.motor, drone.motor, Object.keys(DRONE_MOTORS).map((id) => [id, `${id} (Ø ${DRONE_MOTORS[id as DroneMotor].diameter.toLocaleString(numberLocale())} mm)`]), (motor) => setDrone({ ...drone, motor: motor as DroneMotor, propMm: DRONE_MOTORS[motor as DroneMotor].prop }))}
+      {measure(text.prop, drone.propMm, 25, 80, 1, (propMm) => setDrone({ ...drone, propMm }))}
+      {measure(text.boardWidth, drone.boardWidthMm, 18, 60, 1, (boardWidthMm) => setDrone({ ...drone, boardWidthMm }))}
+      {measure(text.boardDepth, drone.boardDepthMm, 18, 60, 1, (boardDepthMm) => setDrone({ ...drone, boardDepthMm }))}
+      {measure(text.motorFit, drone.fitMm, -0.1, 0.5, 0.05, (fitMm) => setDrone({ ...drone, fitMm }))}
+      {measure(text.rest, drone.restG, 5, 200, 1, (restG) => setDrone({ ...drone, restG }), "g")}
+      {measure(text.thrust, drone.thrustG, 5, 100, 1, (thrustG) => setDrone({ ...drone, thrustG }), "g")}
+    </>),
+    car: (<>
+      {measure(text.carLength, car.lengthMm, 170, 210, 1, (lengthMm) => setCar({ ...car, lengthMm }))}
+      {measure(text.wheel, car.wheelMm, 28, 34, 0.5, (wheelMm) => setCar({ ...car, wheelMm }))}
+      {measure(text.axle, car.axleMm, 3, 5, 0.1, (axleMm) => setCar({ ...car, axleMm }))}
+      {measure(text.chamber, car.chamberMm, 45, 60, 1, (chamberMm) => setCar({ ...car, chamberMm }))}
+    </>),
     bracket: (<>
       {measure(text.width, angle.widthMm, 25, 150, 1, (widthMm) => setAngle({ ...angle, widthMm }))}
       {measure(text.depth, angle.depthMm, 25, 150, 1, (depthMm) => setAngle({ ...angle, depthMm }))}
@@ -164,7 +200,10 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       {measure(text.screw, angle.screwMm, 2, 6, 0.5, (screwMm) => setAngle({ ...angle, screwMm }))}
     </>),
   };
-  const names: Record<Template, [string, string]> = { cansat: [text.cansat, text.cansatHint], box: [text.box, text.boxHint], bracket: [text.bracket, text.bracketHint] };
+  const names: Record<Template, [string, string]> = { cansat: [text.cansat, text.cansatHint], box: [text.box, text.boxHint], bracket: [text.bracket, text.bracketHint], drone: [text.drone, text.droneHint], car: [text.car, text.carHint] };
+  const write = (value: number) => value.toLocaleString(numberLocale(), { maximumFractionDigits: 1 });
+  const budget = droneBudget(drone);
+  const checks = Object.entries(carChecks(car)) as [keyof typeof text.carCheck, { ok: boolean; value: number }][];
 
   return (
     <MovableToolPanel className="top-action-panel cansat-panel" ariaLabel={text.title}>
@@ -186,6 +225,16 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
           </div>
           <div className="cansat-grid">{fields[template]}</div>
           {template === "cansat" && can.closure === "bayonet" && can.outerMm > BAYONET_MAX_CAN_MM ? <p className="cansat-hint">{text.bayonet.replace("{max}", String(BAYONET_MAX_CAN_MM))}</p> : null}
+          {template === "drone" ? (<>
+            <p className={`cansat-status ${budget.tone}`} data-testid="drone-budget">{text.droneBudget.replace("{frame}", write(budget.frameG)).replace("{total}", write(budget.totalG)).replace("{ratio}", write(budget.ratio))} {budget.tone === "ok" ? text.droneOk : budget.tone === "warn" ? text.droneWarn : text.droneBad}</p>
+            <p className="cansat-hint">{text.droneNote}</p>
+            <p className="cansat-hint">{text.droneSafety}</p>
+          </>) : null}
+          {template === "car" ? (<>
+            <ul className="template-checks" data-testid="car-checks">{checks.map(([id, check]) => <li key={id} className={check.ok ? "ok" : "bad"}>{check.ok ? "✓" : "✗"} {text.carCheck[id]}: {write(check.value)} mm</li>)}</ul>
+            <p className="cansat-hint">{text.carNote}</p>
+            <p className="cansat-hint">{text.carDesign}</p>
+          </>) : null}
           {template === "box" ? (<>
             <label className="cansat-check"><input type="checkbox" checked={boardInside} onChange={(event) => setBoardInside(event.currentTarget.checked)} data-testid="template-board-inside" /><span>{text.boardInside}</span></label>
             <p className="cansat-hint">{text.measure}</p>

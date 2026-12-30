@@ -1,3 +1,4 @@
+import { OWN_NAME } from "@/lib/ownBrand"; // [mis-mejoras]
 import { unzipBoundedEntries } from "@/lib/boundedUnzip";
 import { importedMeshName, importedShapeFromTriangleSoup, type MeshPlacement } from "@/lib/stlImport";
 import type { WorkplaneShape } from "@/types/layerling";
@@ -1491,7 +1492,7 @@ function readPackage(buffer: ArrayBuffer, options: ThreeMfReadOptions = {}) {
   // 4. The slicer's colour changes by height, by object (Discussion #2108). The slicers keep them in millimetres,
   // whatever unit the model names.
   const heightChanges = readHeightColourChanges(files, [...new Set(triangles.itemObjectIds)], slicer?.colors ?? []);
-  return { ...triangles, heightChanges, byLayerling: applicationOf(main.doc)?.trim() === "layerling", partNames: slicer?.partNames ?? new Map<string, string>() };
+  return { ...triangles, heightChanges, byLayerling: ["layerling", OWN_NAME].includes(applicationOf(main.doc)?.trim() ?? ""), partNames: slicer?.partNames ?? new Map<string, string>() };
 }
 
 /**

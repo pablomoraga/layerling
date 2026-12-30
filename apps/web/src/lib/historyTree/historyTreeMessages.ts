@@ -6,6 +6,12 @@ import type { Language } from "@/lib/i18n";
 
 const EN = {
   tool: "Version tree",
+  compare: "What changed",
+  compareWith: "Compare with",
+  compareNow: "The design now",
+  pieceAdded: "Added: {name}",
+  pieceRemoved: "Deleted: {name}",
+  noChanges: "Nothing has changed between the two.",
   toolHint: "Timeline, saved versions and branches of this design",
   title: "History",
   collapse: "Hide history",
@@ -44,6 +50,12 @@ export type HistoryTreeKey = keyof typeof EN;
 
 const ES: Record<HistoryTreeKey, string> = {
   tool: "Árbol de versiones",
+  compare: "¿Qué cambió?",
+  compareWith: "Comparar con",
+  compareNow: "El diseño ahora",
+  pieceAdded: "Añadida: {name}",
+  pieceRemoved: "Eliminada: {name}",
+  noChanges: "No ha cambiado nada entre los dos.",
   toolHint: "Línea de tiempo, versiones guardadas y ramas de este diseño",
   title: "Historial",
   collapse: "Ocultar historial",

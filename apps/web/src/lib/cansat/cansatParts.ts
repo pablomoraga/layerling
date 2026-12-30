@@ -3,6 +3,7 @@
  * (cilindro, tubo, caja, toroide), así que se editan como cualquier otra.
  * Medidas en mm; `elevation` es la cara de abajo de la pieza.
  */
+import { HOOKS } from "@/lib/cansat/hookLid";
 import type { WorkplaneShape } from "@/types/layerling";
 import { forEachFramingWorldPoint } from "@/lib/editorMeshCore";
 import { makeShapeFromAsset, toolbarShapeAssets } from "@/lib/shapeCatalog";
@@ -279,7 +280,7 @@ export function findCansatCan(shapes: readonly WorkplaneShape[]) {
 
 /* ------------------------------------------------------------------ lids (layerling's lid tool) */
 
-export const CLOSURES = ["press", "thread", "bayonet", "click", "screws"] as const;
+export const CLOSURES = ["press", "thread", "bayonet", "click", "hooks", "screws"] as const;
 export type Closure = (typeof CLOSURES)[number];
 
 export type ClosureOptions = {
@@ -309,8 +310,11 @@ export const BAYONET_MAX_CAN_MM = 59;
  * but the bayonet goes inside the can's mouth (a plug, a thread screwed in): a cap over the rim makes the CanSat wider,
  * so the panel warns about a bayonet on a can over BAYONET_MAX_CAN_MM.
  */
-export function lidOptionsFor(o: ClosureOptions): Partial<LidOptions> {
-  const base: Partial<LidOptions> = { centreOnPlate: false };
+/** Lo que pide el panel: las opciones de la herramienta Tapa y si después lleva ganchos (hookLid.ts). */
+export type CansatLidOptions = Partial<LidOptions> & { hooks?: boolean };
+
+export function lidOptionsFor(o: ClosureOptions): CansatLidOptions {
+  const base: CansatLidOptions = { centreOnPlate: false };
   switch (o.closure) {
     case "press":
       return { ...base, type: "plug" };
@@ -320,6 +324,9 @@ export function lidOptionsFor(o: ClosureOptions): Partial<LidOptions> {
       return { ...base, type: "bayonet" };
     case "click":
       return { ...base, type: "plug", clickBumps: true };
+    case "hooks":
+      // Una tapa por dentro honda, que hookLid.ts convierte en patas con diente.
+      return { ...base, type: "plug", depth: HOOKS.arm, hooks: true };
     case "screws":
       return { ...base, type: "plug", cornerScrews: true, cornerScrewSize: o.screwSize, cornerScrewFastener: o.screwFastener };
   }
@@ -329,5 +336,5 @@ export function lidOptionsFor(o: ClosureOptions): Partial<LidOptions> {
 export function closureTestTube(at: CansatAxis, can: Pick<CanOptions, "outerMm" | "wallMm">, closure: ClosureOptions, name: string): WorkplaneShape {
   const outer = Math.min(can.outerMm, CANSAT_RULES.diameterMm);
   const thread = closure.closure === "thread" ? closure.threadPitch * closure.threadTurns + 4 : 0;
-  return part("tube", at, { width: outer, depth: outer, height: Math.max(12, thread), bevel: Math.max(0.8, can.wallMm) }, { name });
+  return part("tube", at, { width: outer, depth: outer, height: Math.max(12, thread, closure.closure === "hooks" ? HOOKS.arm + 8 : 0), bevel: Math.max(0.8, can.wallMm) }, { name });
 }

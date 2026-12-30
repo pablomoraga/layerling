@@ -8,7 +8,8 @@ import { editorWindowHome } from "@/lib/editorKeyTargets";
 import { markEscapeHandled } from "@/lib/escapeHandled";
 import { keyLabel } from "@/lib/keyNames";
 import { pressedKey } from "@/lib/keyPressed";
-import { rememberCommand, searchCommands } from "@/lib/commandSearch";
+import { rememberCommand } from "@/lib/commandSearch";
+import { searchByIntent } from "@/lib/commandIntents"; // [mis-mejoras]
 import { t } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
 import { useMovablePanel } from "@/lib/useMovablePanel";
@@ -78,7 +79,7 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
   // An empty field lists what was used last on top, then everything in toolbar
   // order; once something is typed, only the ranking counts.
   const { results, recentCount } = useMemo(() => {
-    if (typing) return { results: searchCommands(commands, query), recentCount: 0 };
+    if (typing) return { results: searchByIntent(commands, query), recentCount: 0 };
     const listed = commands.filter((command) => !command.searchOnly);
     const recent = recentIds.flatMap((id) => listed.find((command) => command.id === id) ?? []);
     const rest = listed.filter((command) => !recent.includes(command));

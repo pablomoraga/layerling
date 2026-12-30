@@ -1,5 +1,8 @@
 "use client";
 
+import { ClearanceAdvice } from "@/components/workplane/ClearanceAdvice"; // [mis-mejoras]
+import { clearanceUseOfRow } from "@/lib/clearanceAdvice"; // [mis-mejoras]
+import { askLidCoupon, lidCouponText } from "@/lib/lidCoupon"; // [mis-mejoras]
 import { offersSmoothLoft } from "@/lib/sketchLoft";
 import { SOLID_COLORS } from "@/lib/solidColors";
 import { DEFAULT_WORKPLANE_WORKSPACE } from "@/lib/workplaneSettings";
@@ -12315,6 +12318,10 @@ export function ShapeInspector({
             {boxActions.onLid ? (
               <button type="button" data-testid="box-action-lid" disabled={frozen} onClick={boxActions.onLid}>{t(boxActions.hasLid ? "boxActions.lidChange" : "boxActions.lidMake")}</button>
             ) : null}
+            {/* [mis-mejoras] */}
+            {boxActions.part === "lid" ? (
+              <button type="button" data-testid="box-action-coupon" title={lidCouponText(getLanguage()).hint} onClick={askLidCoupon}>{lidCouponText(getLanguage()).command}</button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -18716,9 +18723,11 @@ export function RangeProperty({
     </label>
   );
   // Outside the label, so a click on the words does not jump into the field.
-  return hint || note || warning ? (
+  const clearanceUse = clearanceUseOfRow(id); // [mis-mejoras]
+  return hint || note || warning || clearanceUse ? (
     <>
       {row}
+      {clearanceUse && !mixed ? <ClearanceAdvice use={clearanceUse} value={value} /> : null}
       {warning ? <p className="property-hint property-warning" role="status">{warning}</p> : null}
       {note ? <p className="property-hint">{note}</p> : null}
       {hint ? <p className="property-hint" hidden={!infoOpen && !showHint}>{hint}</p> : null}

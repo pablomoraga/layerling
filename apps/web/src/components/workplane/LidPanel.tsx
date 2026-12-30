@@ -1,5 +1,6 @@
 "use client";
 
+import { ClearanceAdvice } from "@/components/workplane/ClearanceAdvice"; // [mis-mejoras]
 import { MAGNET_POCKET_SHAPES } from "@/lib/magnetPocket";
 import { useEffect, useState } from "react";
 
@@ -435,6 +436,7 @@ export function LidPanel({
           disabled={busy}
           onChange={(value) => onChange({ gap: value })}
         />
+        <ClearanceAdvice use={settings.type.toLowerCase().includes("screw") || settings.type === "bayonet" ? "turn" : "fit"} value={settings.gap} always />{/* [mis-mejoras] */}
         {fromPrinterPlay("lid.gap", settings.gap, printerPlay) ? <span className="shell-openings-summary">{t("printerPlay.fromFitTest")}</span> : null}
         {/* A screw lid's rim, and a screw-in lid's plug, reach down as far as their thread goes: the pitch times the turns. */}
         {(screw && !standard) || screwIn ? (<>

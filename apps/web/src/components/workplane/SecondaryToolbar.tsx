@@ -31,6 +31,7 @@ import { getLanguage, t, type MessageKey } from "@/lib/i18n";
 import { historyTreeText } from "@/lib/historyTree/historyTreeMessages";
 import { cansatText } from "@/lib/cansat/cansatMessages"; // [mis-mejoras]
 import { useLanguage } from "@/lib/useLanguage";
+import { askLidCoupon, lidCouponText } from "@/lib/lidCoupon"; // [mis-mejoras]
 import { askExplodedView, explodedText } from "@/lib/explodedView"; // [mis-mejoras]
 import { useBrandLogoSrc } from "@/lib/useBrandLogoSrc";
 import { useSimpleMode } from "@/lib/useSimpleMode";
@@ -1734,6 +1735,7 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
       plain("notes", t("visibility.notes"), visibilityGroup, noteCount > 0, onToggleNotes, { icon: notesVisible ? Eye : EyeOff, active: notesVisible }),
       plain("overhangs", t("visibility.overhangs", { angle: overhangAngle }), visibilityGroup, true, onToggleOverhangs, { icon: AlertTriangle, active: overhangsVisible }),
       plain("exploded-view", explodedText(toolbarLanguage).title, visibilityGroup, true, askExplodedView, { icon: UnfoldVertical }), // [mis-mejoras]
+      plain("lid-coupon", lidCouponText(toolbarLanguage).command, t("editor.group.print"), true, askLidCoupon, { icon: ToolbarPrintCheckIcon }), // [mis-mejoras]
       // Hide or show the plate and its grid with a key of one's own, like the eye over the grid in the view bar (Discussion #2545).
       plain("toggle-workplane", t("camera.hideWorkplane"), t("shortcuts.group.view"), true, () => window.dispatchEvent(new Event("layerling:toggle-workplane")), { icon: GridEyeIcon }),
       plain("look-onto-workplane", t("camera.lookOntoWorkplane"), t("shortcuts.group.view"), true, () => window.dispatchEvent(new Event("layerling:look-onto-workplane")), { icon: ScanEye }),

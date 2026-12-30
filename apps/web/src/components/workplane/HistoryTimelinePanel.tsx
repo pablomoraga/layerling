@@ -7,6 +7,9 @@
  *  - un árbol con las versiones guardadas y las ramas: lo que se deshizo y se dejó al hacer otra cosa.
  * Restaurar una versión o una rama la pone en el diseño como un paso nuevo, así que Deshacer la quita.
  */
+import { stepMeasure } from "@/lib/historyTree/stepMeasure";
+import { compareVersions } from "@/lib/historyTree/compareVersions";
+import { numberLocale } from "@/lib/i18n";
 import { GitBranch } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { EditorHistoryEntry } from "@/lib/editorHistory";
@@ -149,6 +152,15 @@ export function HistoryTimelinePanel({
   /** The version being named: a new one (id null) or one that is there. */
   const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
   useEffect(() => setNaming(null), [projectId]);
+  /** The version whose changes are shown, and what it is compared with: another version, or the design as it is now (null). */
+  const [comparing, setComparing] = useState<{ id: string; with: string | null } | null>(null);
+  useEffect(() => setComparing(null), [projectId]);
+  const changes = useMemo(() => {
+    const from = comparing && versions.find((entry) => entry.id === comparing.id);
+    if (!from) return null;
+    const to = comparing.with ? versions.find((entry) => entry.id === comparing.with)?.shapes ?? shapes : shapes;
+    return compareVersions(from.shapes, to, language, numberLocale());
+  }, [comparing, versions, shapes, language]);
   const locked = viewIndex !== null || !read;
 
   // Branches: a step made after Undo throws the redo steps away; keep the state they led to.
@@ -199,7 +211,15 @@ export function HistoryTimelinePanel({
   const steps = useMemo(() => {
     const first = Math.max(0, entries.length - STEPS_SHOWN);
     const list: { i: number; text: string; at?: number }[] = [];
-    for (let i = entries.length - 1; i >= first; i -= 1) list.push({ i, text: i === 0 ? tx("start") : describe(i), at: entries[i].at });
+    for (let i = entries.length - 1; i >= first; i -= 1) {
+      let text = i === 0 ? tx("start") : describe(i);
+      // Un paso sin medida propia dice la suya.
+      if (i > 0 && !/\([^()]*\d[^()]*\)$/.test(text)) {
+        const measure = stepMeasure(entries[i - 1].shapes, entries[i].shapes, language, numberLocale());
+        if (measure) text += ` (${measure})`;
+      }
+      list.push({ i, text, at: entries[i].at });
+    }
     return list;
     // tx follows the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -380,9 +400,31 @@ export function HistoryTimelinePanel({
                             <button type="button" onClick={() => restore(version)} title={tx("restoreHint")}>
                               {tx("restore")}
                             </button>
+                            <button type="button" aria-expanded={comparing?.id === version.id} onClick={() => setComparing((current) => (current?.id === version.id ? null : { id: version.id, with: null }))} data-testid="history-compare">{tx("compare")}</button>
                             <button type="button" disabled={locked} onClick={() => rename(version)}>{tx("rename")}</button>
                             <button type="button" className="danger" disabled={locked} onClick={() => remove(version)}>{tx("remove")}</button>
                           </span>
+                          {comparing?.id === version.id && changes ? (
+                            <div className="history-compare" data-testid="history-changes">
+                              <label>
+                                {tx("compareWith")}
+                                <select value={comparing.with ?? ""} onChange={(event) => { const other = event.currentTarget.value || null; setComparing({ id: version.id, with: other }); }}>
+                                  <option value="">{tx("compareNow")}</option>
+                                  {hung.filter((entry) => entry.id !== version.id).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+                                </select>
+                              </label>
+                              {changes.length ? (
+                                <ul>
+                                  {changes.map((change, place) => (
+                                    <li key={`${place} ${change.name}`} className={change.kind}>
+                                      <strong>{change.kind === "changed" ? change.name : tx(change.kind === "added" ? "pieceAdded" : "pieceRemoved", { name: change.name })}</strong>
+                                      {change.lines.map((line) => <span key={line}>{line}</span>)}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : <p>{tx("noChanges")}</p>}
+                            </div>
+                          ) : null}
                         </div>
                       </li>
                     ))}

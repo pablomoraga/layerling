@@ -24710,3 +24710,8 @@ html[lang="he"] {
 :where(html[lang="ar"], html[lang="he"]) :where(p, h1, h2, h3, h4, li, dt, dd, strong, small, label, button, a, span, summary, .edge-modifier-selection-help) {
   unicode-bidi: plaintext;
 }
+
+/* [mis-mejoras] Material y aviso bajo una holgura. */
+.clearance-advice { display: grid; gap: 4px; margin: 4px 0 6px; font-size: 12px; }
+.clearance-advice label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.clearance-advice select { padding: 3px 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel); color: inherit; font: inherit; }

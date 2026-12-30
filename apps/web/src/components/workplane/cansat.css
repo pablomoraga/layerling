@@ -185,6 +185,7 @@ html[data-theme="dark"] .cansat-status.bad { color: #ff9a94; }
 .template-choices { display: grid; gap: 6px; }
 .template-choices button {
   justify-items: start;
+  justify-content: start;
   align-content: start;
   height: auto;
   display: grid;
@@ -263,3 +264,7 @@ html[data-theme="dark"] .cansat-status.bad { color: #ff9a94; }
 .hover-help-picture .move { stroke: #1f9254; }
 
 .cansat-check { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 13.5px; cursor: pointer; }
+
+.template-checks { display: grid; gap: 3px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
+.template-checks .ok { color: #2f8f5f; }
+.template-checks .bad { color: #c8473d; }

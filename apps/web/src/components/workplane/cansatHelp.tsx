@@ -13,6 +13,7 @@ const CLOSURE_ES: Record<ClosureHelpId, Words> = {
   thread: { name: "Rosca", line: "Se enrosca dentro de la lata", text: "Reparte el esfuerzo por toda la vuelta. Es buena opción para la tapa de la que cuelga el paracaídas.", tip: "Imprime la lata y la tapa de pie." },
   bayonet: { name: "Bayoneta", line: "Cierra con un giro corto", text: "Unas pestañas entran y se bloquean al girar. Se abre y cierra rápido, aunque la tapa va por fuera y ocupa más.", tip: "Mira que el conjunto no pase de 66 mm." },
   click: { name: "Clic", line: "Bultos que encajan en la pared", text: "Es una tapa a presión con pequeños bultos que entran en huecos de la lata. Se abre sin herramientas.", tip: "Los bultos se gastan: ten una tapa de repuesto." },
+  hooks: { name: "Ganchos a presión", line: "Cuatro dientes que entran en ventanas", text: "Cuatro patas flexibles se doblan al entrar y sus dientes se quedan en unas ventanas de la lata. No sobresalen, y se abre empujando los dientes desde fuera.", tip: "Haz antes el anillo de prueba. Para colgar el paracaídas, mejor rosca, bayoneta o tornillos." },
   screws: { name: "Tornillos", line: "Fija la tapa con tornillos", text: "Es el cierre más seguro ante sacudidas. Necesitas destornillador para abrirlo.", tip: "Atornilla sin forzar: el plástico se pasa de rosca." },
 };
 const CLOSURE_EN: Record<ClosureHelpId, Words> = {
@@ -21,6 +22,7 @@ const CLOSURE_EN: Record<ClosureHelpId, Words> = {
   thread: { name: "Thread", line: "Screws into the can", text: "It spreads the load all the way round. A good choice for the lid the parachute hangs from.", tip: "Print the can and the lid upright." },
   bayonet: { name: "Bayonet", line: "Locks with a short turn", text: "Lugs go in and lock as you turn. Quick to open and close, but the cap goes outside and takes more room.", tip: "Check that it all stays within 66 mm." },
   click: { name: "Click", line: "Bumps that snap into the wall", text: "A press-fit lid with small bumps that enter dimples in the can. It opens without tools.", tip: "The bumps wear out: keep a spare lid." },
+  hooks: { name: "Snap hooks", line: "Four teeth that enter windows", text: "Four springy arms bend on the way in and their teeth stay in windows of the can. Nothing sticks out, and it opens by pushing the teeth from outside.", tip: "Make the test ring first. To hang the parachute, a thread, bayonet or screws are better." },
   screws: { name: "Screws", line: "Fixes the lid with screws", text: "The safest closure against shaking. You need a screwdriver to open it.", tip: "Do not overtighten: plastic strips." },
 };
 const MODEL_ES: Record<CanModel, Words> = {
@@ -47,6 +49,7 @@ const CLOSURE_PICTURE: Record<ClosureHelpId, ReactNode> = {
   thread: <Drawing><Walls /><path className="lid" d="M36 24h88v8H36zM48 32h64v42H48z" /><path className="edge" d={`${teeth(48, -1)}${teeth(112, 1)}`} /><path className="move" d="M58 14c10-8 34-8 44 0m-7-1l7 1l0-7" /></Drawing>,
   bayonet: <Drawing><path className="can" d="M40 30h80v54H40z" /><path className="lid" d="M32 10h96v8H32z" /><path className="edge" d="M62 30v22h26v-8" /><circle className="lid" cx={88} cy={47} r={5} /><path className="move" d="M66 60h22m-6-5l6 5l-6 5" /></Drawing>,
   click: <Drawing><Walls /><path className="lid" d="M36 24h88v8H36zM46 32h7v28h-7zM107 32h7v28h-7z" /><circle className="lid" cx={45} cy={52} r={4} /><circle className="lid" cx={115} cy={52} r={4} /></Drawing>,
+  hooks: <Drawing><path className="can" d="M36 34h8v16h-8zM36 64h8v20h-8zM116 34h8v16h-8zM116 64h8v20h-8z" /><path className="lid" d="M36 24h88v8H36zM46 32h6v32h-6zM108 32h6v32h-6z" /><path className="lid" d="M46 52l-8 1v3l8 8zM114 52l8 1v3l-8 8z" /><path className="move" d="M14 57h16m-6-5l6 5l-6 5M146 57h-16m6-5l-6 5l6 5" /></Drawing>,
   screws: <Drawing><path className="can" d="M36 34h20V84H36zM104 34h20V84h-20z" /><path className="lid" d="M36 24h88v8H36z" /><path className="metal" d="M39 16h14v7H39zM43 23h6v36h-6zM107 16h14v7h-14zM111 23h6v36h-6z" /></Drawing>,
 };
 const MODEL_PICTURE: Record<CanModel, ReactNode> = {

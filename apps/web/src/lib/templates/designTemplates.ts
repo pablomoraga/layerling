@@ -2,18 +2,9 @@
  * [mis-mejoras] Plantillas: diseños que se crean con unas pocas medidas, hechos con formas normales de layerling.
  * Medidas en mm.
  */
-import { makeShapeFromAsset, toolbarShapeAssets } from "@/lib/shapeCatalog";
 import { SBC_BOARDS, sbcBoardExtent, type SbcBoard, type SbcBoardType } from "@/lib/sbcBoards";
+import { solid, type At } from "@/lib/templates/solids";
 import type { WorkplaneShape } from "@/types/layerling";
-
-type At = { x: number; z: number; elevation: number };
-const COLOR = "#2f80d1";
-
-function solid(kind: "box" | "cylinder" | "wedge", at: At, size: { width: number; depth: number; height: number }, extra: Partial<WorkplaneShape> = {}): WorkplaneShape {
-  const asset = toolbarShapeAssets.find((entry) => entry.kind === kind && entry.id === kind);
-  if (!asset) throw new Error(`No library shape of kind ${kind}`);
-  return { ...makeShapeFromAsset(asset, at, { ...size, ...(kind === "cylinder" ? { sides: 48 } : {}) }), ...size, ...at, color: COLOR, ...extra };
-}
 
 export type BoardBoxOptions = { board: SbcBoardType; wallMm: number; gapMm: number; headroomMm: number };
 export const BOARD_BOX_DEFAULTS: BoardBoxOptions = { board: "arduinoNano", wallMm: 2, gapMm: 1, headroomMm: 18 };
@@ -94,7 +85,7 @@ export function bracket(o: BracketOptions, at: { x: number; z: number }, name: s
   return { base, rest };
 }
 
-/** The free place for the board nearest to `at`, within a plate of 200 mm; `at` itself when there is none. */
+/** The free place for the board nearest to `at`, within a plate of 200 mm; beside everything when there is none. */
 export function freeSpot(board: { width: number; depth: number }, shapes: readonly WorkplaneShape[], at: { x: number; z: number }) {
   const taken = shapes.map((shape) => {
     // A turned shape is taken as its largest circle.
@@ -106,7 +97,9 @@ export function freeSpot(board: { width: number; depth: number }, shapes: readon
   const spots = steps.flatMap((x) => steps.map((z) => ({ x, z })))
     .filter(({ x, z }) => Math.abs(x) + board.width / 2 <= 100 && Math.abs(z) + board.depth / 2 <= 100)
     .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-  const spot = spots.find(({ x, z }) => taken.every((other) =>
-    Math.abs(at.x + x - other.x) >= other.w + board.width / 2 + 4 || Math.abs(at.z + z - other.z) >= other.d + board.depth / 2 + 4));
-  return { x: at.x + (spot?.x ?? 0), z: at.z + (spot?.z ?? 0) };
+  const free = ({ x, z }: { x: number; z: number }) => taken.every((other) =>
+    Math.abs(at.x + x - other.x) >= other.w + board.width / 2 + 4 || Math.abs(at.z + z - other.z) >= other.d + board.depth / 2 + 4);
+  const spot = spots.find(free);
+  if (spot) return { x: at.x + spot.x, z: at.z + spot.z };
+  return { x: free({ x: 0, z: 0 }) ? at.x : Math.max(...taken.map((other) => other.x + other.w)) + board.width / 2 + 4, z: at.z };
 }

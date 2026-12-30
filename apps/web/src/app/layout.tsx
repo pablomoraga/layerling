@@ -27,11 +27,11 @@ import { PointerKind } from "@/components/PointerKind";
 import { NewVersionNotice } from "@/components/NewVersionNotice";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { BRAND_LOGO_FAVICON_BOOT_SCRIPT } from "@/lib/brandLogo";
-import { ORIGINAL_URL, OWN_SITE } from "@/lib/ownBrand";
+import { ORIGINAL_URL, OWN_SITE, ownBrandText } from "@/lib/ownBrand";
 import { DOM_MUTATION_GUARD_SCRIPT } from "@/lib/domMutationGuard";
 import { EDITOR_PROFILE_ELEMENT_ID, parseEditorProfile } from "@/lib/editorProfile";
 import { LANGUAGE_BOOT_SCRIPT, type MessageKey } from "@/lib/i18n";
-import { MESSAGES_DE } from "@/lib/messages.de";
+import { MESSAGES_ES } from "@/lib/messages.es"; // [mis-mejoras] español en lugar de alemán
 import { MESSAGES_EN } from "@/lib/messages.en";
 import { WelcomeGuideBody } from "@/components/WelcomeGuide";
 import { LANGUAGES } from "@/lib/languages";
@@ -149,7 +149,7 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         <HtmlSettingsRestore />
         <PointerKind />
-        <GermanStaticIntro />
+        <SpanishStaticIntro />
         {children}
         <ServiceWorkerRegistration />
         <DiagnoseStrip />
@@ -166,12 +166,12 @@ export default function RootLayout({
  * before: crawlers without JavaScript read it, a browser never draws it and Chrome's language guess does not see it (#191),
  * so it needs no mark against translation (the layout keeps the page translatable, #681).
  */
-function GermanStaticIntro() {
-  const tr = (key: MessageKey) => MESSAGES_DE[key] ?? MESSAGES_EN[key] ?? key;
+function SpanishStaticIntro() {
+  const tr = (key: MessageKey) => ownBrandText("es", key, MESSAGES_ES[key] ?? MESSAGES_EN[key] ?? key);
   return (
     <noscript>
       <main className="visually-hidden">
-        <section lang="de">
+        <section lang="es">
           <h2>{tr("welcome.teaserTitle")}</h2>
           <WelcomeGuideBody tr={tr} pictures={false} />
         </section>
