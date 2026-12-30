@@ -3,7 +3,7 @@
  * Medidas en mm.
  */
 import { makeShapeFromAsset, toolbarShapeAssets } from "@/lib/shapeCatalog";
-import { SBC_BOARDS, sbcBoardExtent, type SbcBoardType } from "@/lib/sbcBoards";
+import { SBC_BOARDS, sbcBoardExtent, type SbcBoard, type SbcBoardType } from "@/lib/sbcBoards";
 import type { WorkplaneShape } from "@/types/layerling";
 
 type At = { x: number; z: number; elevation: number };
@@ -20,12 +20,16 @@ export const BOARD_BOX_DEFAULTS: BoardBoxOptions = { board: "arduinoNano", wallM
 /** Room under the board for its solder joints. */
 export const BOARD_BOX_POST_MM = 5;
 
+/** What hangs under the board (pins, a card slot): 0 or less. */
+const under = (board: SbcBoard) => Math.min(0, ...board.parts.map((part) => (part.underside ? -part.height : 0)));
+
 /** The box, what empties it, and what then goes into it: posts under the board and their screw holes. */
 export function boardBox(o: BoardBoxOptions, at: { x: number; z: number }, name: string) {
   const board = SBC_BOARDS[o.board];
   const inner = { width: board.width + 2 * o.gapMm, depth: board.depth + 2 * o.gapMm };
   const floor = Math.max(1.6, o.wallMm);
-  const boardAt = floor + BOARD_BOX_POST_MM;
+  const post = Math.max(BOARD_BOX_POST_MM, 1 - under(board));
+  const boardAt = floor + post;
   const height = boardAt + board.thickness + o.headroomMm;
   const body = solid("box", { ...at, elevation: 0 }, { width: inner.width + 2 * o.wallMm, depth: inner.depth + 2 * o.wallMm, height }, { name });
   const cavity = solid("box", { ...at, elevation: floor }, { ...inner, height: height - floor + 1 }, { hole: true });
@@ -35,15 +39,15 @@ export function boardBox(o: BoardBoxOptions, at: { x: number; z: number }, name:
     for (const [x, y, own] of board.holes) {
       const hole = own ?? board.holeDiameter;
       inside.push(
-        solid("cylinder", { ...place(x, y), elevation: floor - 0.2 }, { width: hole + 3, depth: hole + 3, height: BOARD_BOX_POST_MM + 0.2 }),
+        solid("cylinder", { ...place(x, y), elevation: floor - 0.2 }, { width: hole + 3, depth: hole + 3, height: post + 0.2 }),
         // A self-tapping screw cuts its own thread in a hole a little smaller than the board's.
-        solid("cylinder", { ...place(x, y), elevation: floor }, { width: Math.max(1.4, hole - 0.7), depth: Math.max(1.4, hole - 0.7), height: BOARD_BOX_POST_MM + 1 }, { hole: true }),
+        solid("cylinder", { ...place(x, y), elevation: floor }, { width: Math.max(1.4, hole - 0.7), depth: Math.max(1.4, hole - 0.7), height: post + 1 }, { hole: true }),
       );
     }
   } else {
     // No mounting holes: a rest under the middle of each short end.
     for (const x of [1.5, board.width - 1.5]) {
-      inside.push(solid("box", { ...place(x, board.depth / 2), elevation: floor - 0.2 }, { width: 3, depth: Math.min(8, board.depth / 2), height: BOARD_BOX_POST_MM + 0.2 }));
+      inside.push(solid("box", { ...place(x, board.depth / 2), elevation: floor - 0.2 }, { width: 3, depth: Math.min(8, board.depth / 2), height: post + 0.2 }));
     }
   }
   return { body, cavity, inside, boardAt };
@@ -60,7 +64,8 @@ export function placeBoard(shape: WorkplaneShape, o: Pick<BoardBoxOptions, "boar
     ...shape,
     x: shape.x + at.x + (extent.minX + extent.maxX) / 2 - board.width / 2,
     z: shape.z + at.z + board.depth / 2 - (extent.minY + extent.maxY) / 2,
-    elevation: (shape.elevation ?? 0) + at.elevation,
+    // The shape stands on its lowest part, which may hang under the board.
+    elevation: (shape.elevation ?? 0) + at.elevation + extent.bottom,
   };
 }
 
@@ -87,4 +92,21 @@ export function bracket(o: BracketOptions, at: { x: number; z: number }, name: s
     rest.push(solid("cylinder", { x, z: backZ + t / 2, elevation: (o.heightMm + t) / 2 - height / 2 }, { width: hole, depth: hole, height }, { hole: true, rotationX: 90 }));
   }
   return { base, rest };
+}
+
+/** The free place for the board nearest to `at`, within a plate of 200 mm; `at` itself when there is none. */
+export function freeSpot(board: { width: number; depth: number }, shapes: readonly WorkplaneShape[], at: { x: number; z: number }) {
+  const taken = shapes.map((shape) => {
+    // A turned shape is taken as its largest circle.
+    const turned = (shape.rotation ?? 0) % 180 !== 0 || shape.rotationX || shape.rotationZ;
+    const reach = Math.hypot(shape.width, shape.depth, shape.height) / 2;
+    return { x: shape.x, z: shape.z, w: turned ? reach : shape.width / 2, d: turned ? reach : shape.depth / 2 };
+  });
+  const steps = Array.from({ length: 41 }, (_, i) => (i - 20) * 5);
+  const spots = steps.flatMap((x) => steps.map((z) => ({ x, z })))
+    .filter(({ x, z }) => Math.abs(x) + board.width / 2 <= 100 && Math.abs(z) + board.depth / 2 <= 100)
+    .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  const spot = spots.find(({ x, z }) => taken.every((other) =>
+    Math.abs(at.x + x - other.x) >= other.w + board.width / 2 + 4 || Math.abs(at.z + z - other.z) >= other.d + board.depth / 2 + 4));
+  return { x: at.x + (spot?.x ?? 0), z: at.z + (spot?.z ?? 0) };
 }

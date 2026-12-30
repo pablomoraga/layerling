@@ -13,8 +13,8 @@ import {
 import { CANSAT_RULES } from "@/lib/cansat/cansatRules";
 import { sbcBoardShape } from "@/lib/editorSbcBoard";
 import type { LidOptions } from "@/lib/lidTool";
-import { SBC_BOARDS, SBC_BOARD_ORDER, type SbcBoardType } from "@/lib/sbcBoards";
-import { BOARD_BOX_DEFAULTS, BRACKET_DEFAULTS, boardBox, boardBoxReach, bracket, placeBoard } from "@/lib/templates/designTemplates";
+import { ALL_BOARD_ORDER, SBC_BOARDS, type SbcBoardType } from "@/lib/sbcBoards";
+import { BOARD_BOX_DEFAULTS, BRACKET_DEFAULTS, boardBox, boardBoxReach, bracket, freeSpot, placeBoard } from "@/lib/templates/designTemplates";
 import { templatesText } from "@/lib/templates/templatesMessages";
 import { useLanguage } from "@/lib/useLanguage";
 import type { WorkplaneShape } from "@/types/layerling";
@@ -26,7 +26,9 @@ const BOARD_CLEARANCE = 0.4;
 const TRIANGLES = 500_000;
 const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
 
-export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMakeLid, onDrill }: {
+export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMakeLid, onDrill, startBoard }: {
+  /** Opens on the box, for this board. */
+  startBoard?: SbcBoardType | null;
   shapes: readonly WorkplaneShape[];
   defaultAxis: { x: number; z: number };
   onClose: () => void;
@@ -37,23 +39,32 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
 }) {
   const language = useLanguage();
   const text = templatesText(language);
-  const [template, setTemplate] = useState<Template>("cansat");
+  const [template, setTemplate] = useState<Template>(startBoard ? "box" : "cansat");
   const [can, setCan] = useState({ model: "plain" as CanModel, outerMm: CAN_DEFAULTS.outerMm, heightMm: CAN_DEFAULTS.heightMm, wallMm: CAN_DEFAULTS.wallMm, closure: "thread" as Closure });
-  const [box, setBox] = useState(BOARD_BOX_DEFAULTS);
+  const [box, setBox] = useState(startBoard ? { ...BOARD_BOX_DEFAULTS, board: startBoard } : BOARD_BOX_DEFAULTS);
   const [angle, setAngle] = useState(BRACKET_DEFAULTS);
   const [state, setState] = useState<{ busy: boolean; tone: "ok" | "warn" | "bad"; message: string } | null>(null);
   const latest = useRef(shapes);
   useEffect(() => { latest.current = shapes; }, [shapes]);
 
+  // The editor may finish a body off in the background (its exact edges) while the next step works on it; the step is
+  // then refused, as for any change to the design. It is tried again on the finished body.
+  const steady = async <T,>(step: () => Promise<T>, refused: (result: T) => boolean) => {
+    for (let attempt = 1; ; attempt += 1) {
+      await settle();
+      const before = latest.current;
+      const result = await step();
+      await settle();
+      if (!refused(result) || latest.current === before || attempt === 4) return result;
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 400));
+    }
+  };
   const lid = async (options: Partial<LidOptions>, bodyId?: string) => {
-    await settle();
-    const result = await onMakeLid("top", options, bodyId) as { ok?: boolean; message?: string } | undefined;
-    await settle();
+    const result = await steady(async () => await onMakeLid("top", options, bodyId) as { ok?: boolean; message?: string } | undefined, (made) => made?.ok === false);
     return result?.ok === false ? result.message ?? "" : null;
   };
   const drill = async (bodyId: string, added: WorkplaneShape[], message: string) => {
-    await settle();
-    const id = await onDrill(bodyId, added, message);
+    const id = await steady(() => onDrill(bodyId, added, message), (made) => made === false);
     if (!id) throw new Error(text.changed);
     return id;
   };
@@ -74,17 +85,20 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
     },
     box: async () => {
       const name = `${text.box}: ${SBC_BOARDS[box.board].name}`;
-      const parts = boardBox(box, defaultAxis, name);
+      const plate = SBC_BOARDS[box.board];
+      const around = 2 * (box.gapMm + box.wallMm);
+      const at = freeSpot({ width: plate.width + around, depth: plate.depth + around }, latest.current, defaultAxis);
+      const parts = boardBox(box, at, name);
       const reach = boardBoxReach(box);
       const board = await sbcBoardShape({ board: box.board, clearance: BOARD_CLEARANCE, reach }, TRIANGLES);
-      const cutter = { ...placeBoard(board, box, BOARD_CLEARANCE, reach, { ...defaultAxis, elevation: parts.boardAt }), hole: true };
+      const cutter = { ...placeBoard(board, box, BOARD_CLEARANCE, reach, { ...at, elevation: parts.boardAt }), hole: true };
       onAddShapes([parts.body], name);
       const hollow = await drill(parts.body.id, [parts.cavity], name);
       const whole = await drill(hollow, [...parts.inside, cutter], name);
       return lid({ type: "plug", centreOnPlate: false }, whole);
     },
     bracket: async () => {
-      const parts = bracket(angle, defaultAxis, text.bracket);
+      const parts = bracket(angle, freeSpot({ width: angle.widthMm, depth: angle.depthMm }, latest.current, defaultAxis), text.bracket);
       onAddShapes([parts.base], text.bracket);
       await drill(parts.base.id, parts.rest, text.bracket);
       return null;
@@ -131,7 +145,7 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       {measure(text.wall, can.wallMm, 1.2, 4, 0.2, (wallMm) => setCan({ ...can, wallMm }))}
     </>),
     box: (<>
-      {choice(text.board, box.board, SBC_BOARD_ORDER.map((id) => [id, SBC_BOARDS[id].name]), (board) => setBox({ ...box, board: board as SbcBoardType }))}
+      {choice(text.board, box.board, ALL_BOARD_ORDER.map((id) => [id, SBC_BOARDS[id].name]), (board) => setBox({ ...box, board: board as SbcBoardType }))}
       {measure(text.wall, box.wallMm, 1.2, 4, 0.2, (wallMm) => setBox({ ...box, wallMm }))}
       {measure(text.gap, box.gapMm, 0.3, 5, 0.1, (gapMm) => setBox({ ...box, gapMm }))}
       {measure(text.headroom, box.headroomMm, 8, 80, 1, (headroomMm) => setBox({ ...box, headroomMm }))}

@@ -5,9 +5,16 @@ import { checkEnvelope } from "@/lib/cansat/cansatRules";
 import { FLIGHT_MANUAL, flightReview } from "@/lib/cansat/flightReview";
 import type { DesignVersion } from "@/lib/historyTree/historyVersions";
 import { VERSIONS_FILE_NAME, mergeFiledVersions, packVersions, unpackVersions, versionsFileText, withVersionsFile } from "@/lib/historyTree/versionsFile";
-import { SBC_BOARDS, SBC_BOARD_ORDER } from "@/lib/sbcBoards";
+import { KEYESTUDIO_ORDER, boardFromFile, boardToFile, electronicsMass } from "@/lib/electronics/keyestudioBoards";
+import { SBC_BOARDS, SBC_BOARD_ORDER, normalizeSbcBoardSettings, sbcBoardExtent, sbcBoardSolids } from "@/lib/sbcBoards";
 import { teacherLogin } from "@/lib/teacher/teacherAccess";
-import { BOARD_BOX_DEFAULTS, BRACKET_DEFAULTS, boardBox, bracket } from "@/lib/templates/designTemplates";
+import { BOARD_BOX_DEFAULTS, BRACKET_DEFAULTS, boardBox, bracket, freeSpot } from "@/lib/templates/designTemplates";
+import { strFromU8, unzipSync } from "fflate";
+import { editorHistoryEntry } from "@/lib/editorHistory";
+import { exportLylProject, importLylProject } from "@/lib/lylProject";
+import { makeShapeFromAsset, toolbarShapeAssets } from "@/lib/shapeCatalog";
+import { DEFAULT_SNAP_GRID, DEFAULT_WORKPLANE_WORKSPACE } from "@/lib/workplaneSettings";
+import { canonicalizeShape } from "@/lib/workplaneShapes";
 import type { WorkplaneShape } from "@/types/layerling";
 
 const version = (id: string, extra: Partial<DesignVersion> = {}): DesignVersion => ({ id, name: `Versión ${id} ñ`, kind: "version", at: Number(id), step: 1, shapes: [{ id: `s${id}` } as WorkplaneShape], ...extra });
@@ -99,5 +106,93 @@ describe("teacher space", () => {
   it("does not open with another user or password", async () => {
     expect(await teacherLogin("admin", "otra")).toBe(false);
     expect(await teacherLogin("alumno", "otra")).toBe(false);
+  });
+});
+
+describe("Keyestudio boards", () => {
+  it("keep every hole and part on the board, none in another's place", () => {
+    for (const id of KEYESTUDIO_ORDER) {
+      const board = SBC_BOARDS[id];
+      expect(board.type).toBe(id);
+      for (const hole of board.holes) {
+        const r = (hole[2] ?? board.holeDiameter) / 2;
+        expect(hole[0] - r > 0 && hole[0] + r < board.width && hole[1] - r > 0 && hole[1] + r < board.depth, `${id} hole`).toBe(true);
+      }
+      board.parts.forEach((a, i) => {
+        expect(a.x1 > a.x0 && a.y1 > a.y0 && a.height > 0 && a.x0 < board.width && a.x1 > 0 && a.y0 < board.depth && a.y1 > 0, `${id} ${a.name}`).toBe(true);
+        for (const b of board.parts.slice(i + 1)) {
+          const apart = Boolean(a.underside) !== Boolean(b.underside) || a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
+          expect(apart, `${id}: ${a.name} / ${b.name}`).toBe(true);
+        }
+      });
+    }
+  });
+
+  it("measure what Keyestudio says they measure", () => {
+    const size = (id: (typeof KEYESTUDIO_ORDER)[number]) => {
+      const e = sbcBoardExtent(SBC_BOARDS[id]);
+      return [e.maxX - e.minX, e.maxY - e.minY, e.height - e.bottom];
+    };
+    const near = (id: (typeof KEYESTUDIO_ORDER)[number], wanted: Array<number | null>, within: number) =>
+      size(id).forEach((value, i) => wanted[i] === null || expect(Math.abs(value - wanted[i]!), `${id} ${i}: ${value}`).toBeLessThanOrEqual(within));
+    near("ksEsp32Core", [55, 26, 13], 0.1);
+    near("ksRev4", [75, 54, null], 0.7);
+    near("ksDht22", [43, 26, 9], 0.1);
+    near("ksGps", [53, 26, null], 0.3);
+    near("ksNanoPlus", [45, 18, 18], 1);
+    // Seen from above; its height includes the pins' solder.
+    near("ksUltrasonic", [49, null, null], 0.1);
+  });
+
+  it("draw the angled pins one by one, but open a wall for their plug as one", () => {
+    const pins = (clearance: number, reach: number) => sbcBoardSolids(SBC_BOARDS.ksBmp280, clearance, reach).filter((solid) => solid.name === "pins");
+    expect(pins(0, 0)).toHaveLength(6);
+    expect(pins(0.4, 4)).toHaveLength(1);
+    expect(pins(0.4, 4)[0].x1).toBeCloseTo(40.4, 6);
+  });
+
+  it("are weighed once each, also in a group, and openings weigh nothing", () => {
+    const board = (id: string, extra = {}) => ({ id, sbcBoard: { board: id, clearance: 0 }, ...extra }) as unknown as WorkplaneShape;
+    const group = { id: "g", groupedShapes: [board("ksRev4"), board("ksBmp280", { hole: true })] } as unknown as WorkplaneShape;
+    expect(electronicsMass([board("ksDht22"), group, board("pi5")])).toEqual({ massG: 32.9, count: 3, unknown: 1, estimated: false });
+  });
+
+  it("go into the file so that the original layerling opens it too", () => {
+    const definition: Record<string, unknown> = { id: "a", sbcBoard: { board: "ksGps", clearance: 0.2, reach: 0 } };
+    boardToFile(definition);
+    expect(definition.sbcBoard).toBeUndefined();
+    boardFromFile(definition, normalizeSbcBoardSettings);
+    expect(definition).toEqual({ id: "a", sbcBoard: { board: "ksGps", clearance: 0.2, reach: 0 } });
+    const original: Record<string, unknown> = { sbcBoard: { board: "pi5", clearance: 0 } };
+    boardToFile(original);
+    expect(original).toEqual({ sbcBoard: { board: "pi5", clearance: 0 } });
+  });
+
+  it("stand in their box with room for the pins under them", () => {
+    const { boardAt } = boardBox({ ...BOARD_BOX_DEFAULTS, board: "ksEsp32Core" }, { x: 0, z: 0 }, "caja");
+    expect(boardAt - BOARD_BOX_DEFAULTS.wallMm).toBeCloseTo(9.3, 6);
+  });
+});
+
+describe("a design file with a Keyestudio board", () => {
+  it("brings the board back, and names no board the original layerling does not know", async () => {
+    const box = makeShapeFromAsset(toolbarShapeAssets.find((asset) => asset.id === "box")!);
+    const shape = canonicalizeShape({ ...box, id: "gps", sbcBoard: { board: "ksGps", clearance: 0.2, reach: 3 } });
+    const file = await exportLylProject({
+      projectId: "p", projectName: "P", createdAt: 1_700_000_000_000, modifiedAt: 1_700_000_100_000, shapes: [shape],
+      history: [editorHistoryEntry([shape], [])], historyIndex: 0, assets: [], workspace: DEFAULT_WORKPLANE_WORKSPACE, snapGrid: DEFAULT_SNAP_GRID, placementElevation: 0,
+    });
+    expect(strFromU8(unzipSync(file)["project.json"])).not.toContain('"sbcBoard"');
+    expect((await importLylProject(file)).shapes[0].sbcBoard).toEqual({ board: "ksGps", clearance: 0.2, reach: 3 });
+  });
+});
+
+describe("the free spot for a new part", () => {
+  it("is the middle when it is free, and otherwise beside what stands there", () => {
+    const part = { width: 30, depth: 20 };
+    expect(freeSpot(part, [], { x: 5, z: 5 })).toEqual({ x: 5, z: 5 });
+    const there = { x: 5, z: 5, width: 40, depth: 40, height: 10 } as WorkplaneShape;
+    const spot = freeSpot(part, [there], { x: 5, z: 5 });
+    expect(Math.abs(spot.x - 5) >= 39 || Math.abs(spot.z - 5) >= 34).toBe(true);
   });
 });

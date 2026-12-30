@@ -297,6 +297,7 @@ import { historyViewMcpCommand } from "./workplane/historyViewMcp";
 import { attachmentsFingerprint } from "@/lib/projectAttachments";
 import { versionsFileText, withVersionsFile } from "@/lib/historyTree/versionsFile"; // [mis-mejoras]
 import { TeacherTab } from "@/components/teacher/TeacherTab"; // [mis-mejoras]
+import { electronicsText } from "@/lib/electronics/electronicsMessages"; // [mis-mejoras]
 import { templatesText } from "@/lib/templates/templatesMessages"; // [mis-mejoras]
 import { DESIGN_SIDES_EVENT, designPartsOf, designSidesOf, sameFiles, sameNotes, serverPartsLimitText, type HeldDesignState, type PackedDesignParts, type ServerDesignParts, type ServerOpening } from "@/lib/serverDesignParts";
 import { ATTACHMENT_MCP_READ_ACTIONS, attachmentMcpCommand, attachmentMcpList } from "@/lib/projectAttachmentsMcp";
@@ -563,6 +564,7 @@ const IconTagPanel = lazyPanel(() => import("@/components/workplane/IconTagPanel
 const AcademyPanel = lazyPanel(() => import("@/components/workplane/AcademyPanel").then((m) => m.AcademyPanel)); // [mis-mejoras]
 const HistoryTimelinePanel = lazyPanel(() => import("@/components/workplane/HistoryTimelinePanel").then((m) => m.HistoryTimelinePanel)); // [mis-mejoras]
 const TemplatesPanel = lazyPanel(() => import("@/components/workplane/TemplatesPanel").then((module) => module.TemplatesPanel)); // [mis-mejoras]
+const ElectronicsPanel = lazyPanel(() => import("@/components/workplane/ElectronicsPanel").then((module) => module.ElectronicsPanel)); // [mis-mejoras]
 const CansatPanel = lazyPanel(() => import("@/components/workplane/CansatPanel").then((module) => module.CansatPanel));
 const QrCodePanel = lazyPanel(() => import("@/components/workplane/QrCodePanel").then((module) => module.QrCodePanel));
 const ToolInsertPanel = lazyPanel(() => import("@/components/workplane/ToolInsertPanel").then((module) => module.ToolInsertPanel));
@@ -4143,6 +4145,8 @@ export function LayerlingEditor({
   const [qrCodePanelOpen, setQrCodePanelOpen] = useState(false);
   const [cansatPanelOpen, setCansatPanelOpen] = useState(false); // [mis-mejoras]
   const [templatesOpen, setTemplatesOpen] = useState(false); // [mis-mejoras]
+  const [electronicsOpen, setElectronicsOpen] = useState(false); // [mis-mejoras]
+  const [templateBoard, setTemplateBoard] = useState<SbcBoardType | null>(null); // [mis-mejoras] the box asked for in Electrónica
   const versionsText = useMemo(() => versionsFileText(projectAttachments), [projectAttachments]); // [mis-mejoras]
   const [academyOpen, setAcademyOpen] = useState(false); // [mis-mejoras]
   const [historyTreeRequest, setHistoryTreeRequest] = useState(0); // [mis-mejoras]
@@ -35083,10 +35087,26 @@ export function LayerlingEditor({
   // [mis-mejoras] Stable, so the memoized toolbar and footer are not drawn again with every change.
   const toggleCansatPanel = useCallback(() => {
     setTemplatesOpen(false);
+    setElectronicsOpen(false);
     setCansatPanelOpen((open) => !open);
   }, []);
   const extraTabs = useMemo(() => (
     <>
+      <button
+        className={`toolbar-cansat-tab${electronicsOpen ? " active" : ""}`}
+        type="button"
+        aria-pressed={electronicsOpen}
+        title={electronicsText(editorLanguage).hint}
+        disabled={toolbarMode !== "geometry"}
+        onClick={() => {
+          setCansatPanelOpen(false);
+          setTemplatesOpen(false);
+          setElectronicsOpen((open) => !open);
+        }}
+        data-testid="electronics-tab"
+      >
+        {electronicsText(editorLanguage).title}
+      </button>
       <button
         className={`toolbar-cansat-tab${templatesOpen ? " active" : ""}`}
         type="button"
@@ -35095,6 +35115,8 @@ export function LayerlingEditor({
         disabled={toolbarMode !== "geometry"}
         onClick={() => {
           setCansatPanelOpen(false);
+          setElectronicsOpen(false);
+          setTemplateBoard(null);
           setTemplatesOpen((open) => !open);
         }}
         data-testid="templates-tab"
@@ -35103,7 +35125,7 @@ export function LayerlingEditor({
       </button>
       <TeacherTab />
     </>
-  ), [templatesOpen, editorLanguage, toolbarMode]);
+  ), [templatesOpen, electronicsOpen, editorLanguage, toolbarMode]);
   const requestHistoryTree = useCallback(() => setHistoryTreeRequest((count) => count + 1), []);
   const academyButton = useMemo(() => (
     <AcademyButton
@@ -37247,7 +37269,24 @@ export function LayerlingEditor({
           onCreate={iconTagReplace ? replaceIconFromWindow : createIconTag}
         />
       ) : null}
+      {electronicsOpen && toolbarMode === "geometry" && !historyViewState ? (
+        <ElectronicsPanel
+          key={projectId ?? "new"}
+          shapes={shapes}
+          defaultAxis={buildPlates.newShapeOrigin(placementWorkplane)}
+          onClose={() => setElectronicsOpen(false)}
+          onAddShapes={(added, message) => {
+            commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message);
+          }}
+          onBox={(board) => {
+            setElectronicsOpen(false);
+            setTemplateBoard(board);
+            setTemplatesOpen(true);
+          }}
+        />
+      ) : null}
       {(cansatPanelOpen || templatesOpen) && toolbarMode === "geometry" && !historyViewState ? createElement((templatesOpen ? TemplatesPanel : CansatPanel) as typeof CansatPanel, {
+          ...(templatesOpen ? { startBoard: templateBoard } : {}),
           projectId,
           shapes,
           defaultAxis: buildPlates.newShapeOrigin(placementWorkplane),

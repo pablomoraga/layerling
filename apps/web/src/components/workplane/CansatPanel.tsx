@@ -11,6 +11,8 @@ import { FlightReview } from "@/components/workplane/FlightReview";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { boundsForCuboids, meshAabb } from "@/lib/editorMeshCore";
 import { visibleExportShapes } from "@/lib/editorBooleans";
+import { electronicsText } from "@/lib/electronics/electronicsMessages";
+import { electronicsMass } from "@/lib/electronics/keyestudioBoards";
 import { exportSolidVolumeOffThread } from "@/lib/geometryWorker";
 import { PRINT_MATERIALS, PRINT_MATERIAL_DENSITY, printEstimateWithInfill, type PrintMaterial } from "@/lib/printEstimate";
 import { numberLocale } from "@/lib/i18n";
@@ -192,6 +194,8 @@ export function CansatPanel({
   const axis: CansatAxis = guideAxis ?? { x: defaultAxis.x, z: defaultAxis.z, elevation: 0 };
   const bodies = useMemo(() => visibleExportShapes(shapes).visible, [shapes]);
 
+  const boards = useMemo(() => electronicsMass(shapes), [shapes]);
+
   /* ----- dimensiones ----- */
   const envelope = useMemo(() => {
     // A lid lies beside the can, ready to print: it is part of the CanSat's mass, not of its size as it stands.
@@ -217,7 +221,13 @@ export function CansatPanel({
     let cancelled = false;
     setVolume({ state: "busy" });
     const timer = window.setTimeout(() => {
-      exportSolidVolumeOffThread(shapes)
+      // Electronic boards are weighed on their own, not as printed plastic.
+      const printed = shapes.filter((shape) => !shape.sbcBoard);
+      if (!visibleExportShapes(printed).visible.length) {
+        setVolume({ state: "done", grams: 0 });
+        return;
+      }
+      exportSolidVolumeOffThread(printed)
         .then((result) => {
           if (cancelled) return;
           const estimate = printEstimateWithInfill(
@@ -525,6 +535,11 @@ export function CansatPanel({
               {numberField(tx("check.electronics"), settings.electronicsG, (electronicsG) => update({ electronicsG }), "g")}
               {numberField(tx("check.parachuteMass"), settings.parachuteG, (parachuteG) => update({ parachuteG }), "g")}
             </div>
+            {boards.massG > 0 ? (
+              <button type="button" className="cansat-link" data-testid="cansat-boards-mass" onClick={() => update({ electronicsG: Math.round(boards.massG * 10) / 10 })}>
+                {electronicsText(language).useMass.replace("{value}", () => fmt(boards.massG, 1))}
+              </button>
+            ) : null}
             <dl className="cansat-figures">
               <dt>{tx("check.printed")}</dt>
               <dd>

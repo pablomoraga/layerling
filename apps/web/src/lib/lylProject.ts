@@ -45,7 +45,8 @@ import { MAX_STEPPER_CLEARANCE, MAX_STEPPER_CONNECTOR_CLEARANCE, MAX_STEPPER_REA
 import { FOLDING_HANDLE_LIMITS, FOLDING_HANDLE_MOUNTS } from "@/lib/foldingHandle";
 import { FRENCH_CLEAT_LIMITS, FRENCH_CLEAT_PARTS } from "@/lib/frenchCleat";
 import { pattiesSettingsProblem } from "@/lib/pattiesSettings";
-import { MAX_SBC_BUTTON_REACH, MAX_SBC_CLEARANCE, MAX_SBC_REACH, MAX_SBC_UP_REACH, MIN_SBC_UP_REACH, SBC_BOARD_ORDER } from "@/lib/sbcBoards";
+import { MAX_SBC_BUTTON_REACH, MAX_SBC_CLEARANCE, MAX_SBC_REACH, MAX_SBC_UP_REACH, MIN_SBC_UP_REACH, ALL_BOARD_ORDER, SBC_BOARD_ORDER, normalizeSbcBoardSettings } from "@/lib/sbcBoards";
+import { boardFromFile, boardToFile } from "@/lib/electronics/keyestudioBoards"; // [mis-mejoras]
 import { importedShapeFromStl, stlReadBeforeZUp, type StlReadOptions } from "@/lib/stlImport";
 import { MAX_TEXT_PATH_POINTS, normalizeTextPath } from "@/lib/textPath";
 import type { SvgReadOptions } from "@/lib/svgImport";
@@ -1262,6 +1263,7 @@ async function serializeShapeNode(
     ...baseDefinition
   } = canonicalizeShape(shape);
   const definition: Record<string, unknown> = await withSettingPicturesStored({ ...baseDefinition } as Record<string, unknown>, builder);
+  boardToFile(definition); // [mis-mejoras]
   if (shape.paint?.length) {
     const paint = paintInHexColors(shape.paint);
     if (builder.paintInFiles) definition.paint = await withPaintStored(paint, builder);
@@ -2394,7 +2396,7 @@ function validateShapeDefinition(definition: Record<string, unknown>, label: str
   // the openings up and out as true or false, and how far up as 20 to 100 mm. Old projects have none.
   if (definition.sbcBoard !== undefined) {
     const board = definition.sbcBoard as { board?: unknown; clearance?: unknown; reach?: unknown; ribbonUp?: unknown; ribbonSide?: unknown; gpioUp?: unknown; lensUp?: unknown; upReach?: unknown; buttonReach?: unknown } | null;
-    if (!board || typeof board !== "object" || !SBC_BOARD_ORDER.includes(board.board as never)) {
+    if (!board || typeof board !== "object" || !ALL_BOARD_ORDER.includes(board.board as never)) {
       throw new Error(`${label}.sbcBoard.board must be one of ${SBC_BOARD_ORDER.join(", ")}`);
     }
     if (board.clearance !== undefined && (typeof board.clearance !== "number" || !Number.isFinite(board.clearance) || board.clearance < 0 || board.clearance > MAX_SBC_CLEARANCE)) {
@@ -4147,6 +4149,7 @@ async function restoreShapeFromNode(
   restoring.add(nodeId);
   if (restoring.size > 0 && restoring.size % 64 === 0) await Promise.resolve();
   const definition = withSettingPicturesRestored({ ...node.definition } as Record<string, unknown>, assetById, files, node.objectId);
+  boardFromFile(definition, normalizeSbcBoardSettings); // [mis-mejoras]
   // A name tag's logo comes back as the normal form, so a file with a short ring or a wild size cannot reach the layout (Discussion #2604).
   if (definition.textLogo !== undefined) definition.textLogo = normalizeTextLogo(definition.textLogo);
   // A text's own curve too: points written as [x, z] are read as such, but the layout only knows { x, z } (Discussion #1853).

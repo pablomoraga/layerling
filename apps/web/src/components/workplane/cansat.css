@@ -202,3 +202,30 @@ html[data-theme="dark"] .cansat-status.bad { color: #ff9a94; }
 .template-choices button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .template-choices small { color: var(--muted-strong); font-size: 12px; line-height: 1.35; }
 .cansat-action:disabled { opacity: 0.55; cursor: default; }
+
+/* Electrónica */
+.electronics-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.electronics-groups button,
+.electronics-list button {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.electronics-groups button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.electronics-groups button:hover,
+.electronics-list button:hover:not(:disabled) { border-color: var(--primary); }
+.electronics-list button:disabled { opacity: 0.55; cursor: default; }
+.electronics-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.electronics-list li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--border); }
+.electronics-list li:first-child { border-top: 0; }
+.electronics-list li > div { display: grid; flex: 1; min-width: 0; gap: 1px; font-size: 13px; line-height: 1.35; }
+.electronics-list small { color: var(--muted-strong); font-size: 12px; font-variant-numeric: tabular-nums; }

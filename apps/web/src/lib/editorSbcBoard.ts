@@ -48,7 +48,7 @@ function partShape(solid: SbcSolid, toX: (x: number) => number, toZ: (y: number)
   const centre = { x: toX((solid.x0 + solid.x1) / 2), z: toZ((solid.y0 + solid.y1) / 2), elevation: solid.bottom };
   const height = solid.top - solid.bottom;
   if (!solid.profile) {
-    return makeShapeFromAsset(asset("box"), centre, { width: solid.x1 - solid.x0, depth: solid.y1 - solid.y0, height });
+    return makeShapeFromAsset(asset(solid.round ? "cylinder" : "box"), centre, { width: solid.x1 - solid.x0, depth: solid.y1 - solid.y0, height });
   }
   const alongY = solid.profile.along === "y";
   const shape = makeShapeFromAsset(asset("port"), centre, {
@@ -139,7 +139,7 @@ export async function sbcBoardShape(input: SbcBoardSettings, triangleLimit: numb
     pcb = canonicalizeShape({ ...plate, id: createLocalId("sbc-pcb"), name: "Board", color: board.color });
   }
 
-  const parts = solids.map((solid) => canonicalizeShape({ ...partShape(solid, toX, toZ), id: createLocalId("sbc-part"), name: solid.name, color: PART_COLORS[solid.role] }));
+  const parts = solids.map((solid) => canonicalizeShape({ ...partShape(solid, toX, toZ), id: createLocalId("sbc-part"), name: solid.name, color: solid.tint ?? PART_COLORS[solid.role] }));
 
   const group = groupedShape([pcb, ...parts]);
   if (!group) throw new Error(t("sbcBoard.failed"));

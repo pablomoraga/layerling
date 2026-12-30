@@ -134,6 +134,7 @@
  */
 
 import type { PortProfile, SbcBoardSettings, SbcBoardType } from "@/types/layerling";
+import { KEYESTUDIO_ORDER, keyestudioBoards, type KeyestudioBoardType } from "@/lib/electronics/keyestudioBoards"; // [mis-mejoras]
 
 export type { SbcBoardSettings, SbcBoardType };
 
@@ -178,6 +179,12 @@ export type SbcPart = {
   lens?: boolean;
   /** The edge a ribbon cable's way out goes to, where the nearer one would cross other connectors. */
   ribbonExit?: "left" | "right" | "front" | "back";
+  /** [mis-mejoras] A round part (a buzzer): a cylinder in its box. */
+  round?: boolean;
+  /** [mis-mejoras] The part's own colour, where its kind's would not be the real one. */
+  tint?: string;
+  /** [mis-mejoras] So many angled pins out past the edge: drawn one by one, but one opening in a case wall. */
+  pinRow?: number;
 };
 
 export type SbcBoard = {
@@ -253,7 +260,7 @@ const CYD_PLATE: Omit<SbcBoard, "type" | "name" | "parts"> = {
 /** The screen module (JC2432A028N): 50 x 69.2 x 2.3 mm on 0.3 mm of foam tape; its place along the board is read off the drawing. */
 const CYD_SCREEN: SbcPart = { name: "screen", x0: 8.5, x1: 77.7, y0: 0, y1: 50, height: 2.6, kind: "shield", estimated: true };
 
-export const SBC_BOARDS: Record<SbcBoardType, SbcBoard> = {
+const LAYERLING_BOARDS: Record<Exclude<SbcBoardType, KeyestudioBoardType>, SbcBoard> = {
   pi5: {
     type: "pi5",
     name: "Raspberry Pi 5",
@@ -1042,7 +1049,11 @@ export const SBC_BOARDS: Record<SbcBoardType, SbcBoard> = {
   },
 };
 
+// [mis-mejoras] The Keyestudio boards beside layerling's own; SBC_BOARD_ORDER stays as layerling has it.
+export const SBC_BOARDS: Record<SbcBoardType, SbcBoard> = { ...LAYERLING_BOARDS, ...keyestudioBoards(LAYERLING_BOARDS.arduinoUno, LAYERLING_BOARDS.arduinoMega) };
 export const SBC_BOARD_ORDER: SbcBoardType[] = ["pi5", "pi4", "pi3bPlus", "zero2w", "bttPi12", "nanoPiNeo3Plus", "xiaoEsp32c6", "esp32c3SuperMini", "esp32c6SuperMini", "waveshareEsp32s3Zero", "waveshareEsp32p4Nano", "featherEsp32s3", "arduinoUno", "arduinoMega", "arduinoNano", "arduinoProMini", "wemosD1Mini", "pico", "picoW", "pico2", "pico2W", "esp32CamMb", "esp32s3Cam", "esp32DevKitC", "esp32DevKitV1", "cyd", "cyd2usb"];
+/** [mis-mejoras] Every board there is to choose from, Keyestudio's first. */
+export const ALL_BOARD_ORDER: SbcBoardType[] = [...KEYESTUDIO_ORDER, ...SBC_BOARD_ORDER];
 export const DEFAULT_SBC_BOARD: SbcBoardType = "pi5";
 /** Extra room for the connectors at the edge, so a case wall cut with the board leaves them a gap: 0 to 2 mm. */
 export const MAX_SBC_CLEARANCE = 2;
@@ -1083,7 +1094,7 @@ export type SbcPassages = { ribbonUp?: boolean; ribbonSide?: boolean; gpioUp?: b
 export function normalizeSbcBoardSettings(input: unknown): SbcBoardSettings | null {
   if (!input || typeof input !== "object") return null;
   const raw = input as Partial<SbcBoardSettings>;
-  if (!SBC_BOARD_ORDER.includes(raw.board as SbcBoardType)) return null;
+  if (!ALL_BOARD_ORDER.includes(raw.board as SbcBoardType)) return null;
   return {
     board: raw.board as SbcBoardType,
     clearance: normalizeSbcClearance(raw.clearance),
@@ -1240,6 +1251,9 @@ export type SbcSolid = {
   bottom: number;
   top: number;
   profile?: { portProfile: PortProfile; corner: number; along: "x" | "y" };
+  /** [mis-mejoras] */
+  round?: boolean;
+  tint?: string;
 };
 
 /** Which way a part at the edge faces: the edge it stands at, front and back before the sides. */
@@ -1265,7 +1279,17 @@ export function sbcBoardSolids(board: SbcBoard, clearance = 0, reach = 0, passag
   const cableWays = passages.ribbonSide === true ? ribbonWays(board, extra, reach) : new Map<SbcPart, SbcSolid>();
   return board.parts.flatMap((part, index): SbcSolid[] => {
     const block = blocks[index];
-    const plain: SbcSolid = { name: part.name, role: part.kind, x0: block.x0, x1: block.x1, y0: block.y0, y1: block.y1, bottom: block.bottom, top: block.top };
+    const plain: SbcSolid = { name: part.name, role: part.kind, x0: block.x0, x1: block.x1, y0: block.y0, y1: block.y1, bottom: block.bottom, top: block.top, ...(part.round ? { round: true } : {}), ...(part.tint ? { tint: part.tint } : {}) };
+    // [mis-mejoras] Angled pins one by one; with a clearance or a reach they are one opening for their plug.
+    if (part.pinRow && !extra && !normalizeSbcReach(reach)) {
+      const alongY = part.y0 >= 0 && part.y1 <= board.depth;
+      const middle = alongY ? (part.y0 + part.y1) / 2 : (part.x0 + part.x1) / 2;
+      return Array.from({ length: part.pinRow }, (_, pin): SbcSolid => {
+        const at = middle + (pin - (part.pinRow! - 1) / 2) * PIN_PITCH;
+        const across = alongY ? { y0: at - PIN_SIZE / 2, y1: at + PIN_SIZE / 2 } : { x0: at - PIN_SIZE / 2, x1: at + PIN_SIZE / 2 };
+        return { ...plain, role: "pin", ...across, bottom: board.thickness + 1, top: board.thickness + 1 + PIN_SIZE };
+      });
+    }
     // A ribbon cable's way out through a wall, asked for, beside its connector.
     const way = cableWays.get(part);
     const sideway = way ? [way] : [];
