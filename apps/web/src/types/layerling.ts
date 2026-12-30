@@ -3570,7 +3570,9 @@ export type WorkplaneShape = {
   /** [mis-mejoras] A CanSat guide (can volume, top zone): shown see-through, never exported, printed or counted. */
   cansatGuide?: boolean;
   /** [mis-mejoras] The CanSat's can body, so the CanSat panel can put lids on it. */
-  cansatRole?: "can" | "cord";
+  cansatRole?: "can" | "cord" | "cog";
+  /** [mis-mejoras] A bought part (a battery, a radio): what it weighs in g, instead of printed plastic. */
+  massG?: number;
   /** Sizes pinned on screen (Discussion #2458): they stay visible, and follow the body, when it is not selected. Display only. */
   pinnedSizes?: Array<"width" | "depth" | "height" | "inner">;
   /**

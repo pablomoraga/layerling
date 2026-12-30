@@ -397,6 +397,7 @@ import { findShapeInHistoryState } from "@/lib/historyRestore";
 import { noteAnchorFromWorld, noteWorldPosition, notesAfterGroupPartsChange, notesAfterShapeChange, notesAfterStretch, notesPinnedTo, notesPutBack } from "@/lib/noteAnchoring";
 import { noticeReportsLastChange, showsNotice } from "@/lib/noticeTiming";
 import { onTheWorkplane, suppressHoverHints } from "@/lib/hoverHints";
+import { takeStartPanel } from "@/lib/homeStart"; // [mis-mejoras]
 import { referencePointsForBox, unionReferenceBoxes, type ReferencePointSpot, type ReferencePosition } from "@/lib/referencePoints";
 import { normalizePlacementWorkplane, placementPatchForNewShape, restingPatchWithOwnTurn, placementWorkplaneCoordinates, placementWorkplaneFingerprint, placementWorkplaneHeight, placementWorkplaneFromSurface, placementWorkplaneIsBase, placementWorkplanePlateShift, placementWorkplanePoint, horizontalPlacementWorkplane, translationToWorkplaneOfPoints, type PlacementPoint, REVOLVE_REFERENCE_WORKPLANE, revolveBodyStandsUpright, revolveReferenceWorkplaneFor, type PlacementWorkplane } from "@/lib/placementWorkplane";
 import { MESSAGES_EN } from "@/lib/messages.en";
@@ -4180,6 +4181,11 @@ export function LayerlingEditor({
     if (!editorOpen) setInteractiveHelp(false);
   }, [editorOpen]);
   const [guideOpen, setGuideOpen] = useState(false);
+  // [mis-mejoras] The panel asked for on the start page.
+  useEffect(() => {
+    const panel = takeStartPanel();
+    if (panel) ({ cansat: setCansatPanelOpen, electronics: setElectronicsOpen, templates: setTemplatesOpen, academy: setAcademyOpen })[panel](true);
+  }, []);
   // "Earlier versions": the automatic backups of this design, from the export window, the command search or a notice.
   const [backupsOpen, setBackupsOpen] = useState(false);
   useEffect(() => {
@@ -37296,6 +37302,10 @@ export function LayerlingEditor({
           },
           onAddShapes: (added: WorkplaneShape[], message: string) => {
             commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message);
+          },
+          hints: workspaceSettings.showHoverHints,
+          onSetMarks: (marks: WorkplaneShape[], message: string) => {
+            commitShapes([...shapesRef.current.filter((shape) => shape.cansatRole !== "cog"), ...marks], [], message);
           },
           onReplaceShape: (next: WorkplaneShape, message: string) => {
             commitShapes(shapesRef.current.map((shape) => (shape.id === next.id ? next : shape)), next.id, message);

@@ -229,3 +229,35 @@ html[data-theme="dark"] .cansat-status.bad { color: #ff9a94; }
 .electronics-list li:first-child { border-top: 0; }
 .electronics-list li > div { display: grid; flex: 1; min-width: 0; gap: 1px; font-size: 13px; line-height: 1.35; }
 .electronics-list small { color: var(--muted-strong); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Equilibrio */
+.balance-picture { display: block; width: 100%; max-height: 240px; }
+.balance-picture .balance-can { fill: color-mix(in srgb, var(--primary) 8%, transparent); stroke: var(--primary); stroke-width: 1; }
+.balance-picture .balance-axis { stroke: var(--muted-strong); stroke-width: 0.6; stroke-dasharray: 3 2; }
+.balance-picture .balance-load { fill: color-mix(in srgb, var(--muted-strong) 45%, transparent); }
+.balance-picture text { fill: var(--muted-strong); font-size: 8px; text-anchor: middle; }
+
+/* Ayudas emergentes. El margen transparente es el puente entre el botón y la tarjeta. */
+.help-label { display: flex; align-items: center; gap: 4px; }
+.cansat-panel .help-label .hover-help-button { display: inline-grid; place-items: center; width: 24px; min-width: 0; height: 24px; min-height: 0; padding: 0; border: 0; background: none; color: var(--primary); cursor: help; }
+.help-choice > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.help-choice > div > button { padding: 5px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel); color: var(--foreground); font: inherit; cursor: pointer; }
+.help-choice > div > button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--panel)); font-weight: 600; }
+.hover-help { position: fixed; z-index: 3100; padding: 6px 0; font-size: 12px; color: var(--foreground); outline: none; }
+.hover-help.tip { pointer-events: none; }
+.hover-help-body { position: relative; display: grid; gap: 2px; max-width: 260px; padding: 6px 9px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 20px rgb(0 0 0 / 18%); }
+.hover-help.card .hover-help-body { width: 260px; gap: 6px; padding: 10px 12px; }
+.hover-help.card strong { padding-right: 24px; font-size: 14px; }
+.hover-help-line { color: var(--muted-strong); }
+.hover-help-body p { margin: 0; line-height: 1.4; }
+.hover-help-body dl { display: grid; gap: 2px; margin: 0; }
+.hover-help-body dl div { display: flex; justify-content: space-between; gap: 8px; }
+.hover-help-body dd { margin: 0; font-weight: 600; }
+.hover-help .hover-help-body .hover-help-close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; min-width: 0; height: 24px; min-height: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.hover-help-picture { width: 100%; height: 110px; }
+.hover-help-picture .can { fill: color-mix(in srgb, var(--muted-strong) 45%, transparent); }
+.hover-help-picture .gap { fill: var(--panel); }
+.hover-help-picture .lid { fill: var(--primary); }
+.hover-help-picture .metal { fill: #c98a2b; }
+.hover-help-picture .edge, .hover-help-picture .move { fill: none; stroke: var(--foreground); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hover-help-picture .move { stroke: #1f9254; }

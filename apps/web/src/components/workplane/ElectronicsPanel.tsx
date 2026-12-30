@@ -4,6 +4,9 @@
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
+import { DecimalInput } from "@/components/workplane/CansatPanel";
+import { CANSAT_BATTERIES } from "@/lib/cansat/cansatRules";
+import { ownPart } from "@/lib/cansat/cansatParts";
 import { sbcBoardShape } from "@/lib/editorSbcBoard";
 import { electronicsText } from "@/lib/electronics/electronicsMessages";
 import { KEYESTUDIO_INFO, KEYESTUDIO_ORDER, electronicsMass, isKeyestudioBoard } from "@/lib/electronics/keyestudioBoards";
@@ -14,9 +17,9 @@ import { useLanguage } from "@/lib/useLanguage";
 import type { WorkplaneShape } from "@/types/layerling";
 import "./cansat.css";
 
-const GROUPS = ["boards", "sensors", "others"] as const;
+const GROUPS = ["boards", "sensors", "power", "others"] as const;
 type Group = (typeof GROUPS)[number];
-const listOf = (group: Group): SbcBoardType[] => (group === "others" ? SBC_BOARD_ORDER : KEYESTUDIO_ORDER.filter((id) => KEYESTUDIO_INFO[id].group === group));
+const listOf = (group: Group): SbcBoardType[] => (group === "power" ? [] : group === "others" ? SBC_BOARD_ORDER : KEYESTUDIO_ORDER.filter((id) => KEYESTUDIO_INFO[id].group === group));
 const TRIANGLES = 500_000;
 
 export function ElectronicsPanel({ shapes, defaultAxis, onClose, onAddShapes, onBox }: {
@@ -31,6 +34,7 @@ export function ElectronicsPanel({ shapes, defaultAxis, onClose, onAddShapes, on
   const text = electronicsText(language);
   const [group, setGroup] = useState<Group>("boards");
   const [state, setState] = useState<{ busy: boolean; bad?: boolean; message: string } | null>(null);
+  const [own, setOwn] = useState({ name: "", width: 25, depth: 15, height: 10, massG: 10 });
   const latest = useRef(shapes);
   useEffect(() => { latest.current = shapes; }, [shapes]);
   const mounted = useRef(true);
@@ -55,6 +59,18 @@ export function ElectronicsPanel({ shapes, defaultAxis, onClose, onAddShapes, on
       setState({ busy: false, bad: true, message: text.failed.replace("{reason}", () => (error instanceof Error ? error.message : String(error))) });
     }
   };
+
+  const place = (part: WorkplaneShape) => {
+    const message = text.added.replace("{name}", () => part.name);
+    onAddShapes([{ ...part, ...freeSpot(part, latest.current, defaultAxis) }], message);
+    setState({ busy: false, message });
+  };
+  const measure = (key: "width" | "depth" | "height" | "massG", label: string, unit: string, max: number) => (
+    <label className="cansat-field">
+      <span>{label}</span>
+      <span className="cansat-input"><DecimalInput value={own[key]} min={key === "massG" ? 0.1 : 1} max={max} step={1} onChange={(value) => setOwn({ ...own, [key]: value })} /><small>{unit}</small></span>
+    </label>
+  );
 
   return (
     <MovableToolPanel className="top-action-panel cansat-panel" ariaLabel={text.title}>
@@ -93,7 +109,29 @@ export function ElectronicsPanel({ shapes, defaultAxis, onClose, onAddShapes, on
                 </li>
               );
             })}
+            {group === "power" ? CANSAT_BATTERIES.map((cell) => (
+              <li key={cell.id}>
+                <div>
+                  <strong>{cell.label}</strong>
+                  <small>{cell.diameterMm ? `Ø${number(cell.diameterMm)}` : `${number(26.5)} × ${number(17.5)}`} × {number(cell.lengthMm)} mm, {text.upright} · {text.about.replace("{value}", () => number(cell.massG))} · {number(cell.volts)} V</small>
+                </div>
+                <button type="button" disabled={state?.busy} aria-label={text.addLabel.replace("{name}", () => cell.label)} data-testid={`electronics-add-${cell.id}`}
+                  onClick={() => place(ownPart({ name: cell.label, width: cell.diameterMm || 26.5, depth: cell.diameterMm || 17.5, height: cell.lengthMm, massG: cell.massG }, cell.diameterMm > 0))}>{text.add}</button>
+              </li>
+            )) : null}
           </ul>
+          {group === "power" ? (<>
+            <h4>{text.own}</h4>
+            <p className="cansat-hint">{text.ownHint}</p>
+            <div className="cansat-grid">
+              <label className="cansat-field"><span>{text.name}</span><input type="text" value={own.name} maxLength={60} onChange={(event) => setOwn({ ...own, name: event.currentTarget.value })} /></label>
+              {measure("massG", text.mass, "g", 1000)}
+              {measure("width", text.width, "mm", 300)}
+              {measure("depth", text.depth, "mm", 300)}
+              {measure("height", text.height, "mm", 300)}
+            </div>
+            <button type="button" className="cansat-action" data-testid="electronics-add-own" onClick={() => place(ownPart({ ...own, name: own.name.trim() || text.own }, false))}>{text.add}</button>
+          </>) : null}
           {total.massG > 0 ? (
             <p className="cansat-hint" data-testid="electronics-total">
               {text.total.replace("{count}", String(total.count - total.unknown)).replace("{value}", () => number(total.massG))}

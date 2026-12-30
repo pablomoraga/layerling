@@ -7,16 +7,22 @@
  */
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { closureHelp, modelHelp, type ClosureHelpId } from "@/components/workplane/cansatHelp";
+import { HelpChoice, type HelpEntry } from "@/components/workplane/HoverHelp";
+import { lidDefaults } from "@/lib/lidTool";
+import { readPrinterPlay } from "@/lib/printerPlay";
+import { BalanceSection } from "@/components/workplane/BalanceSection";
 import { FlightReview } from "@/components/workplane/FlightReview";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { boundsForCuboids, meshAabb } from "@/lib/editorMeshCore";
 import { visibleExportShapes } from "@/lib/editorBooleans";
 import { electronicsText } from "@/lib/electronics/electronicsMessages";
-import { electronicsMass } from "@/lib/electronics/keyestudioBoards";
+import { electronicsMass, hasOwnMass } from "@/lib/electronics/keyestudioBoards";
 import { exportSolidVolumeOffThread } from "@/lib/geometryWorker";
 import { PRINT_MATERIALS, PRINT_MATERIAL_DENSITY, printEstimateWithInfill, type PrintMaterial } from "@/lib/printEstimate";
 import { numberLocale } from "@/lib/i18n";
 import { useLanguage } from "@/lib/useLanguage";
+import type { Load } from "@/lib/cansat/balance";
 import { cansatText, type CansatMessageKey } from "@/lib/cansat/cansatMessages";
 import {
   CANSAT_BATTERIES,
@@ -74,6 +80,8 @@ type Settings = {
   speed: number;
   chuteShape: ParachuteShapeId;
   altitude: number;
+  /** The height of the electronics that are not drawn, for the centre of gravity. */
+  restAt: number;
   chuteMass: number | null;
   can: CanOptions;
   topLid: ClosureOptions;
@@ -92,6 +100,7 @@ const DEFAULTS: Settings = {
   speed: 10,
   chuteShape: "flat",
   altitude: CANSAT_RULES.releaseAltitudeM,
+  restAt: 30,
   chuteMass: null,
   can: CAN_DEFAULTS,
   topLid: CLOSURE_DEFAULTS,
@@ -116,7 +125,7 @@ function loadSettings(): Settings {
   }
 }
 
-const fmt = (value: number, digits = 0) =>
+export const fmt = (value: number, digits = 0) =>
   Number.isFinite(value) ? value.toLocaleString(numberLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }) : "–";
 
 /**
@@ -149,7 +158,7 @@ export function DecimalInput({ value, min, max, step, onChange }: { value: numbe
   );
 }
 
-type Volume = { state: "idle" | "busy" | "failed" } | { state: "done"; grams: number };
+type Volume = { state: "idle" | "busy" | "failed" } | { state: "done"; grams: number; bodies: Load[] };
 
 export function CansatPanel({
   shapes,
@@ -159,8 +168,14 @@ export function CansatPanel({
   onReplaceShape,
   onMakeLid,
   onDrill,
+  onSetMarks,
   projectId,
+  hints = true,
 }: {
+  /** Hover hints are on in the settings. */
+  hints?: boolean;
+  /** Puts these guide marks in place of the ones there, as one undo step. */
+  onSetMarks: (marks: WorkplaneShape[], message: string) => void;
   projectId: string | null | undefined;
   shapes: readonly WorkplaneShape[];
   /** Where the can goes when there is none yet (the active build plate's spot for new shapes). */
@@ -222,9 +237,9 @@ export function CansatPanel({
     setVolume({ state: "busy" });
     const timer = window.setTimeout(() => {
       // Electronic boards are weighed on their own, not as printed plastic.
-      const printed = shapes.filter((shape) => !shape.sbcBoard);
+      const printed = shapes.filter((shape) => !hasOwnMass(shape));
       if (!visibleExportShapes(printed).visible.length) {
-        setVolume({ state: "done", grams: 0 });
+        setVolume({ state: "done", grams: 0, bodies: [] });
         return;
       }
       exportSolidVolumeOffThread(printed)
@@ -235,8 +250,14 @@ export function CansatPanel({
             { sideMm2: result.sideMm2, flatMm2: result.flatMm2 },
             settings.material,
             settings.infill,
+            undefined,
+            result.parts,
           );
-          setVolume({ state: "done", grams: estimate.printed.grams });
+          const bodies = result.parts.flatMap((part): Load[] => (part.centre ? [{
+            grams: printEstimateWithInfill(part.volumeMm3, part, settings.material, settings.infill).printed.grams,
+            at: part.centre,
+          }] : []));
+          setVolume({ state: "done", grams: estimate.printed.grams, bodies });
         })
         .catch(() => {
           if (!cancelled) setVolume({ state: "failed" });
@@ -264,12 +285,12 @@ export function CansatPanel({
   const canGrouped = !can && shapes.some(function holds(shape): boolean { return shape.cansatRole === "can" || Boolean(shape.groupedShapes?.some(holds)); });
   const [lidState, setLidState] = useState<{ busy: boolean; message: string; ok: boolean } | null>(null);
   const canOptions: CanOptions = { ...settings.can, openBottom: !settings.bottomLid.integrated };
-  const createOrUpdateCan = () => {
+  const createOrUpdateCan = (options: CanOptions = canOptions) => {
     if (can) {
-      const fresh = cansatCanBody({ x: can.x, z: can.z, elevation: can.elevation ?? 0 }, canOptions, can.name);
+      const fresh = cansatCanBody({ x: can.x, z: can.z, elevation: can.elevation ?? 0 }, options, can.name);
       onReplaceShape({ ...fresh, id: can.id }, tx("body.updated"));
     } else {
-      onAddShapes([cansatCanBody(axis, canOptions, tx("body.name"))], tx("body.created"));
+      onAddShapes([cansatCanBody(axis, options, tx("body.name"))], tx("body.created"));
     }
   };
   const makeLid = async (end: "top" | "bottom") => {
@@ -316,6 +337,13 @@ export function CansatPanel({
       setLidState({ busy: false, ok: false, message: tx("lid.failed", { reason: error instanceof Error ? error.message : String(error) }) });
     }
   };
+  const lidStart = useMemo(() => lidDefaults(readPrinterPlay()), []);
+  const closureEntries = (value: ClosureOptions, choose: (closure: ClosureOptions["closure"]) => void) =>
+    Object.fromEntries((["integrated", ...CLOSURES] as const).map((id) => [id, closureHelp(language, id, {
+      gapMm: lidStart.gap, axialGapMm: lidStart.bayonetAxialGap, bumpMm: lidStart.clickBumpHeight,
+      pitchMm: value.threadPitch, turns: value.threadTurns, screw: value.screwSize, bayonetMaxMm: BAYONET_MAX_CAN_MM,
+    }, fmt, { disabled: Boolean(lidState?.busy), run: () => { if (id === "integrated") return; choose(id); void makeTest({ ...value, closure: id }); } })])) as Record<ClosureHelpId, HelpEntry>;
+  const modelEntries = Object.fromEntries(CAN_MODELS.map((id) => [id, modelHelp(language, id, canGrouped ? undefined : { disabled: false, run: () => { updateCan({ model: id }); createOrUpdateCan({ ...canOptions, model: id }); } })])) as Record<CanOptions["model"], HelpEntry>;
   const testButton = (closure: ClosureOptions, testId: string) => (
     <button type="button" className="cansat-action" disabled={lidState?.busy} onClick={() => void makeTest(closure)} data-testid={testId}>
       {tx("test.make")}
@@ -418,12 +446,7 @@ export function CansatPanel({
           <details className="cansat-section" open>
             <summary>{tx("section.body")}</summary>
             <p className="cansat-hint">{tx("body.hint")}</p>
-            <label className="cansat-field">
-              <span>{tx("body.model")}</span>
-              <select value={settings.can.model} onChange={(event) => updateCan({ model: event.currentTarget.value as CanOptions["model"] })} data-testid="cansat-can-model">
-                {CAN_MODELS.map((model) => <option key={model} value={model}>{tx(`body.model.${model}` as CansatMessageKey)}</option>)}
-              </select>
-            </label>
+            <HelpChoice label={tx("body.model")} value={settings.can.model} options={CAN_MODELS} entries={modelEntries} onChange={(model) => updateCan({ model })} hints={hints} testId="cansat-can-model" />
             <div className="cansat-grid">
               {numberField(tx("parts.outer"), settings.can.outerMm, (outerMm) => updateCan({ outerMm: Math.min(CANSAT_RULES.diameterMm, outerMm) }), "mm", 20, CANSAT_RULES.diameterMm, 0.5)}
               {numberField(tx("parts.height"), settings.can.heightMm, (heightMm) => updateCan({ heightMm: Math.min(CANSAT_RULES.heightMm, heightMm) }), "mm", 20, CANSAT_RULES.heightMm, 1)}
@@ -448,25 +471,21 @@ export function CansatPanel({
             ) : null}
             {!settings.bottomLid.integrated ? <p className="cansat-hint">{tx("body.openBottom")}</p> : null}
             {canGrouped ? <p className="cansat-hint">{tx("body.grouped")}</p> : (
-              <button type="button" className="cansat-action primary" onClick={createOrUpdateCan} data-testid="cansat-can-create">
+              <button type="button" className="cansat-action primary" onClick={() => createOrUpdateCan()} data-testid="cansat-can-create">
                 {can ? tx("body.update") : tx("body.create")}
               </button>
             )}
 
             <h4>{tx("lid.bottom")}</h4>
-            <label className="cansat-field">
-              <span>{tx("lid.closure")}</span>
-              <select
-                value={settings.bottomLid.integrated ? "integrated" : settings.bottomLid.closure}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  updateBottom(value === "integrated" ? { integrated: true } : { integrated: false, closure: value as ClosureOptions["closure"] });
-                }}
-              >
-                <option value="integrated">{tx("lid.closure.integrated")}</option>
-                {CLOSURES.map((closure) => <option key={closure} value={closure}>{tx(`lid.closure.${closure}` as CansatMessageKey)}</option>)}
-              </select>
-            </label>
+            <HelpChoice<ClosureHelpId>
+              label={tx("lid.closure")}
+              value={settings.bottomLid.integrated ? "integrated" : settings.bottomLid.closure}
+              options={["integrated", ...CLOSURES]}
+              entries={closureEntries(settings.bottomLid, (closure) => updateBottom({ integrated: false, closure }))}
+              onChange={(id) => updateBottom(id === "integrated" ? { integrated: true } : { integrated: false, closure: id })}
+              hints={hints}
+              testId="cansat-bottom-closure"
+            />
             {!settings.bottomLid.integrated ? (
               <>
                 {closureFields(settings.bottomLid, updateBottom)}
@@ -478,12 +497,15 @@ export function CansatPanel({
             ) : null}
 
             <h4>{tx("lid.top")}</h4>
-            <label className="cansat-field">
-              <span>{tx("lid.closure")}</span>
-              <select value={settings.topLid.closure} onChange={(event) => updateTop({ closure: event.currentTarget.value as ClosureOptions["closure"] })} data-testid="cansat-top-closure">
-                {CLOSURES.map((closure) => <option key={closure} value={closure}>{tx(`lid.closure.${closure}` as CansatMessageKey)}</option>)}
-              </select>
-            </label>
+            <HelpChoice<ClosureHelpId>
+              label={tx("lid.closure")}
+              value={settings.topLid.closure}
+              options={CLOSURES}
+              entries={closureEntries(settings.topLid, (closure) => updateTop({ closure }))}
+              onChange={(id) => { if (id !== "integrated") updateTop({ closure: id }); }}
+              hints={hints}
+              testId="cansat-top-closure"
+            />
             {closureFields(settings.topLid, updateTop)}
             <button type="button" className="cansat-action" disabled={lidState?.busy} onClick={() => void makeLid("top")} data-testid="cansat-top-lid">
               {tx("lid.make", { end: tx("lid.top").toLowerCase() })}
@@ -621,6 +643,18 @@ export function CansatPanel({
             <p className="cansat-hint">{tx("chute.shock", { value: fmt(openingShockN(chuteMass), 0) })}</p>
             <p className="cansat-hint">{tx("chute.note")}</p>
           </details>
+
+          <BalanceSection
+            shapes={shapes}
+            printed={volume.state === "done" ? volume.bodies : null}
+            failed={volume.state === "failed"}
+            electronicsG={settings.electronicsG}
+            ballastG={volume.state === "done" ? mass.ballastNeededG : 0}
+            restAt={settings.restAt}
+            onRestAt={(restAt) => update({ restAt })}
+            onSetMarks={onSetMarks}
+            status={status}
+          />
 
           <FlightReview
             projectId={projectId}

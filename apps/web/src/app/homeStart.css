@@ -1,0 +1,43 @@
+/* [mis-mejoras] La entrada como aplicación: barra lateral a la izquierda y los diseños a la derecha. */
+.dashboard-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.dashboard-layout > .home-sidebar { grid-row: 1 / span 2; }
+.dashboard-layout > .dashboard-main { width: 100%; max-width: 1360px; padding: 28px 32px; }
+.dashboard-layout > .dashboard-legal { margin: 6px 32px 22px; }
+
+.home-sidebar { padding: 22px 14px; background: var(--panel); border-inline-end: 1px solid var(--border-strong); color: var(--foreground); }
+.home-sidebar > * { display: grid; gap: 4px; position: relative; }
+.home-sidebar h2 { margin: 0 10px 6px; color: var(--muted-strong); font-size: 13px; font-weight: 600; }
+.home-data { margin-top: 26px; }
+.home-tool { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.home-tool svg { flex: none; color: var(--primary); }
+.home-tool span { display: grid; min-width: 0; }
+.home-tool strong { font-size: 15px; font-weight: 600; }
+.home-tool small { color: var(--muted-strong); font-size: 12.5px; }
+.home-tool:hover, .home-sidebar .dashboard-backup-button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.home-tool:focus-visible, .home-sidebar .dashboard-backup-button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.home-sidebar .dashboard-backup-button { width: 100%; gap: 14px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: start; }
+
+.home-heading { margin: 0 0 16px; color: var(--foreground); font-size: 26px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; }
+.dashboard-main .dashboard-actions-band { margin-bottom: 32px; }
+.dashboard-main .dashboard-action-tile.create { background: var(--primary); border-color: var(--primary); color: #fff; }
+.dashboard-main .dashboard-action-tile.create .dashboard-action-icon { background: rgb(255 255 255 / 20%); color: #fff; }
+.dashboard-main .design-tabs-heading { margin-top: 0; font-size: 20px; }
+.dashboard-main .design-tabs-header { align-items: center; border-bottom: 0; }
+.dashboard-main .project-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+
+@media (max-width: 900px) {
+  .dashboard-layout { display: flex; }
+  .dashboard-layout > .dashboard-main { padding: 18px 16px; }
+  .dashboard-layout > .dashboard-legal { margin-inline: 16px; }
+  .dashboard-layout > .home-sidebar { order: 1; padding: 14px 16px; border-inline-end: 0; border-top: 1px solid var(--border-strong); }
+  .dashboard-layout > .dashboard-legal { order: 2; }
+  .home-sidebar > * { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .home-sidebar h2 { grid-column: 1 / -1; margin-inline: 0; }
+}
+.home-news { margin-top: 40px; }
+.home-news:empty { display: none; }
+@media (min-width: 561px) and (max-width: 900px) {
+  .dashboard-main .dashboard-actions-band { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .dashboard-main .dashboard-action-tile { gap: 10px; padding: 12px; }
+  .dashboard-main .dashboard-action-tile .dashboard-action-thumb { display: none; }
+}

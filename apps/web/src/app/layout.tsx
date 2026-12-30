@@ -18,6 +18,7 @@ import "./dashboardSelect.css";
 import "./focusMode.css";
 import "./fileBackups.css";
 import "./drawingDimensions.css";
+import "./homeStart.css"; // [mis-mejoras] la entrada
 import "@/app/blue-theme.generated.css"; // [mis-mejoras] tema azul (scripts/generate-blue-theme.mjs)
 import { DiagnoseStrip } from "@/components/DiagnoseStrip";
 import { HtmlSettingsRestore } from "@/components/HtmlSettingsRestore";

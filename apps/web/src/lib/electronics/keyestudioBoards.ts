@@ -276,11 +276,20 @@ export function keyestudioBoards(uno: SbcBoard, mega: SbcBoard): Record<Keyestud
   return boards;
 }
 
+/** A bought part, not printed: a board, or a body with a mass given for it. */
+export const hasOwnMass = (shape: WorkplaneShape) => Boolean(shape.sbcBoard) || shape.massG !== undefined;
+export const ownMassG = (shape: WorkplaneShape) => shape.massG ?? (isKeyestudioBoard(shape.sbcBoard?.board) ? KEYESTUDIO_INFO[shape.sbcBoard.board].massG : 0);
+
 /** The boards in a design and what they weigh. Openings cut from a board (holes) weigh nothing. */
 export function electronicsMass(shapes: readonly WorkplaneShape[]) {
   const total = { massG: 0, count: 0, unknown: 0, estimated: false };
   const visit = (shape: WorkplaneShape) => {
     if (shape.hole) return;
+    if (shape.massG !== undefined) {
+      total.count += 1;
+      total.massG += shape.massG;
+      return;
+    }
     const board = shape.sbcBoard?.board;
     if (!board) return void shape.groupedShapes?.forEach(visit);
     total.count += 1;

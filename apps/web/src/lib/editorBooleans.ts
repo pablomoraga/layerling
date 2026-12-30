@@ -1,4 +1,5 @@
 
+import { meshCentre } from "@/lib/cansat/balance"; // [mis-mejoras]
 import { eggHasHalves, eggScaledPatch, isParametricEgg } from "@/lib/eggPlan";
 import { archPartSteadyBodies } from "@/lib/archPartShape";
 import { pulleySizedPatch } from "@/lib/pulleyGeometry";
@@ -3844,6 +3845,7 @@ export async function exportSolidVolume(source: readonly WorkplaneShape[]) {
     volumeMm3: Math.abs(closedMeshVolume(mesh.vertices, mesh.faces)),
     ...meshSurfaceAreas(mesh.vertices, mesh.faces),
   }));
+  parts.forEach((part, index) => { part.centre = meshCentre(meshes[index], part.volumeMm3); }); // [mis-mejoras]
   const volumeMm3 = parts.reduce((sum, part) => sum + part.volumeMm3, 0);
   const sideMm2 = parts.reduce((sum, part) => sum + part.sideMm2, 0);
   const flatMm2 = parts.reduce((sum, part) => sum + part.flatMm2, 0);
@@ -4050,7 +4052,8 @@ function stretchedPartMeshShape(part: WorkplaneShape, world: MeshData): Workplan
 export function visibleExportShapes(source: readonly WorkplaneShape[]) {
   // A reference image (#680) is a guide, never part of an export, a section or an estimate; nor is the 3D ruler
   // (Antigravity round 33).
-  const bodies = source.filter((shape) => !isNonSolidShape(shape));
+  // [mis-mejoras] nor a bought part with its own mass (a battery).
+  const bodies = source.filter((shape) => !isNonSolidShape(shape) && shape.massG === undefined);
   const shown = bodies.filter((shape) => !shape.hidden);
   const hidden = bodies.length - shown.length;
   const visible = expandBundles(shown);

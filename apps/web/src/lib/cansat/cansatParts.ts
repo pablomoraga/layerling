@@ -90,6 +90,14 @@ export function cansatGuides(at: CansatAxis, names: { can: string; zone: string 
   ];
 }
 
+/** A bought part with its own mass (a battery, a radio): a cylinder or a block. */
+export const ownPart = (o: { name: string; width: number; depth: number; height: number; massG: number }, round: boolean) =>
+  part(round ? "cylinder" : "box", { x: 0, z: 0, elevation: 0 }, o, { name: o.name, massG: o.massG, color: round ? "#c98a2b" : "#5b6470" });
+
+/** A thin red rod that marks a place: a guide, so it is never printed or counted. */
+export const cansatMark = (at: CansatAxis, size: { width: number; depth: number; height: number }, name: string) =>
+  part("box", at, size, { name, color: "#d6342c", cansatGuide: true, cansatRole: "cog", locked: true });
+
 export type HousingOptions = { outerMm: number; wallMm: number; heightMm: number };
 
 /** Tube body with a base disc and the lid on top, assembled as it flies. */

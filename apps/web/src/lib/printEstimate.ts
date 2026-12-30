@@ -71,7 +71,7 @@ export function normalizeWalls(value: unknown): number {
 /** The surface of a body, split by how much each piece of it faces up or down: the top and bottom get a thicker skin than the sides. */
 export type SurfaceAreas = { sideMm2: number; flatMm2: number };
 /** Volume and surface areas of one exported solid body, for clamping the skin per body. */
-export type BodyVolumeAreas = SurfaceAreas & { volumeMm3: number };
+export type BodyVolumeAreas = SurfaceAreas & { volumeMm3: number; centre?: [number, number, number] }; // [mis-mejoras] centre
 
 export function meshSurfaceAreas(
   vertices: ReadonlyArray<readonly [number, number, number]>,

@@ -114,6 +114,7 @@ import { findNewerRevision, openProjectShapesDatabase, PROJECT_SHAPE_RESOURCES_S
 import { sessionRaisePolicy } from "@/lib/projectShapesRaisePolicy";
 import { LEGACY_PROJECT_SHAPES_MIGRATED_KEY, migrateLegacyProjectShapes, migrateLegacyStorageKeys } from "@/lib/storageMigration";
 import { useLanguage } from "@/lib/useLanguage";
+import { HomeHeading, HomeSidebar } from "@/components/HomeSidebar"; // [mis-mejoras]
 import { waitForInputPause, watchUserInput } from "@/lib/inputPause";
 import { createLocalId } from "@/lib/localIds";
 import type { HistoryProjectRequest } from "@/components/LayerlingEditor";
@@ -8528,6 +8529,10 @@ function Dashboard({
   };
   const designTabs = !sharedProjectsEnabled ? [browserTab] : !showBrowserTab ? [serverTab] : serverTabFirst ? [serverTab, browserTab] : [browserTab, serverTab];
 
+  const welcomeGuide = welcome.hidden === false && !simpleMode ? (
+    <DashboardWelcome open={(!hasProjects && !sharedTotal) || welcomeReopened} onHide={welcome.hide} />
+  ) : null;
+
   return (
     <main
       className="dashboard-shell"
@@ -8606,6 +8611,33 @@ function Dashboard({
       {settingsOpen ? <StartPageSettings onClose={() => setSettingsOpen(false)} /> : null}
 
       <div className="dashboard-layout">
+        {/* [mis-mejoras] The backup buttons of the designs' line, moved here. */}
+        <HomeSidebar onStart={onCreate}>
+            <button
+              className="dashboard-select dashboard-backup-button"
+              type="button"
+              title={t(activeSection === "shared" ? "dashboard.downloadAllServerTitle" : "dashboard.backupAllTitle")}
+              onClick={activeSection === "shared" ? onBackupAllServer : onBackupAll}
+            >
+              <Archive size={17} />
+              <span>{t("dashboard.backupAll")}</span>
+            </button>
+            {activeSection !== "shared" && localDesigns.length > 0 ? (
+              <button className="dashboard-select dashboard-backup-button" type="button" title={t("dashboard.designListTitle")} onClick={onSaveDesignList}>
+                <FileSpreadsheet size={17} />
+                <span>{t("dashboard.designList")}</span>
+              </button>
+            ) : null}
+            {/* Also there with no designs yet: a new computer is where a backup is restored. */}
+            <button className="dashboard-select dashboard-backup-button" type="button" title={t("dashboard.restoreBackupTitle")} onClick={onRestoreBackup}>
+              <ArchiveRestore size={17} />
+              <span>{t("dashboard.restoreBackup")}</span>
+            </button>
+            <button className="dashboard-select dashboard-backup-button" type="button" title={t("backups.allTitle")} onClick={() => onShowBackups(null)}>
+              <History size={17} />
+              <span>{t("backups.title")}</span>
+            </button>
+        </HomeSidebar>
         <section className={`dashboard-main${hasProjects ? " has-projects" : ""}`} aria-label={activeSection === "shared" ? t("shared.title") : t("dashboard.projects")}>
           {update && !isDismissed && !simpleMode ? (
             <aside
@@ -8641,10 +8673,7 @@ function Dashboard({
               <UpdatePreview update={update} currentVersion={LYL_CREATED_WITH_VERSION} />
             </aside>
           ) : null}
-          {announcements.shown && !simpleMode ? <AnnouncementCard announcement={announcements.shown} dismissible={announcements.dismissible} reveal={announcements.reopened} onClose={announcements.close} /> : null}
-          {welcome.hidden === false && !simpleMode ? (
-            <DashboardWelcome open={(!hasProjects && !sharedTotal) || welcomeReopened} onHide={welcome.hide} />
-          ) : null}
+          <HomeHeading />
           {/* Order follows what someone actually does: start something new,
               pick up where they left off, open something that exists. The
               same three on both tabs: they do not depend on where designs live. */}
@@ -8670,6 +8699,8 @@ function Dashboard({
               <span>{t("dashboard.importGeometry")}</span>
             </button>
           </div>
+          {/* [mis-mejoras] The guide comes after the three ways to start; with designs there, after them (below). */}
+          {hasProjects && !welcomeReopened ? null : welcomeGuide}
           {dashboardNotice ? (
             <div className="dashboard-import-notice" role="status">
               {dashboardNotice}
@@ -8681,9 +8712,6 @@ function Dashboard({
               ) : null}
             </div>
           ) : null}
-          {whatsNew.view && !simpleMode ? <WhatsNewCard view={whatsNew.view} current={LYL_CREATED_WITH_VERSION} onClose={whatsNew.dismiss} /> : null}
-          {simpleMode ? null : <InstallAppHint />}
-          {simpleMode ? null : <TabletHint />}
           <DesignTabs tabs={designTabs} active={activeSection} onSelect={onSelectSection}>
             {activeSection === "shared" ? (
               <button className="dashboard-select dashboard-backup-button" type="button" onClick={() => onRefreshSharedProjects()} disabled={sharedProjectsLoading}>
@@ -8745,30 +8773,6 @@ function Dashboard({
                 <span>{t("dashboard.select")}</span>
               </button>
             ) : null}
-            <button
-              className="dashboard-select dashboard-backup-button"
-              type="button"
-              title={t(activeSection === "shared" ? "dashboard.downloadAllServerTitle" : "dashboard.backupAllTitle")}
-              onClick={activeSection === "shared" ? onBackupAllServer : onBackupAll}
-            >
-              <Archive size={17} />
-              <span>{t("dashboard.backupAll")}</span>
-            </button>
-            {activeSection !== "shared" && localDesigns.length > 0 ? (
-              <button className="dashboard-select dashboard-backup-button" type="button" title={t("dashboard.designListTitle")} onClick={onSaveDesignList}>
-                <FileSpreadsheet size={17} />
-                <span>{t("dashboard.designList")}</span>
-              </button>
-            ) : null}
-            {/* Also there with no designs yet: a new computer is where a backup is restored. */}
-            <button className="dashboard-select dashboard-backup-button" type="button" title={t("dashboard.restoreBackupTitle")} onClick={onRestoreBackup}>
-              <ArchiveRestore size={17} />
-              <span>{t("dashboard.restoreBackup")}</span>
-            </button>
-            <button className="dashboard-select dashboard-backup-button" type="button" title={t("backups.allTitle")} onClick={() => onShowBackups(null)}>
-              <History size={17} />
-              <span>{t("backups.title")}</span>
-            </button>
             <label className="dashboard-select">
               <SlidersHorizontal size={17} />
               {/* Named on screen too (Forum, Lofo): a bare icon and the current value did not say this is where the list is sorted. */}
@@ -9401,6 +9405,14 @@ function Dashboard({
               ) : null}
             </>
           )}
+          {/* [mis-mejoras] The news stand under the designs, so these are in the first screen. */}
+          <div className="home-news">
+            {announcements.shown && !simpleMode ? <AnnouncementCard announcement={announcements.shown} dismissible={announcements.dismissible} reveal={announcements.reopened} onClose={announcements.close} /> : null}
+            {whatsNew.view && !simpleMode ? <WhatsNewCard view={whatsNew.view} current={LYL_CREATED_WITH_VERSION} onClose={whatsNew.dismiss} /> : null}
+            {simpleMode ? null : <InstallAppHint />}
+            {simpleMode ? null : <TabletHint />}
+            {hasProjects && !welcomeReopened ? <div className="home-guide">{welcomeGuide}</div> : null}
+          </div>
         </section>
         {/* Below the designs, at the bottom of the window while they leave room (Discussion #2376). */}
         <AppFooter version={LYL_CREATED_WITH_VERSION} updateInfo={update} onShowWelcome={welcome.hidden && !simpleMode ? showWelcome : undefined} onShowAnnouncement={announcements.closedButActive && !simpleMode ? announcements.reopen : undefined} />
