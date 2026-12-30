@@ -27,12 +27,16 @@
 
 @media (max-width: 900px) {
   .dashboard-layout { display: flex; }
-  .dashboard-layout > .dashboard-main { padding: 18px 16px; }
-  .dashboard-layout > .dashboard-legal { margin-inline: 16px; }
-  .dashboard-layout > .home-sidebar { order: 1; padding: 14px 16px; border-inline-end: 0; border-top: 1px solid var(--border-strong); }
-  .dashboard-layout > .dashboard-legal { order: 2; }
-  .home-sidebar > * { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-  .home-sidebar h2 { grid-column: 1 / -1; margin-inline: 0; }
+  .dashboard-layout > .dashboard-main { order: 1; padding: 18px 16px; }
+  .dashboard-layout > .dashboard-legal { order: 3; margin-inline: 16px; }
+  /* The tools become a row over the page; the backups go under the designs. */
+  .dashboard-layout > .home-sidebar { display: contents; }
+  .home-sidebar > nav { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--border-strong); }
+  .home-sidebar > nav h2, .home-sidebar .home-tool small { display: none; }
+  .home-sidebar .home-tool { flex-direction: column; gap: 4px; padding: 8px 4px; color: var(--foreground); text-align: center; }
+  .home-sidebar .home-tool strong { font-size: 13px; }
+  .home-sidebar > .home-data { order: 2; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 0; padding: 14px 16px; color: var(--foreground); border-top: 1px solid var(--border-strong); }
+  .home-sidebar .home-data h2 { grid-column: 1 / -1; margin-inline: 0; }
 }
 .home-news { margin-top: 40px; }
 .home-news:empty { display: none; }
