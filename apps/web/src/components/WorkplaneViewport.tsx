@@ -21,7 +21,7 @@ import { applyOnPressOutside, blurActiveTextField, keepFocusFromPress, releaseCo
 import { useNewNoteInView } from "@/lib/useNewNoteInView";
 import { markEscapeHandled } from "@/lib/escapeHandled";
 import { shouldOpenRightClickMenu, startRightPress, trackRightPressMove, type RightPress } from "@/lib/rightClick";
-import { ArrowDownToLine, Axis3d, Check, SquareDashedMousePointer, ChevronLeft, Crosshair, Cuboid, Cylinder, Download, Eye, EyeOff, FlipHorizontal, FoldHorizontal, GripVertical, Home, Layers, Lock, Minus, Move, MousePointer2, PanelsTopLeft, Pointer, ScanEye, PencilLine, PictureInPicture2, Plus, PointerOff, Rotate3d, RotateCcw, RotateCw, Ruler, RulerDimensionLine, Scaling, Scan, Slice, Spline, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, Axis3d, Check, SquareDashedMousePointer, ChevronLeft, Crosshair, Cuboid, Cylinder, Download, Eye, EyeOff, FlipHorizontal, FoldHorizontal, GripVertical, Home, Layers, Lock, Minus, Move, MousePointer2, PanelsTopLeft, Pointer, ScanEye, PencilLine, PictureInPicture2, Plus, PointerOff, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Scan, Slice, Spline, Trash2, X } from "lucide-react";
 import { loadTouchHandleMode, nextTouchHandleMode, saveTouchHandleMode, touchModeMovesBody, type TouchHandleMode, type TransformHandleMode } from "@/lib/touchHandleMode";
 import { gridfinitySizeLabelArrows } from "@/lib/gridfinitySizeLabel";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type DragEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction, type WheelEvent as ReactWheelEvent } from "react";
@@ -37,6 +37,7 @@ import { sectionMeasurement, sectionMeasureShapesChanged, sectionPointToWorld, s
 import * as THREE from "three";
 import { triangleTouchesRect, type ScreenRect } from "@/lib/screenRectHit";
 import { FramingSquareIcon } from "@/components/FramingSquareIcon";
+import { OwnMeasureIcon } from "@/components/ownIcons"; // [mis-mejoras]
 import { ProtractorIcon } from "@/components/ProtractorIcon";
 import { GridEyeIcon } from "@/components/GridEyeIcon";
 import { ToolbarNoteIcon } from "@/components/toolbarIcons";
@@ -13620,7 +13621,7 @@ export function WorkplaneViewport({
         disabled={splitActive}
         onClick={toggleTapeTools}
       >
-        <RulerDimensionLine size={26} strokeWidth={2.2} aria-hidden="true" />
+        <OwnMeasureIcon size={26} />
       </button>
       {tapeToolsOpen ? (
         <MovableTapePanel>

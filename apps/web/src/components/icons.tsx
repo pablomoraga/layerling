@@ -1,4 +1,5 @@
-import { Layers3, PrinterCheck, SearchCheck } from "lucide-react";
+import { Layers3, SearchCheck } from "lucide-react";
+import { OwnPrintCheckIcon, OwnShapesIcon } from "@/components/ownIcons"; // [mis-mejoras]
 import type { CSSProperties, SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -67,9 +68,8 @@ function VectorToolbarSpriteIcon({ rect, className, style }: IconProps & { rect:
 }
 
 // A plain cube: the plus beside it went when the button got the chevron tab of the other menus (Discussion #1506).
-export function ToolbarShapeAddIcon(props: IconProps) {
-  return <VectorToolbarSpriteIcon rect={{ x: 104, y: 0, width: 24, height: 27 }} {...props} />;
-}
+// [mis-mejoras] dibujo propio
+export const ToolbarShapeAddIcon = OwnShapesIcon;
 
 export function ToolbarHideSelectedIcon(props: IconProps) {
   return <VectorToolbarSpriteIcon rect={{ x: 138, y: 0, width: 27, height: 27 }} {...props} />;
@@ -136,9 +136,8 @@ export function ToolbarClearanceIcon({ className, ...props }: IconProps) {
 }
 
 /** The print check: a printer with a tick, beside the clearance check's magnifier; the same class for the dimming. */
-export function ToolbarPrintCheckIcon({ className, ...props }: IconProps) {
-  return <PrinterCheck className={["toolbar-vector-art-icon", className].filter(Boolean).join(" ")} {...props} />;
-}
+// [mis-mejoras] dibujo propio
+export const ToolbarPrintCheckIcon = OwnPrintCheckIcon;
 
 /** The print analysis (Druckanalyse): layers stacked, as the slicer lays them down; the same class for the dimming. */
 export function ToolbarLayerCheckIcon({ className, ...props }: IconProps) {

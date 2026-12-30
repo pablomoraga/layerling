@@ -1,0 +1,71 @@
+/*
+ * [mis-mejoras] El estilo propio de los botones: neutros, sin marcos de colores, y azul solo para lo activo.
+ * Solo cambia colores, esquinas y letra: ningún tamaño ni posición, para que quien use layerling se maneje aquí igual.
+ */
+:root {
+  --own-radius: 8px;
+  --own-ink: var(--foreground);
+  --own-label: var(--muted-strong);
+  --own-hover: color-mix(in srgb, var(--primary) 11%, transparent);
+}
+:root:where(:not([data-palette])) { --toolbar-icon: #2b4057; }
+html[data-theme="dark"]:where(:not([data-palette])) { --toolbar-icon: #dfe9f4; }
+
+/* Grupos de la cinta: el marco se queda, transparente, para no mover nada. */
+:root .toolbar-section[data-group], :root .toolbar-title-help { --group-color: var(--primary); --group-label-color: var(--own-label); }
+:root .favorite-slot[data-group] > .toolbar-icon { --group-color: var(--primary); }
+:root .toolbar-section > .toolbar-section-tools, :root .toolbar-section > .action-buttons, :root .toolbar-title-help {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  border-color: transparent;
+  border-radius: var(--own-radius);
+}
+:root .toolbar-section[data-collapsed][data-open] > .toolbar-section-tools:not(.toolbar-collapse-box),
+:root .toolbar-section[data-collapsed][data-open] > .action-buttons {
+  background: var(--panel);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 30px rgb(15 30 48 / 22%);
+}
+:root .toolbar-section > .toolbar-section-label { text-shadow: none; }
+:root .toolbar-section[data-collapsed] .toolbar-collapse-trigger::before,
+:root .toolbar-section .shape-menu-trigger::before { background-color: var(--own-label); }
+:root .toolbar-section[data-collapsed][data-open] .toolbar-collapse-trigger::before,
+:root .toolbar-section .shape-menu-trigger.active::before { background-color: var(--primary); }
+
+/* Botones: el mismo gesto en la cinta, la barra de título, la barra lateral y los paneles. */
+:root :is(.toolbar-icon, .shape-menu-trigger, .action-icon-button) { border-radius: var(--own-radius); }
+:root :is(.toolbar-icon:not(.disabled):not(.active), .shape-menu-trigger, .action-icon-button:not(:disabled):not(.active)):hover {
+  background: var(--own-hover);
+  box-shadow: none;
+}
+:root .toolbar-icon:not(.disabled):hover .toolbar-vector-art-icon { filter: none; }
+:root .toolbar-icon.disabled .toolbar-vector-art-icon { filter: grayscale(1); opacity: 0.36; }
+:root .camera-controls { border-radius: 12px; }
+:root .camera-controls button { border-radius: var(--own-radius); }
+:root .camera-controls button[aria-pressed="true"]:not(:disabled) { color: #fff; background: var(--primary); border-color: transparent; }
+:root .toolbar-workspace-tabs button { border-radius: var(--own-radius) var(--own-radius) 0 0; font-family: Arial, Helvetica, sans-serif; }
+:root .toolbar-workspace-tabs button:not(.active):not(:disabled):hover { background: var(--own-hover); }
+:root .toolbar-workspace-tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+html[data-theme="dark"] .toolbar-workspace-tabs button.active { color: #8fc4fb; }
+
+/* Dibujos en dos tonos: el relleno suave que ya llevan los iconos de layerling, en azul. */
+.toolbar-vector-art-icon [opacity="0.14"] { fill: var(--primary); opacity: 0.32; }
+.own-icon :is(.own-light, .own-mid, .own-deep) { stroke: none; }
+.own-icon .own-light { fill: color-mix(in srgb, var(--primary) 28%, #fff); }
+.own-icon .own-mid { fill: color-mix(in srgb, var(--primary) 68%, #fff); }
+.own-icon .own-deep { fill: var(--primary); }
+.own-icon .own-tick { stroke: #1f9d63; stroke-width: 4.5; }
+html[data-theme="dark"] .own-icon .own-tick { stroke: #4fd694; }
+:is(.toolbar-icon.active, .camera-controls [aria-pressed="true"]) > .own-icon :is(.own-light, .own-mid, .own-deep) { fill: rgb(255 255 255 / 32%); }
+:is(.toolbar-icon.active, .camera-controls [aria-pressed="true"]) > .own-icon .own-tick { stroke: #fff; }
+:is(.toolbar-icon.active) .toolbar-vector-art-icon [opacity="0.14"] { fill: #fff; }
+:root .toolbar-icon.active .toolbar-vector-art-icon { color: #fff; }
+
+/* Hueco: rayado azul con el borde a trazos, el mismo gesto que un hueco en el plano. */
+.large-hole-swatch {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--primary) 12%, #fff) 0 7px, color-mix(in srgb, var(--primary) 34%, #fff) 7px 12px);
+  box-shadow: none;
+  outline: 2px dashed var(--primary);
+  outline-offset: -8px;
+}
+.shape-state-card button.active :is(.large-solid-swatch, .large-hole-swatch) { border-color: var(--primary); }
+:root .shape-menu-trigger.active { background: var(--own-hover); box-shadow: none; }

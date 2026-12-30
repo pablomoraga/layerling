@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { OwnExportIcon, OwnGroupIcon, OwnUngroupIcon } from "@/components/ownIcons"; // [mis-mejoras]
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -153,7 +154,6 @@ export function ToolbarAttachmentsIcon(props: IconProps) {
  * lässt einen Spalt zum Würfel, damit Spitze und Kante nicht verschmelzen.
  */
 const MODEL_RIGHT = "M29 16l12.1 7v14L29 44l-12.1-7V23Z";
-const MODEL_LEFT = "M19 16l12.1 7v14L19 44 6.9 37V23Z";
 
 export function ToolbarImportIcon(props: IconProps) {
   return (
@@ -166,20 +166,11 @@ export function ToolbarImportIcon(props: IconProps) {
   );
 }
 
-export function ToolbarVectorExportIcon(props: IconProps) {
-  return (
-    <ToolbarVectorIcon {...props}>
-      <path d={MODEL_LEFT} {...SOLID} />
-      <path d={MODEL_LEFT} />
-      <path d="M19 30 6.9 23M19 30l12.1-7M19 30v14" />
-      <path d="M32 19L44 7M37 7h7v7" />
-    </ToolbarVectorIcon>
-  );
-}
+// [mis-mejoras] dibujo propio
+export const ToolbarVectorExportIcon = OwnExportIcon;
 
-export function ToolbarExportIcon(props: IconProps) {
-  return <ToolbarVectorExportIcon {...props} />;
-}
+// [mis-mejoras] dibujo propio
+export const ToolbarExportIcon = OwnExportIcon;
 
 /**
  * A cog with eight short, wide teeth on a solid body. The first draft put thin
@@ -219,17 +210,8 @@ export function ToolbarGuideIcon(props: IconProps) {
   );
 }
 
-export function ToolbarGroupIcon(props: IconProps) {
-  return (
-    <ToolbarVectorIcon {...props}>
-      <rect x="7" y="7" width="34" height="34" rx="4" strokeDasharray="5 4" />
-      <rect x="13" y="13" width="10" height="10" rx="2" {...SOLID} />
-      <rect x="13" y="13" width="10" height="10" rx="2" />
-      <rect x="25" y="25" width="10" height="10" rx="2" {...SOLID} />
-      <rect x="25" y="25" width="10" height="10" rx="2" />
-    </ToolbarVectorIcon>
-  );
-}
+// [mis-mejoras] dibujo propio
+export const ToolbarGroupIcon = OwnGroupIcon;
 
 export function ToolbarBundleIcon(props: IconProps) {
   return (
@@ -244,16 +226,8 @@ export function ToolbarBundleIcon(props: IconProps) {
   );
 }
 
-export function ToolbarUngroupIcon(props: IconProps) {
-  return (
-    <ToolbarVectorIcon {...props}>
-      <rect x="6" y="6" width="17" height="17" rx="3" {...SOLID} />
-      <rect x="6" y="6" width="17" height="17" rx="3" />
-      <rect x="25" y="25" width="17" height="17" rx="3" />
-      <path d="M28 12h12M34 6v12" />
-    </ToolbarVectorIcon>
-  );
-}
+// [mis-mejoras] dibujo propio
+export const ToolbarUngroupIcon = OwnUngroupIcon;
 
 export function ToolbarMirrorIcon(props: IconProps) {
   return (
