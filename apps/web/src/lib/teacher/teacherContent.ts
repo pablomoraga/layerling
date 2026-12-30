@@ -113,7 +113,7 @@ export const PROBLEMS: Fact[] = [
 ];
 
 export const LINKS: { title: string; text: string; url: string }[] = [
-  { title: "Mi web", text: "La dirección para el alumnado. No hay que instalar nada.", url: "https://my-layerling.netlify.app" },
+  { title: "Mi web", text: "La dirección para el alumnado. No hay que instalar nada.", url: "https://trazocube.netlify.app" },
   { title: "Mi código", text: "Para quien quiera copiarlo o usarlo en su ordenador.", url: "https://github.com/pablomoraga/layerling" },
   { title: "Desafío CanSat", text: "Bases y fechas oficiales en ESERO España.", url: "https://esero.es/desafios/cansat/" },
   { title: "layerling original", text: "El proyecto en el que se basa esta versión (licencia AGPL-3.0).", url: "https://github.com/henmedia/layerling" },

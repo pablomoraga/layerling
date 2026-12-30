@@ -8,7 +8,7 @@ import type { Language } from "@/lib/languages";
 export const OWN_NAME = "TrazoCube";
 export const OWN_AUTHOR = "pablomoraga";
 export const ORIGINAL_URL = "https://github.com/henmedia/layerling";
-export const OWN_SITE = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://my-layerling.netlify.app";
+export const OWN_SITE = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://trazocube.netlify.app";
 
 /** Textos que hablan del proyecto original: donativos, su formato, sus versiones, sus vídeos y herramientas suyas. */
 const ABOUT_THE_ORIGINAL = [
