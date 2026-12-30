@@ -26,13 +26,14 @@ layerling でのパーツ作りは、どれもシェイプから始まります�
 - **{{ui:library.section.holes}}：** ねじの頭用の{{ui:shape.counterbore}}と{{ui:shape.countersink}}、横向きの穴用の{{ui:shape.teardrop}}、USB・HDMI・DisplayPort・RJ45 コネクター用の{{ui:shape.port}}。{{ui:threadInsert.title}}と{{ui:magnetPocket.title}}は、選んだボディに直接穴を切り抜きます（デザインの中にドラッグして置くものではありません）。{{ui:shape.keyhole}} を使うと、部品を壁の釘やねじに掛けられます。
 - **{{ui:library.section.connections}}：** {{ui:shape.thread}}（全ねじ棒、ねじ、ナット、めねじ穴）、皿ねじの下に敷く{{ui:shape.washer}} (ISO 7089), {{ui:shape.finishingWasher}}、{{ui:shape.turningKnob}}（市販のボルト・ナット・インサート・シャフト用のスター／ウイング／ポインター／フルート型）、組み立てたまま一度に印刷できる{{ui:shape.hinge}}、{{ui:shape.foldingHandle}}（平らに折りたためる持ち手で、そのまま印刷できます）、{{ui:shape.dovetail}}、{{ui:shape.pipeClamp}}。くわしくは[ねじ、歯車、その他の部品](chapter:threads-and-mechanics)を見てください。
 - **{{ui:library.section.enclosure}}：** ヒートセットインサートやタッピンねじ用の{{ui:shape.screwBoss}}、受け側とセットの{{ui:shape.snapFit}}、{{ui:shape.latch}}、{{ui:shape.rib}}や三角リブ。くわしくは[ねじ、歯車、その他の部品](chapter:threads-and-mechanics)を見てください。
-- **{{ui:library.section.mechanics}}：** {{ui:shape.spring}}、{{ui:shape.gear}}、{{ui:shape.wormGearSet}}、{{ui:shape.hirth}}、{{ui:shape.pulley}}、{{ui:shape.ropePulley}}、{{ui:shape.bearing}}。{{ui:shape.stepperMotor}}は、マウントやケースをまわりに作るための実寸のNEMA 17モーターです。
+- **{{ui:library.section.mechanics}}：** {{ui:shape.spring}}、{{ui:shape.gear}}、{{ui:shape.wormGearSet}}、{{ui:shape.hirth}}、{{ui:shape.pulley}}、{{ui:shape.ropePulley}}、{{ui:shape.bearing}}。
+- **{{ui:library.section.machineParts}}：** {{ui:shape.stepperMotor}}は、マウントやケースをまわりに作るための実寸のNEMA 17モーターです。{{ui:shape.linearRail}}は、キャリッジ付きの実寸のMGN9またはMGN12レールです。
 - **{{ui:library.section.systems}}：** {{ui:shape.gridfinity}}のビンとベースプレート、{{ui:shape.toolInsert}}、ケースを作るための実寸のシングルボードコンピューター{{ui:shape.sbcBoard}}、ねじ穴や風の通り道を壁に貫通させられるシロッコファンや軸流ファンの{{ui:shape.fan}}、{{ui:shape.vesaPlate75}}、{{ui:shape.energyChain}}、ビー玉転がし用の{{ui:shape.marbleTrack}}。
 - **{{ui:library.section.wallSystem}}：** 5 × 15 mm の穴が 40 mm 間隔で並ぶ有孔ボード用の{{ui:shape.skadis}}、{{ui:shape.skadisBin}}、{{ui:shape.skadisCup}}、{{ui:shape.skadisBoard}}、さらに{{ui:shape.skadisRail}}、{{ui:shape.skadisRailPeg}}、{{ui:shape.skadisOpenGrid}}、{{ui:shape.skadisOpenGridSnap}}、{{ui:shape.skadisOpenGridConnector}}、{{ui:shape.skadisTClip}}、{{ui:shape.skadisTClipSeat}}、{{ui:shape.skadisJoiner}}、{{ui:shape.skadisEdgeJoiner}}、{{ui:shape.skadisSnapPeg}}、そしてどんな壁にも使える{{ui:shape.frenchCleat}}と{{ui:shape.shelfConnector}}。くわしくは[ねじ、歯車、その他の部品](chapter:threads-and-mechanics)を見てください。
 - **{{ui:library.section.lettering}}：** 円弧や自分の曲線にそわせることもできる{{ui:shape.text}}、{{ui:shape.braille}}、{{ui:shape.nameTag}}、{{ui:shape.iconTag}}、{{ui:shape.qrCode}}。くわしくは[テキスト](chapter:text)を見てください。
 - **{{ui:library.section.decorative}}：** {{ui:shape.star}}、{{ui:shape.heart}}、{{ui:shape.crescent}}、持ち手用の{{ui:shape.knurl}}、ステンシルやスタンプ用の模様入りプレート{{ui:shape.patties}}、{{ui:shape.pictureFrame}}。
 - **{{ui:library.section.helpers}}：** {{ui:shape.ruler}}。測るためだけの道具で、エクスポートしたファイルには入りません。
-- **{{ui:library.section.architecture}}：** {{ui:shape.archPart}}（窓、ドア、屋根、看板用の 9 つのスタイル）、{{ui:shape.houseRoof}}、{{ui:shape.corrugatedSheet}}、{{ui:shape.windowFrame}}、{{ui:shape.cagedLadder}}、{{ui:shape.entryStairs}}、{{ui:shape.gratingPlatform}}。
+- **{{ui:library.section.architecture}}：** {{ui:shape.archPart}}（窓、ドア、屋根、看板用の 9 つのスタイル）、{{ui:shape.houseRoof}}、{{ui:shape.corrugatedSheet}}、{{ui:shape.windowFrame}}、{{ui:shape.cagedLadder}}、{{ui:shape.latticeTower}}、{{ui:shape.entryStairs}}、{{ui:shape.gratingPlatform}}。
 - **{{ui:library.section.bricks}}：** 一般的なポッチ間隔のはめ込みブロックを、あらゆるサイズで： {{ui:brick.entry.plate}}、{{ui:brick.entry.tile}}、{{ui:brick.entry.jumper}}、{{ui:brick.entry.corner}}、{{ui:brick.entry.baseplate}}、{{ui:shape.brick}}、スロープ、{{ui:brick.entry.ridge}}、{{ui:brick.entry.round}}、{{ui:brick.entry.cone}}、{{ui:brick.entry.arch}}、{{ui:brick.entry.steps}}、{{ui:brick.entry.gutter}}、{{ui:brick.type.figure}}、{{ui:brick.type.movingFigure}}、{{ui:brick.entry.pinHole}}、大型ブロックとミニブロック。
 
 三角形を作るには 2 つの方法があります。辺が 3 つの{{ui:shape.polygon}}は二等辺三角形（Tinkercad の「屋根」にあたります）で、{{ui:shape.wedge}}は直角三角形です。どちらも本物の三角柱です。三角形の穴をあけたいときは、シェイプをコピーして少し小さくし、「穴」にしてから{{ui:editor.tool.centerOnWorkplane}}か{{ui:editor.tool.align}}で位置を合わせます。{{ui:editor.tool.align}}は辺が 3 つの{{ui:shape.polygon}}をバウンディングボックスではなく幾何学的な中心にそろえますが、{{ui:editor.tool.centerOnWorkplane}}と{{ui:shape.wedge}}はバウンディングボックス（シェイプをぴったり囲むいちばん小さい四角い箱）を基準にするので、正方形を半分に切った形でも 1 つの正方形として計算されます。コマンド検索（[[Ctrl]]+[[K]]）では、「triangle」と打つと両方見つかり、「roof」と打つと多角形が見つかります。くさびのプロパティには、プレートに対する坂の角度を示す{{ui:prop.wedgeAngle}}もあります。角度を入力すると幅はそのままで高さが変わるので、面の作業平面を決まった角度にかたむけて置きたいときに便利です。
@@ -98,6 +99,7 @@ layerling でのパーツ作りは、どれもシェイプから始まります�
 | {{ui:shape.loft}} | ホース変換アダプターのように、四角から丸など2つの異なる断面をなめらかにつなぐ形状です。{{ui:prop.loftWall}}で中空ダクトになり、{{ui:prop.loftSmooth}}でS字カーブになります。 |
 | {{ui:shape.tube}} | 丸、四角、六角、八角の断面を持つまっすぐな中空パイプやスリーブです。{{ui:prop.outerDiameter}}、{{ui:prop.innerDiameter}}、{{ui:prop.bentTubeWall}}のうち2つを入力すると残りの1つが自動で決まります。 |
 | {{ui:shape.bentTube}} | 最大12個の直線と曲げを組み合わせて、ダクトや配線ルートを作れるパイプやU字チャンネルです。U字チャンネルには{{ui:prop.uChannelLid}}も付けられます。 |
+| {{ui:shape.pipeFitting}} | 排気・集塵・ホース変換用のエルボ（15°〜90°）、チーズ、Y字継手（30°〜60°）。各端をソケット（{{ui:pipeFitting.connection.socket}}）またはスピゴット（{{ui:pipeFitting.connection.spigot}}）で自由に設定できます。 |
 | {{ui:shape.vase}} | 輪郭、リブ、ねじれ、表面模様を自由に組み合わせられる花瓶・バスケット向けの器です。{{ui:prop.vaseVaseMode}}をオンにすると、1本書きのらせん（花瓶モード）で印刷できます。 |
 | {{ui:vase.purposePot}} | 底に{{ui:prop.vaseDrainHoles}}を備えた植木鉢で、お好みで合うサイズの{{ui:prop.vaseSaucer}}、インナーポット、壁掛けホルダーも付けられます。 |
 | {{ui:prop.vaseLamp}} | 円錐、ベル、ドーム、ランタン、ドラム型から選べ、ソケットホルダーやベース付きのサポート不要ランプシェードです。{{ui:prop.vaseLampBulb}}で電球が中に収まるか確認できます。 |
@@ -147,7 +149,13 @@ layerling でのパーツ作りは、どれもシェイプから始まります�
 | {{ui:shape.pulley}} | フランジ、ハブ、モーター軸またはベアリング用の穴を備えたGT2タイミングベルト・Vベルト用プーリーです。{{ui:prop.pulleyGroove}}でベルト種類を選び、{{ui:prop.pulleyBearing}}でベアリング座を追加できます。 |
 | {{ui:shape.ropePulley}} | ひも、ロープ、ワイヤー用の丸底溝と両側フランジを持つ滑車ホイールで、オプションで{{ui:prop.pulleyBearing}}も付けられます。 |
 | {{ui:shape.bearing}} | 外れない2つのリングがサポートなしで一体印刷できる滑り軸受です。608などの{{ui:prop.bearingPreset}}を選び、お使いのプリンターに合わせて{{ui:prop.bearingClearance}}を調整してください。 |
+
+**{{ui:library.section.machineParts}}**
+
+| 形状 | 用途 |
+| --- | --- |
 | {{ui:shape.stepperMotor}} | マウントやケース設計用の実寸NEMA 17ステッピングモーターのテンプレートです。{{ui:stepperMotor.clearance}}と{{ui:stepperMotor.pilotReach}}を設定して{{ui:inspector.hole}}に切り替えると、モーター用の穴を自動でくり抜けます。 |
+| {{ui:shape.linearRail}} | プリンターなどの機械を設計するための、キャリッジ付きの実寸のMGN9またはMGN12レール。キャリッジはレールに沿ってドラッグでき、どちらも{{ui:inspector.hole}}に切り替えると、収まる場所とねじ穴を切り抜きます。 |
 
 **{{ui:library.section.systems}}**
 
@@ -228,6 +236,7 @@ layerling でのパーツ作りは、どれもシェイプから始まります�
 | {{ui:shape.cagedLadder}} | 模型のサイロ、タンク、工場壁面用の直立固定はしごで、オプションで{{ui:cagedLadder.cage}}も付けられます。 |
 | {{ui:shape.entryStairs}} | 建築模型用の踊り場とオプション手すり付きの短い玄関階段で、{{ui:entryStairs.style}}から頑丈なコンクリート風かオープンな木製風を選べます。 |
 | {{ui:shape.gratingPlatform}} | 各辺ごとに手すりを切り替えられ、はしご用開口も付けられる工場用作業足場デッキです。{{ui:gratingPlatform.grating}}で凹凸レリーフか貫通グレーチングを選べます。 |
+| {{ui:shape.latticeTower}} | 互いに積み重ねられるアンテナ塔のパーツ：トラスの中間部、パイプ用スリーブ付きの頂部、ベースプレート、トッププレート。 |
 
 **{{ui:library.section.bricks}}**
 
@@ -327,7 +336,7 @@ layerling でのパーツ作りは、どれもシェイプから始まります�
 
 {{ui:inspector.narrow}}は、パイプとリング（横方向と縦方向で壁の厚さが変わってしまうため）をのぞく同じシェイプで使えます。細くした直方体や、細くしたり勾配を付けたりした（または両方の）くさび・かまぼこも、同じように正確な形のまま保たれます。それ以外の、細くした円柱・楕円・多角形・角丸直方体や、勾配と絞りを同時に使った直方体は、いまのところ表示用のメッシュだけになります。その場合、面取り、フィレット、STEP エクスポートは正確なボディではなくそのメッシュに対して働きます。
 
-ドラッグするよりも数字を入力するほうが正確です。どの数字のらんにもふつうの数字を入力でき、長さはミリメートルで読まれます。幅、長さ、高さ、直径のらんにはパーセントも入力できます。たとえば幅 40 mm のところに「50 %」と打つと 20 mm になります。計算もできます。「15*3」「120-2*4」「(40+2)/2」と打つとそれぞれ 45、112、21 になり、* のかわりに x も使えます。長さは単位をつけて入力したり貼りつけたりもできます。「25 mm」「2.5 cm」「5/8 in」「1 ft 2 in」はそのらんの単位に換算され、「1 in + 3 mm」のように計算の中でも使えます。単位のない数字は、そのらんの単位として読まれます。プロパティパネルでも、選んだボディのまわりに表示される寸法らんでも、らんは入力した式を覚えています。値が式の結果と同じままであれば、あとからもういちどクリックしたときに数字ではなく式が表示されるので、「(140+2)/2」を「(40+6)/2」のようにその場で書き直せます。ハンドルでボディをドラッグしたり拡大縮小したりして値が変わると式と合わなくなるため、らんにはまた数字だけが表示されます。クリックした数字のらんでは、マウスホイールや [[↑]]・[[↓]] キーで値が 1 歩ずつ変わり、[[Shift]] を押しながらだと大きく、[[Alt]] を押しながらだと細かく変わります。大きさや位置のらんで [[Shift]] を押しながらにするとスナップグリッドの 1 歩分ずつ（グリッドがオフのときは 10 歩分ずつ）変わります。らんをクリックしなくても変えられます。「幅」などの名前のところでマウスのボタンを押したまま左右にドラッグすると、ドラッグに合わせて値が変わり、ホイールと同じようにキーも使えます。
+ドラッグするよりも数字を入力するほうが正確です。どの数字のらんにもふつうの数字を入力でき、長さはミリメートルで読まれます。幅、長さ、高さ、直径のらんにはパーセントも入力できます。たとえば幅 40 mm のところに「50 %」と打つと 20 mm になります。計算もできます。「15*3」「120-2*4」「(40+2)/2」と打つとそれぞれ 45、112、21 になり、* のかわりに x も使えます。長さは単位をつけて入力したり貼りつけたりもできます。「25 mm」「2.5 cm」「5/8 in」「1 ft 2 in」はそのらんの単位に換算され、「1 in + 3 mm」のように計算の中でも使えます。単位のない数字は、そのらんの単位として読まれます。プロパティパネルでも、選んだボディのまわりに表示される寸法らんでも、らんは入力した式を覚えています。値が式の結果と同じままであれば、あとからもういちどクリックしたときに数字ではなく式が表示されるので、「(140+2)/2」を「(40+6)/2」のようにその場で書き直せます。ハンドルでボディをドラッグしたり拡大縮小したりして値が変わると式と合わなくなるため、らんにはまた数字だけが表示されます。クリックした数字のらんでは、マウスホイールや [[↑]]・[[↓]] キーで値が 1 歩ずつ変わり、[[Shift]] を押しながらだと大きく、[[Alt]] を押しながらだと細かく変わります。大きさや位置のらんで [[Shift]] を押しながらにするとスナップグリッドの 1 歩分ずつ（グリッドがオフのときは 10 歩分ずつ）変わります。らんをクリックしなくても変えられます。「幅」などの名前のところでマウスのボタンを押したまま左右にドラッグすると、ドラッグに合わせて値が変わり、ホイールと同じようにキーも使えます。 設定の{{ui:workspace.measurement}}で{{ui:workspace.showFieldStepButtons}}をオンにすると、各数値欄の横に − と + ボタンが表示されます（{{ui:workspace.simpleMode}}では常に表示）。1回のクリックで長さは 0.1 mm、角度や個数などの他の項目はそれぞれの1ステップ分だけ変わります。ボタンを押し続けると連続して増減し、1回の元に戻す操作で押し続けた分すべてが戻ります。[[Shift]]・[[Ctrl]]・[[Alt]]は矢印キーと同じように刻みを変えます。
 
 ### 色を選ぶ
 
@@ -391,9 +400,15 @@ layerling でのパーツ作りは、どれもシェイプから始まります�
 
 たとえば{{ui:editor.tool.layFlat}}で横向きに寝かせるなど、シェイプを直角（90° ごと）に回したあとは、プロパティのらんの名前もそれぞれの長さがいま向いている方向に合わせて変わります。上に向かうのが{{ui:prop.height}}、X 方向に沿うのが{{ui:prop.width}}、Y 方向に沿うのが{{ui:prop.length}}です。皿穴の頭の直径のように特別な名前が付いているらんは、その名前のまま残ります。そのため、横に寝かせたシェイプに高さを入力すると、たて方向の大きさが変わり、底の面はプレートについたままになります。プレートや水平な作業平面に横向きに置いたシェイプでは、ハンドルもまっすぐ立つので、上のハンドルは上へ伸ばし、下のハンドルは（シェイプのもとのどの向きだったかに関係なく）作業平面に沿った長さを変えます。それ以外の半端な角度にかたむいたシェイプでは、入力らんにはシェイプ自身のサイズが表示され、その下にそのことを知らせるメモが出ます。メモの下には空間の中での全体の大きさも表示されるので、かたむいたシェイプが実際にはどれくらいの高さになっているかを読めます（見るだけで変えることはできません）。
 
-マウスを使わずにキーボードでも動かせます。矢印キーを押すと、選んだものがスナップの間かく 1 歩分（グリッドがオフのときは 0.01 mm）ずつ動き、[[Shift]] を押しながらだと 5 歩分、設定の{{ui:workspace.workplane}}で{{ui:workspace.gridMajorEvery}}を{{ui:workspace.gridMajorSteps|10}}にしてあるときは 10 歩分（Tinkercad と同じく次の濃い線まで）動きます。[[Alt]] を押しながらだと 1 歩の 5 分の 1 だけ動きます。動く向きは画面の見え方に合わせているので、プレートを回したあとでも [[→]] は画面の右へ、[[↑]] は画面の奥へと動きます。シェイプを画面の外へ押し出すと、カメラもいっしょについてきます。[[Ctrl]]+[[↑]] と [[Ctrl]]+[[↓]] で上げ下げできます。回転させたりかたむけたりしたシェイプも、このときはグリッドに沿って動きます。かわりに [[J]] を押したままにすると、シェイプ自身の軸に沿って動きます。矢印キーがその辺の向きに沿って動き、かたむいたシェイプなら斜面を上り下りし、[[J]]+[[Ctrl]]+[[↑]] でシェイプ自身の「上」へ動きます。[[Ctrl]]+[[J]] はブラウザーのダウンロード一覧を開いてしまうので、[[Ctrl]] より先に [[J]] を押してください。[[J]] はマウスでドラッグしているときや、赤・緑・上下のハンドルを動かすときにも使え、押した瞬間にハンドルがシェイプの向きに変わります。そのときピンク色のガイド線は、同じ向きに回転したシェイプと基準点にだけそろいます。回転をメッシュの中に焼きこんだパーツは、回転していないものとして数えます。設定の{{ui:workspace.controls}}で{{ui:workspace.moveAlongShapeAxes}}をオンにすると、シェイプ自身の軸に沿って動くのがふつうになり、[[J]] を押しているときだけグリッドに沿って動きます。{{ui:workspace.showShapeWorkplaneWhileMoving}}をオンにすると、そうやって動かしているあいだ、シェイプに合わせた作業平面をガイドとして表示します。連続して矢印キーを押した動きは履歴の中で 1 つのステップにまとまります。前のキーから 1.5 秒以内に次のキーを押しているあいだは、「元に戻す」で 1 回ずつではなくその一連の移動まとめてもどせます。[[R]] で 45°、[[Shift]]+[[R]] で 22.5° 回転し、[[D]] で選んだものを作業平面の上に下ろします。
-
 ハンドルでは、プレートの大きさまで（少なくとも幅と奥行き 220 mm まで）シェイプを引き伸ばせます。プロパティに数字を打てばそれ以上にもでき、そこまで大きくしたシェイプをもういちどハンドルでつかんでも、もとの大きさに縮みもどることはありません。シェイプごとの自分用の上限は、設定の{{ui:workspace.shapeDefaults}}にある{{ui:workspace.customLimit}}で決められます。
+
+## キーボードで動かす
+
+マウスを使わずにキーボードでも動かせます。矢印キーを押すと、選んだものがスナップの間かく 1 歩分（グリッドがオフのときは 0.01 mm）ずつ動き、[[Shift]] を押しながらだと 5 歩分、設定の{{ui:workspace.workplane}}で{{ui:workspace.gridMajorEvery}}を{{ui:workspace.gridMajorSteps|10}}にしてあるときは 10 歩分（Tinkercad と同じく次の濃い線まで）動きます。[[Alt]] を押しながらだと 1 歩の 5 分の 1 だけ動きます。動く向きは画面の見え方に合わせているので、プレートを回したあとでも [[→]] は画面の右へ、[[↑]] は画面の奥へと動きます。シェイプを画面の外へ押し出すと、カメラもいっしょについてきます。**[[Ctrl]]+[[↑]] と [[Ctrl]]+[[↓]] で選択したシェイプを上げ下げできます**（作業平面に垂直な向き。ベースプレート上では真上・真下）。見え方には左右されません。
+
+回転させたりかたむけたりしたシェイプも、このときはグリッドに沿って動きます。かわりに [[J]] を押したままにすると、シェイプ自身の軸に沿って動きます。矢印キーがその辺の向きに沿って動き、かたむいたシェイプなら斜面を上り下りし、[[J]]+[[Ctrl]]+[[↑]] でシェイプ自身の「上」へ動きます。[[Ctrl]]+[[J]] はブラウザーのダウンロード一覧を開いてしまうので、[[Ctrl]] より先に [[J]] を押してください。[[J]] はマウスでドラッグしているときや、赤・緑・上下のハンドルを動かすときにも使え、押した瞬間にハンドルがシェイプの向きに変わります。そのときピンク色のガイド線は、同じ向きに回転したシェイプと基準点にだけそろいます。回転をメッシュの中に焼きこんだパーツは、回転していないものとして数えます。設定の{{ui:workspace.controls}}で{{ui:workspace.moveAlongShapeAxes}}をオンにすると、シェイプ自身の軸に沿って動くのがふつうになり、[[J]] を押しているときだけグリッドに沿って動きます。{{ui:workspace.showShapeWorkplaneWhileMoving}}をオンにすると、そうやって動かしているあいだ、シェイプに合わせた作業平面をガイドとして表示します。
+
+連続して矢印キーを押した動きは履歴の中で 1 つのステップにまとまります。前のキーから 1.5 秒以内に次のキーを押しているあいだは、「元に戻す」で 1 回ずつではなくその一連の移動まとめてもどせます。[[R]] で 45°、[[Shift]]+[[R]] で 22.5° 回転し、[[D]] で選んだものを作業平面の上に下ろします。
 
 スナップの間かくはエディターの右下にあり、いつでも変えられます。
 
@@ -591,6 +606,8 @@ Z方向に層として積み重ねたコピー（格子やリングの積み重�
 
 {{ui:shape.patties}}は模様の入った平らなプレートで、絵付けやペイントのステンシル、スタンプ、ねん土に模様を写すマット、なべ敷き、通気口カバーなどになります。ライブラリの{{ui:library.section.decorative}}にあります。プレートは毎回設定から作り直されるので、保存したあとでもいつでも全部変えられます。
 
+![{{ui:shape.patties}}](shot:tool-shape-patties)
+
 - {{ui:prop.pattiesPattern}}：{{ui:patties.pattern.warp}}、{{ui:patties.pattern.dots}}、{{ui:patties.pattern.petals}}、{{ui:patties.pattern.scales}}、{{ui:patties.pattern.waves}}、{{ui:patties.pattern.cells}}、{{ui:patties.pattern.bricks}}、{{ui:patties.pattern.triangles}}、{{ui:patties.pattern.diamonds}}、{{ui:patties.pattern.weave}}、{{ui:patties.pattern.herringbone}}、{{ui:patties.pattern.rays}}、{{ui:patties.pattern.pegboard}}。{{ui:patties.group.patterns}}の下では形が互いにかみ合い、{{ui:patties.group.figures}}の下ではハート、しずく、月、十字、葉、足あと、六角形、星から選べて、それぞれが独立した図形です。模様を選ぶとちょうどよい最初の値になり、その下の行にはその模様で使う項目だけが表示されます。らんの下の行には、プレートに何個の図形が入り、プレートのどれくらいの割合を占めるかが書かれます。
 - {{ui:prop.pattiesMode}}：図形でプレートをくり抜くか、プレートの上に立てるか、プレートにへこませるか、プレートなしで図形だけを出すかを選べます。図形だけにして「穴」に変え、ほかのボディとグループ化すると、そのボディに模様を切り抜けます。
 - {{ui:prop.pattiesGap}}：2 つの図形のあいだに残るプレートのいちばんせまい幅（mm）です。2 つの図形のあいだの橋はこれより細くならないので、ステンシルがバラバラにならず橋の部分もちゃんと印刷できます。花の花びらのあいだでは橋の幅は半分になりますが、少なくとも 0.4 mm（一般的なノズルで引く線 1 本分の幅）はあります。{{ui:patties.mode.raised}} では橋は図形のあいだの溝にすぎず印刷されないので、0.05 mm 刻みで 0.2 mm まで細くできます。鉄道模型のレンガの細い目地に使えます。{{ui:prop.pattiesFrame}}は模様のまわりのつまったふちの幅です。
@@ -718,6 +735,18 @@ Z方向に層として積み重ねたコピー（格子やリングの積み重�
 
 例(Nゲージ):12 × 8 mm、枠0.8 mm、4つの辺すべてに手すり、左の辺の角から2 mmの位置に4 mmの開口(短い辺の中央)。主バー0.3 mm、すき間0.5 mm以上で、バーは7本、すき間は0.54 mmになります。クロスバーの間隔を1.5 mm以下にすると6本になり、間隔は1.49 mmです。
 
+### トラス鉄塔
+
+{{ui:shape.latticeTower}}は、ジオラマ用のアンテナ塔のパーツです。{{ui:library.section.architecture}}の中にあります。{{ui:latticeTower.part}}で、{{ui:latticeTower.section}}、アンテナのパイプ用スリーブが付いた{{ui:latticeTower.top}}、{{ui:latticeTower.basePlate}}、{{ui:latticeTower.topPlate}}から選びます。実物の塔では脚の間隔が 30 cm のものが多く、縮尺 1:10 なら{{ui:latticeTower.face}}は 30 mm です。
+
+![ベースプレート、セクション、トップを組み合わせたアンテナマストと単体パーツをビルドプレート上に並べ、右側にトラス鉄塔の設定を表示した画面。](shot:lattice-tower)
+
+{{ui:latticeTower.plan}}、{{ui:latticeTower.face}}、{{ui:latticeTower.leg}}、ピンが同じパーツは積み重ねられます。下のパーツの脚の上にあるピンが、次のパーツの下の穴に入ります。ベースプレート、好きな数の中間部、頂部を印刷して組み立ててください。{{ui:latticeTower.pin}}を 0 にするとピンと穴がなくなります。
+
+{{ui:latticeTower.bracing}}で脚のつなぎ方を決めます。区画は均等に並び、{{ui:latticeTower.bay}}より高くなることはありません。{{ui:latticeTower.end}}を大きくすると、脚の両端に何もない部分が残り、たとえば基礎に埋め込めます。
+
+デザイン上で組み立てるには、パーツを中央でそろえ、それぞれの足元が下の脚の上端に載るまで持ち上げます。するとピンが穴に収まります。
+
 ## パイプクランプ
 
 {{ui:shape.pipeClamp}}はパイプや棒を包み、ねじとナットで締め付けるクランプです。{{ui:library.section.connections}}にあります。印刷時の向きで平らに置かれ、パイプ軸が垂直、ねじ軸が水平になります。
@@ -790,7 +819,7 @@ Z方向に層として積み重ねたコピー（格子やリングの積み重�
 - {{ui:eggParts.crack}}：溝が卵のまわりをジグザグに一周します。{{ui:prop.eggCrackWidth}}と{{ui:prop.eggCrackDepth}}で調整します。{{ui:eggParts.broken}}：ギザギザの縁が互いにかみ合う、中空の 2 つの殻です。殻どうしを留める仕組みはありません。どちらの場合も、{{ui:prop.eggTeeth}}、{{ui:prop.eggToothHeight}}、{{ui:prop.eggCrackAt}}でひびの形が決まります。
 - 卵は大きさに応じた辺の数で描かれます。{{ui:prop.sidesFollowSize}}をオフにすると、{{ui:prop.sides}}を 32 から 512 まで 4 刻みで自分で設定できます。この値は周囲と下から上への両方に使われます。互いにはまり合う半分どうしは、間のすき間を保つため、大きさに必要な細かさより粗くはなりません。正確なボディは常に丸いままです。
 
-半分や殻は、すぐ印刷できるように横に並びます。{{ui:inspector.separateParts}}で 2 つのオブジェクトになります。どちらもすでに中空で、厚さは{{ui:prop.bentTubeWall}}で決まります。どの形でも卵は正確なボディで、STEP エクスポートでもそのように書き出されます。一体の卵は{{ui:editor.tool.hollow}}で中空にします。ひびがある卵で壁を{{ui:shell.direction.inward}}作ると、三角形のメッシュになります。
+半分や殻は、すぐ印刷できるように横に並びます。{{ui:inspector.separateParts}}で 2 つのオブジェクトになります。どちらもすでに中空で、厚さは{{ui:prop.bentTubeWall}}で決まります。どの形でも卵は正確なボディで、STEP エクスポートでもそのように書き出されます。一体の卵は{{ui:editor.tool.hollow}}で中空にします。ひびがある卵で壁を{{ui:shell.direction.inward}}作ると、三角形のメッシュになります。 {{ui:prop.eggPointedCeiling}} は既定でオンになっており、内側が先端に向かってすぼまるため、丸い端をサポートなしでプリントできます。オフにすると外側と同じ丸い空洞になります。
 
 ![手前は、ねじで合わさる 2 つの半分からなる卵、その奥はギザギザのひびが入った一体の卵。横の設定には幅、高さ、パーツ、最も太い位置があります。](shot:egg)
 

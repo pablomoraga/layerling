@@ -6,6 +6,7 @@ import { Check, Dices, X } from "lucide-react";
 import { useRef } from "react";
 import { EdgeModifierSlider } from "@/components/workplane/EdgeModifierPanel";
 import { t, tPlural } from "@/lib/i18n";
+import { settingHintProps } from "@/lib/settingHelpCard";
 import { formatLengthWithUnit, lengthDisplayUnit } from "@/lib/measurementUnits";
 import { useLanguage } from "@/lib/useLanguage";
 import {
@@ -778,7 +779,7 @@ export function HolePatternPanel({
       {head && settings.depth === null && !wall && !custom && !netLayer ? (
         <label className="edge-modifier-check" title={t("holePattern.headOnFarSideHint")}>
           <input type="checkbox" checked={settings.headOnFarSide === true} onChange={(event) => onChange({ headOnFarSide: event.target.checked })} />
-          <span>{t(head === "counterbore" ? "holePattern.headOnFarSide.counterbore" : "holePattern.headOnFarSide.countersink")}</span>
+          <span {...settingHintProps(t(head === "counterbore" ? "holePattern.headOnFarSide.counterbore" : "holePattern.headOnFarSide.countersink"), t("holePattern.headOnFarSideHint"))}>{t(head === "counterbore" ? "holePattern.headOnFarSide.counterbore" : "holePattern.headOnFarSide.countersink")}</span>
         </label>
       ) : null}
       {settings.depth !== null && !custom && !netLayer ? (
@@ -842,8 +843,12 @@ export function HolePatternPanel({
       ) : null}
 
       <div className="edge-modifier-footer">
-        <button type="button" className="secondary" disabled={ready && busy} onClick={ready ? onRepick : onCancel}>
-          {ready ? t("holePattern.repick") : t("common.cancel")}
+        <button type="button" className="secondary" onClick={(event) => {
+          if (!ready || busy) onCancel();
+          // The second click of a double-click on Cancel must not throw the picked face away.
+          else if (event.detail < 2) onRepick();
+        }}>
+          {ready && !busy ? t("holePattern.repick") : t("common.cancel")}
         </button>
         <button type="button" className="primary" disabled={!ready || holeCount === 0 || tooMany || busy || customMissing} onClick={onApply}>
           <Check size={17} />

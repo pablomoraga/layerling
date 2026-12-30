@@ -34,6 +34,7 @@ import { createEntryStairsGeometry } from "@/lib/entryStairsGeometry";
 import { createHouseRoofGeometry } from "@/lib/houseRoofGeometry";
 import { createMarbleTrackGeometry } from "@/lib/marbleTrackGeometry";
 import { createGratingPlatformGeometry } from "@/lib/gratingPlatformGeometry";
+import { createLatticeTowerGeometry } from "@/lib/latticeTowerGeometry";
 import { createBrickGeometry } from "@/lib/brickGeometry";
 import { createBrailleGeometry } from "@/lib/brailleGeometry";
 import { isLiblouisLoaded } from "@/lib/brailleLiblouis";
@@ -70,6 +71,8 @@ import { createCurvedConeGeometry } from "@/lib/curvedCone";
 import { createShapedCylinderGeometry, shapedCylinderPlan } from "@/lib/shapedCylinder";
 import { createTurningKnobGeometry, turningKnobFieldsOf } from "@/lib/turningKnob";
 import { createShelfConnectorGeometry, shelfConnectorFieldsOf } from "@/lib/shelfConnector";
+import { createPipeFittingGeometry } from "@/lib/pipeFittingMesh";
+import { pipeFittingFieldsOf } from "@/lib/pipeFittingPlan";
 import { createFlaredShapeGeometry } from "@/lib/flaredShapeGeometry";
 import { shapeFlare } from "@/lib/shapeFlare";
 import { createEggGeometry } from "@/lib/eggGeometry";
@@ -756,6 +759,9 @@ function rawGeometryForShape(shape: WorkplaneShape): THREE.BufferGeometry | null
     case "shelfConnector":
       geometry = createShelfConnectorGeometry(shelfConnectorFieldsOf(shape));
       break;
+    case "pipeFitting":
+      geometry = createPipeFittingGeometry(pipeFittingFieldsOf(shape));
+      break;
     case "screwBoss":
       geometry = createScrewBossGeometry({ ...shape, width, depth, height });
       break;
@@ -1231,6 +1237,9 @@ function rawGeometryForShape(shape: WorkplaneShape): THREE.BufferGeometry | null
       break;
     case "gratingPlatform":
       geometry = createGratingPlatformGeometry({ ...shape, width, depth, height });
+      break;
+    case "latticeTower":
+      geometry = createLatticeTowerGeometry({ ...shape, width, depth, height });
       break;
     case "brick":
       geometry = createBrickGeometry({ ...shape, width, depth, height });
@@ -1847,6 +1856,8 @@ function rememberUnplacedMesh(shape: WorkplaneShape, mesh: MeshData, forView: bo
   if (shape.kind === "gratingPlatform" && !loadedManifoldRuntime()) return;
   // And a caged ladder: its pieces stay unjoined until the kernel joins them.
   if (shape.kind === "cagedLadder" && !loadedManifoldRuntime()) return;
+  // And a lattice tower part (Discussion #3211): its rods overlap and its holes are missing until then.
+  if (shape.kind === "latticeTower" && !loadedManifoldRuntime()) return;
   // And a hinged egg (Discussion #3161): its knuckles and tab overlap the halves until the kernel joins them.
   if (shape.kind === "egg" && shape.eggParts === "hinge" && !loadedManifoldRuntime()) return;
   // And a double pipe clamp (Discussion #2613): before the kernel only the first ring is drawn.

@@ -1,4 +1,5 @@
 import { FAN_LABEL_KEYS, FAN_NAMES, FAN_ORDER } from "@/lib/fans";
+import { LINEAR_CARRIAGE_TYPES, LINEAR_RAIL_LABELS, LINEAR_RAIL_ORDER, linearCarriageLabel, linearCarriageName, linearRailName } from "@/lib/linearRails";
 import { STEPPER_MOTOR_LABEL_KEYS, STEPPER_MOTOR_NAMES, STEPPER_MOTOR_ORDER } from "@/lib/stepperMotors";
 import { shaftBoreCustomization } from "@/lib/shaftBore";
 import { canonicalizeShape } from "@/lib/workplaneShapes";
@@ -60,9 +61,20 @@ import {
   shelfConnectorPlan,
   shelfConnectorSizedPatch,
 } from "@/lib/shelfConnector";
+import {
+  DEFAULT_PIPE_FITTING_CLEARANCE,
+  DEFAULT_PIPE_FITTING_CONNECTION,
+  DEFAULT_PIPE_FITTING_DIAMETER,
+  DEFAULT_PIPE_FITTING_ELBOW_ANGLE,
+  DEFAULT_PIPE_FITTING_LENGTH,
+  DEFAULT_PIPE_FITTING_TYPE,
+  DEFAULT_PIPE_FITTING_WALL,
+  pipeFittingPlan,
+  pipeFittingSizedPatch,
+} from "@/lib/pipeFittingPlan";
 import { DEFAULT_CURVED_CONE_BEND, DEFAULT_CURVED_CONE_TOP, normalizeCurvedConeBend, normalizeCurvedConeTop } from "@/lib/curvedCone";
 import { DEFAULT_EGG_CRACK_AT, DEFAULT_EGG_CRACK_DEPTH, DEFAULT_EGG_CRACK_WIDTH, DEFAULT_EGG_TEETH, DEFAULT_EGG_TOOTH_HEIGHT } from "@/lib/eggCrack";
-import { DEFAULT_EGG_BASE, DEFAULT_EGG_BEAD, DEFAULT_EGG_GAP, DEFAULT_EGG_HEIGHT, DEFAULT_EGG_HOLE, DEFAULT_EGG_NECK, DEFAULT_EGG_PARTS, DEFAULT_EGG_PITCH, DEFAULT_EGG_WALL, DEFAULT_EGG_WIDEST, DEFAULT_EGG_WIDTH, eggFootprint, eggSettings, normalizeEggSides } from "@/lib/eggPlan";
+import { DEFAULT_EGG_BASE, DEFAULT_EGG_BEAD, DEFAULT_EGG_GAP, DEFAULT_EGG_HEIGHT, DEFAULT_EGG_HOLE, DEFAULT_EGG_NECK, DEFAULT_EGG_PARTS, DEFAULT_EGG_PITCH, DEFAULT_EGG_POINTED_CEILING, DEFAULT_EGG_WALL, DEFAULT_EGG_WIDEST, DEFAULT_EGG_WIDTH, eggFootprint, eggSettings, normalizeEggSides } from "@/lib/eggPlan";
 import { DEFAULT_HEAD_CROWN, DEFAULT_HEAD_JAW, DEFAULT_HEAD_NECK, DEFAULT_HEAD_TOP, normalizeHeadCrown, normalizeHeadJaw, normalizeHeadNeck, normalizeHeadTop } from "@/lib/headShape";
 import { DEFAULT_SCREW_BOSS_FASTENER, DEFAULT_SCREW_BOSS_SIZE, normalizeScrewBossFastener } from "@/lib/screwBoss";
 import { DEFAULT_LATCH_GRIP, DEFAULT_LATCH_WIDTH, latchBox, normalizeLatchPart } from "@/lib/latchShape";
@@ -309,6 +321,7 @@ import { cagedLadderNaturalSize, cagedLadderSettings, DEFAULT_CAGED_LADDER_HEIGH
 import { entryStairsNaturalSize, entryStairsSettings } from "@/lib/entryStairs";
 import { houseRoofSettings, houseRoofStartSize } from "@/lib/houseRoof";
 import { marbleTrackNaturalSize, marbleTrackSettings } from "@/lib/marbleTrack";
+import { latticeTowerNaturalSize, latticeTowerSettings } from "@/lib/latticeTower";
 import { gratingPlatformNaturalSize, gratingPlatformSettings } from "@/lib/gratingPlatform";
 import { BRICK_LIBRARY_ENTRIES, brickEntrySettings, brickIsCutter, brickNaturalSize } from "@/lib/brick";
 import { brailleNaturalSize, brailleSettings, translateGrade2SyncIfLoaded } from "@/lib/braille";
@@ -362,7 +375,8 @@ import {
 import { DEFAULT_HIRTH_BORE, DEFAULT_HIRTH_DIAMETER, DEFAULT_HIRTH_HEIGHT, DEFAULT_HIRTH_TEETH, hirthRightAngleToothHeight, normalizeHirthBore, normalizeHirthSteepFlank, normalizeHirthTeeth, normalizeHirthToothHeight } from "@/lib/hirthGeometry";
 import { SHAPE_LABEL_KEYS, SHAPE_MENU_LABEL_KEYS, shapeLibraryIcon } from "@/lib/shapeLibraryData";
 
-export type ToolbarShapeAsset = ShapeAsset & { menuIcon: string };
+/** `colorIcon`: the picture in the parts' own colours, for a shape of several; the others take the one colour they land in. */
+export type ToolbarShapeAsset = ShapeAsset & { menuIcon: string; colorIcon?: string };
 
 export const toolbarShapeAssets: ToolbarShapeAsset[] = [
   { id: "box", name: "Box", src: "assets/editor/shape-icons-gray/box.png", menuIcon: "assets/editor/shape-icons-gray/box.png", kind: "box", color: "#d41721" },
@@ -403,6 +417,7 @@ export const toolbarShapeAssets: ToolbarShapeAsset[] = [
   { id: "finishingWasher", name: "Finishing Washer", src: "assets/editor/shape-icons-gray/finishingWasher.png", menuIcon: "assets/editor/shape-icons-gray/finishingWasher.png", kind: "finishingWasher", color: "#9aa4ae" },
   { id: "turningKnob", name: "Turning Knob", src: "assets/editor/shape-icons-gray/turningKnob.png", menuIcon: "assets/editor/shape-icons-gray/turningKnob.png", kind: "turningKnob", color: "#52606d" },
   { id: "shelfConnector", name: "Shelf Connector", src: "assets/editor/shape-icons-gray/shelfConnector.png", menuIcon: "assets/editor/shape-icons-gray/shelfConnector.png", kind: "shelfConnector", color: "#4a6fa5" },
+  { id: "pipeFitting", name: "Pipe fitting", src: "assets/editor/shape-icons-gray/pipeFitting.png", menuIcon: "assets/editor/shape-icons-gray/pipeFitting.png", kind: "pipeFitting", color: "#5b7c99" },
   { id: "spring", name: "Spring", src: "assets/editor/shape-icons-gray/spring.png", menuIcon: "assets/editor/shape-icons-gray/spring.png", kind: "spring", color: "#18b99a" },
   { id: "gridfinity", name: "Gridfinity", src: "assets/editor/shape-icons-gray/gridfinity.png", menuIcon: "assets/editor/shape-icons-gray/gridfinity.png", kind: "gridfinity", color: "#4f7fa8" },
   { id: "skadis", name: "Nordic Hook", src: "assets/editor/shape-icons-gray/skadis.png", menuIcon: "assets/editor/shape-icons-gray/skadis.png", kind: "skadis", color: "#5f7f9a" },
@@ -433,6 +448,7 @@ export const toolbarShapeAssets: ToolbarShapeAsset[] = [
   { id: "houseRoof", name: "House roof", src: "assets/editor/shape-icons-gray/houseRoof.png", menuIcon: "assets/editor/shape-icons-gray/houseRoof.png", kind: "houseRoof", color: "#a65a42" },
   { id: "profileBar", name: "Profile bar", src: "assets/editor/shape-icons-gray/profileBar.png", menuIcon: "assets/editor/shape-icons-gray/profileBar.png", kind: "profileBar", color: "#8794a0" },
   { id: "marbleTrack", name: "Marble track", src: "assets/editor/shape-icons-gray/marbleTrack.png", menuIcon: "assets/editor/shape-icons-gray/marbleTrack.png", kind: "marbleTrack", color: "#3f8fd2" },
+  { id: "latticeTower", name: "Lattice tower", src: "assets/editor/shape-icons-gray/latticeTower.png", menuIcon: "assets/editor/shape-icons-gray/latticeTower.png", kind: "latticeTower", color: "#98a2ab" },
   { id: "corrugatedSheet", name: "Corrugated sheet", src: "assets/editor/shape-icons-gray/corrugatedSheet.png", menuIcon: "assets/editor/shape-icons-gray/corrugatedSheet.png", kind: "corrugatedSheet", color: "#a3adb5" },
   { id: "gemstone", name: "Gemstone", src: "assets/editor/shape-icons-gray/gemstone.png", menuIcon: "assets/editor/shape-icons-gray/gemstone.png", kind: "gemstone", color: "#4da6ff" },
   { id: "ruler", name: "Ruler", src: "assets/editor/shape-icons-gray/ruler.png", menuIcon: "assets/editor/shape-icons-gray/ruler.png", kind: "ruler", color: "#f2e4b8" },
@@ -526,8 +542,20 @@ export const stepperMotorAsset: ToolbarShapeAsset = {
   name: "Stepper motor",
   src: "assets/editor/shape-icons-gray/stepperMotor.png",
   menuIcon: "assets/editor/shape-icons-gray/stepperMotor.png",
+  colorIcon: "assets/editor/shape-icons-color/stepperMotor.png",
   kind: "box",
   color: "#2b2c30",
+};
+
+/** The linear rail (MGN9, MGN12) true to size, with its screw holes and its carriage on it; the kind only names its picture. */
+export const linearRailAsset: ToolbarShapeAsset = {
+  id: "linearRail",
+  name: "Linear rail",
+  src: "assets/editor/shape-icons-gray/linearRail.png",
+  menuIcon: "assets/editor/shape-icons-gray/linearRail.png",
+  colorIcon: "assets/editor/shape-icons-color/linearRail.png",
+  kind: "box",
+  color: "#c4c8cd",
 };
 
 /**
@@ -900,7 +928,7 @@ export const brickLibraryAssets: ToolbarShapeAsset[] = BRICK_LIBRARY_ENTRIES.fil
   ...(brickIsCutter(brickEntrySettings(entry.id).brickType) ? { hole: true } : {}),
 }));
 
-export const libraryShapeAssets: ToolbarShapeAsset[] = [threadInsertLibraryAsset, magnetPocketLibraryAsset, ...toolbarShapeAssets.flatMap((asset) => (asset.id === "text" ? [asset, nameTagAsset, iconTagAsset, qrCodeAsset] : asset.id === "gridfinity" ? [asset, toolInsertAsset] : asset.id === "port" ? [asset, sbcBoardAsset, fanAsset, stepperMotorAsset, energyChainAsset] : asset.id === "hinge" ? [asset, foldingHandleAsset] : asset.id === "finishingWasher" ? [washerAsset, asset] : asset.id === "gear" ? [asset, wormGearSetAsset] : asset.id === "pulley" ? [asset, ropePulleyAsset] : asset.id === "vase" ? [asset, planterAsset, lampshadeAsset] : asset.id === "skadis" ? [asset, skadisBinAsset, skadisCupAsset, skadisBoardAsset, skadisRailAsset, skadisRailPegAsset, skadisOpenGridAsset, skadisOpenGridSnapAsset, skadisOpenGridConnectorAsset, skadisTClipAsset, skadisTClipSeatAsset, skadisJoinerAsset, skadisEdgeJoinerAsset, skadisSnapPegAsset, frenchCleatAsset] : asset.id === "round-roof" ? [roofAsset, asset] : asset.id === "archPart" ? [asset, ...archPartLibraryAssets] : asset.id === "brick" ? [asset, ...brickLibraryAssets] : asset.id === "doubleCountersink" ? [] : [asset]))];
+export const libraryShapeAssets: ToolbarShapeAsset[] = [threadInsertLibraryAsset, magnetPocketLibraryAsset, ...toolbarShapeAssets.flatMap((asset) => (asset.id === "text" ? [asset, nameTagAsset, iconTagAsset, qrCodeAsset] : asset.id === "gridfinity" ? [asset, toolInsertAsset] : asset.id === "port" ? [asset, sbcBoardAsset, fanAsset, stepperMotorAsset, linearRailAsset, energyChainAsset] : asset.id === "hinge" ? [asset, foldingHandleAsset] : asset.id === "finishingWasher" ? [washerAsset, asset] : asset.id === "gear" ? [asset, wormGearSetAsset] : asset.id === "pulley" ? [asset, ropePulleyAsset] : asset.id === "vase" ? [asset, planterAsset, lampshadeAsset] : asset.id === "skadis" ? [asset, skadisBinAsset, skadisCupAsset, skadisBoardAsset, skadisRailAsset, skadisRailPegAsset, skadisOpenGridAsset, skadisOpenGridSnapAsset, skadisOpenGridConnectorAsset, skadisTClipAsset, skadisTClipSeatAsset, skadisJoinerAsset, skadisEdgeJoinerAsset, skadisSnapPegAsset, frenchCleatAsset] : asset.id === "round-roof" ? [roofAsset, asset] : asset.id === "archPart" ? [asset, ...archPartLibraryAssets] : asset.id === "brick" ? [asset, ...brickLibraryAssets] : asset.id === "doubleCountersink" ? [] : [asset]))];
 
 /**
  * The colour a new shape of this asset starts with: the asset's own, unless the shape
@@ -1003,6 +1031,7 @@ export function shapeAssetDefaultDimensions(kind: ShapeKind) {
     // The N-scale stairs of Discussion #2602: the box is what the settings give, handrails included.
     return entryStairsNaturalSize({});
   }
+  if (kind === "latticeTower") return latticeTowerNaturalSize({});
   if (kind === "gratingPlatform") {
     // The N-scale landing of Discussion #2637: 12 x 8 mm, the box what the settings give, railings included.
     return gratingPlatformNaturalSize({});
@@ -1140,6 +1169,10 @@ export function shapeAssetDefaultDimensions(kind: ShapeKind) {
     const plan = shelfConnectorPlan({});
     return { width: plan.width, depth: plan.depth, height: plan.totalHeight };
   }
+  if (kind === "pipeFitting") {
+    const plan = pipeFittingPlan({});
+    return { width: plan.width, depth: plan.depth, height: plan.height };
+  }
   // A blank head, life size: 150 mm wide, 190 mm long, 230 mm from the neck to the crown.
   // About a goose egg: room for sweets once it is in halves.
   if (kind === "egg") return eggFootprint({});
@@ -1229,12 +1262,31 @@ export function shapeAssetSpecialDefaults(kind: ShapeKind, dimensions = shapeAss
       shelfConnectorStandOnCorner: DEFAULT_SHELF_CONNECTOR_STAND_ON_CORNER,
     };
   }
+  if (kind === "pipeFitting") {
+    const plan = pipeFittingPlan({});
+    return {
+      pipeFittingType: DEFAULT_PIPE_FITTING_TYPE,
+      pipeFittingAngle: DEFAULT_PIPE_FITTING_ELBOW_ANGLE,
+      pipeFittingBendRadius: plan.bendRadius,
+      pipeFittingWall: DEFAULT_PIPE_FITTING_WALL,
+      pipeFittingClearance: DEFAULT_PIPE_FITTING_CLEARANCE,
+      pipeFittingEndAConnection: DEFAULT_PIPE_FITTING_CONNECTION,
+      pipeFittingEndADiameter: DEFAULT_PIPE_FITTING_DIAMETER,
+      pipeFittingEndALength: DEFAULT_PIPE_FITTING_LENGTH,
+      pipeFittingEndBConnection: DEFAULT_PIPE_FITTING_CONNECTION,
+      pipeFittingEndBDiameter: DEFAULT_PIPE_FITTING_DIAMETER,
+      pipeFittingEndBLength: DEFAULT_PIPE_FITTING_LENGTH,
+      pipeFittingEndCConnection: DEFAULT_PIPE_FITTING_CONNECTION,
+      pipeFittingEndCDiameter: DEFAULT_PIPE_FITTING_DIAMETER,
+      pipeFittingEndCLength: DEFAULT_PIPE_FITTING_LENGTH,
+    };
+  }
   if (kind === "keyhole") return { keyholeShank: DEFAULT_KEYHOLE_SHANK, keyholeLip: DEFAULT_KEYHOLE_LIP };
   if (kind === "arrow") return { arrowStyle: "straight", arrowShaft: DEFAULT_ARROW_SHAFT, arrowHead: DEFAULT_ARROW_HEAD, arrowHeadWidth: DEFAULT_ARROW_HEAD_WIDTH, arrowAngle: DEFAULT_ARROW_ANGLE, arrowDouble: false, arrowReverse: false };
   if (kind === "egg") {
     return {
       eggParts: DEFAULT_EGG_PARTS, eggWidth: DEFAULT_EGG_WIDTH, eggHeight: DEFAULT_EGG_HEIGHT, eggWidest: DEFAULT_EGG_WIDEST, eggBase: DEFAULT_EGG_BASE,
-      eggHole: DEFAULT_EGG_HOLE, eggWall: DEFAULT_EGG_WALL, eggGap: DEFAULT_EGG_GAP, eggNeck: DEFAULT_EGG_NECK, eggPitch: DEFAULT_EGG_PITCH, eggBead: DEFAULT_EGG_BEAD,
+      eggHole: DEFAULT_EGG_HOLE, eggWall: DEFAULT_EGG_WALL, eggPointedCeiling: DEFAULT_EGG_POINTED_CEILING, eggGap: DEFAULT_EGG_GAP, eggNeck: DEFAULT_EGG_NECK, eggPitch: DEFAULT_EGG_PITCH, eggBead: DEFAULT_EGG_BEAD,
       eggTeeth: DEFAULT_EGG_TEETH, eggToothHeight: DEFAULT_EGG_TOOTH_HEIGHT, eggCrackAt: DEFAULT_EGG_CRACK_AT, eggCrackWidth: DEFAULT_EGG_CRACK_WIDTH, eggCrackDepth: DEFAULT_EGG_CRACK_DEPTH,
     };
   }
@@ -1528,6 +1580,7 @@ export function sceneShape(shape: Partial<WorkplaneShape> & Pick<WorkplaneShape,
     eggBase: shape.eggBase,
     eggHole: shape.eggHole,
     eggWall: shape.eggWall,
+    eggPointedCeiling: shape.eggPointedCeiling,
     eggGap: shape.eggGap,
     eggNeck: shape.eggNeck,
     eggPitch: shape.eggPitch,
@@ -1772,6 +1825,25 @@ export function sceneShape(shape: Partial<WorkplaneShape> & Pick<WorkplaneShape,
     marbleTrackSlope: shape.marbleTrackSlope,
     marbleTrackSolid: shape.marbleTrackSolid,
     marbleTrackPinHole: shape.marbleTrackPinHole,
+    towerPart: shape.towerPart,
+    towerPlan: shape.towerPlan,
+    towerBracing: shape.towerBracing,
+    towerFace: shape.towerFace,
+    towerLeg: shape.towerLeg,
+    towerBrace: shape.towerBrace,
+    towerHeight: shape.towerHeight,
+    towerBay: shape.towerBay,
+    towerEnd: shape.towerEnd,
+    towerTaper: shape.towerTaper,
+    towerPlate: shape.towerPlate,
+    towerMargin: shape.towerMargin,
+    towerBolt: shape.towerBolt,
+    towerPipe: shape.towerPipe,
+    towerPipeWall: shape.towerPipeWall,
+    towerPipeLength: shape.towerPipeLength,
+    towerPin: shape.towerPin,
+    towerPinLength: shape.towerPinLength,
+    towerPlay: shape.towerPlay,
     platformLength: shape.platformLength,
     platformWidth: shape.platformWidth,
     platformThickness: shape.platformThickness,
@@ -2150,8 +2222,8 @@ const KNOWN_SHAPE_KINDS: Record<ShapeKind, true> = {
   roof: true, text: true, roundRoof: true, halfSphere: true, paraboloid: true, curvedCone: true, shapedCylinder: true, head: true, egg: true, torus: true, tube: true, bentTube: true,
   star: true, heart: true, crescent: true, sector: true, gear: true, hirth: true, pulley: true, bearing: true, patties: true, honeycomb: true, hinge: true,
   knurl: true, dovetail: true, skadis: true, screwBoss: true, snapFit: true, latch: true, rib: true, counterbore: true, countersink: true,
-  doubleCountersink: true, finishingWasher: true, turningKnob: true, shelfConnector: true, teardrop: true, keyhole: true, arrow: true, port: true, loft: true, vase: true, thread: true, spring: true,
-  gridfinity: true, ring: true, wedge: true, cove: true, profileBar: true, corrugatedSheet: true, gemstone: true, archPart: true, pictureFrame: true, windowFrame: true, vesaPlate: true, pipeClamp: true, cagedLadder: true, entryStairs: true, houseRoof: true, marbleTrack: true, gratingPlatform: true, brick: true, braille: true,
+  doubleCountersink: true, finishingWasher: true, turningKnob: true, shelfConnector: true, pipeFitting: true, teardrop: true, keyhole: true, arrow: true, port: true, loft: true, vase: true, thread: true, spring: true,
+  gridfinity: true, ring: true, wedge: true, cove: true, profileBar: true, corrugatedSheet: true, gemstone: true, archPart: true, pictureFrame: true, windowFrame: true, vesaPlate: true, pipeClamp: true, cagedLadder: true, entryStairs: true, houseRoof: true, marbleTrack: true, gratingPlatform: true, latticeTower: true, brick: true, braille: true,
   polygon: true, icosahedron: true, ruler: true, mesh: true,
 };
 
@@ -2227,6 +2299,8 @@ export function makeShapeFromAsset(
           : asset.kind === "marbleTrack" ? marbleTrackNaturalSize(customization)
           // So does a grating platform.
           : asset.kind === "gratingPlatform" ? gratingPlatformNaturalSize(customization)
+          // And a part of a lattice tower.
+          : asset.kind === "latticeTower" ? latticeTowerNaturalSize(customization)
           // A building brick starts as its library entry's part, as large as its studs and plates make it.
           : asset.kind === "brick" ? brickNaturalSize(brickEntrySettings(asset.id, customization))
           // Braille starts at the exact ISO 17049 layout box for its text and settings (with Grade 2 cells populated when liblouis is loaded).
@@ -2509,7 +2583,23 @@ export function makeShapeFromAsset(
       ...(gripDepth !== undefined ? { shelfConnectorGripDepth: gripDepth } : {}),
     });
   })() : null;
-  const naturalWidth = washerStart?.width ?? skadisSnapPegBox?.width ?? bearingFields?.width ?? eggPatch?.width ?? turningKnobStart?.width ?? shelfConnectorStart?.width ?? pulleyFields?.width ?? gearSize?.width ?? gridfinityFootprint?.width ?? loftFootprint?.width ?? bentTubeFootprint?.width ?? threadFootprint?.width ?? (asset.kind === "gear" ? gearWidthAsked : customization.width) ?? coneDiameter ?? defaults.width;
+  const pipeFittingStart = asset.kind === "pipeFitting" ? (() => {
+    const basePlan = pipeFittingPlan(customization);
+    const boxReq: Partial<WorkplaneShape> = {};
+    const reachKey = basePlan.type === "elbow" ? "pipeFittingEndBLength" : "pipeFittingEndCLength";
+    if (customization[reachKey] === undefined && typeof customization.width === "number" && Number.isFinite(customization.width) && Math.abs(customization.width - basePlan.width) > 1e-4) {
+      boxReq.width = customization.width;
+    }
+    if (customization.pipeFittingEndALength === undefined && (basePlan.type === "elbow" || customization.pipeFittingEndBLength === undefined) && typeof customization.height === "number" && Number.isFinite(customization.height) && Math.abs(customization.height - basePlan.height) > 1e-4) {
+      boxReq.height = customization.height;
+    }
+    if (boxReq.width !== undefined || boxReq.height !== undefined) {
+      const sized = pipeFittingSizedPatch({ kind: "pipeFitting", ...customization } as WorkplaneShape, boxReq);
+      return pipeFittingPlan({ ...customization, ...sized });
+    }
+    return basePlan;
+  })() : null;
+  const naturalWidth = washerStart?.width ?? skadisSnapPegBox?.width ?? bearingFields?.width ?? eggPatch?.width ?? turningKnobStart?.width ?? shelfConnectorStart?.width ?? pipeFittingStart?.width ?? pulleyFields?.width ?? gearSize?.width ?? gridfinityFootprint?.width ?? loftFootprint?.width ?? bentTubeFootprint?.width ?? threadFootprint?.width ?? (asset.kind === "gear" ? gearWidthAsked : customization.width) ?? coneDiameter ?? defaults.width;
   // A rib on its foot (Discussion #1307) keeps its own thickness, a new one's four lines; its box is the foot's width,
   // three times the rib unless a depth was asked for.
   const ribOnFoot = asset.kind === "rib" && customization.ribFoot === true;
@@ -2525,8 +2615,8 @@ export function makeShapeFromAsset(
   // A cylinder is always circular - depth follows width here too, so it never
   // snaps between insert and first render (canonicalizeShape enforces this
   // again afterwards as the actual safety net).
-  const rawDepth = asset.kind === "cylinder" ? naturalWidth : washerStart?.depth ?? skadisSnapPegBox?.depth ?? bearingFields?.depth ?? eggPatch?.depth ?? turningKnobStart?.depth ?? shelfConnectorStart?.depth ?? pulleyFields?.depth ?? gearSize?.depth ?? gridfinityFootprint?.depth ?? loftFootprint?.depth ?? bentTubeFootprint?.depth ?? threadFootprint?.depth ?? ribFootDepth ?? customDepth ?? coneDiameter ?? defaults.depth;
-  const rawHeight = washerStart?.height ?? skadisSnapPegBox?.height ?? bearingFields?.height ?? eggPatch?.height ?? turningKnobStart?.totalHeight ?? shelfConnectorStart?.totalHeight ?? pulleyFields?.height ?? gridfinityFootprint?.height ?? bentTubeFootprint?.height ?? customHeight ?? (threadDefaults ? threadNaturalHeight(threadDefaults) : defaults.height);
+  const rawDepth = asset.kind === "cylinder" ? naturalWidth : washerStart?.depth ?? skadisSnapPegBox?.depth ?? bearingFields?.depth ?? eggPatch?.depth ?? turningKnobStart?.depth ?? shelfConnectorStart?.depth ?? pipeFittingStart?.depth ?? pulleyFields?.depth ?? gearSize?.depth ?? gridfinityFootprint?.depth ?? loftFootprint?.depth ?? bentTubeFootprint?.depth ?? threadFootprint?.depth ?? ribFootDepth ?? customDepth ?? coneDiameter ?? defaults.depth;
+  const rawHeight = washerStart?.height ?? skadisSnapPegBox?.height ?? bearingFields?.height ?? eggPatch?.height ?? turningKnobStart?.totalHeight ?? shelfConnectorStart?.totalHeight ?? pipeFittingStart?.height ?? pulleyFields?.height ?? gridfinityFootprint?.height ?? bentTubeFootprint?.height ?? customHeight ?? (threadDefaults ? threadNaturalHeight(threadDefaults) : defaults.height);
   // On an oval foot the box is the ellipse's: the new rib is as long as without, the box longer by what reaches past
   // its ends, unless a width was asked for, which is the box's as a depth asked for is the foot's width.
   const ribFootShape = asset.kind === "rib" && (customization.ribFootShape === "square" || customization.ribFootShape === "oval") ? customization.ribFootShape : undefined;
@@ -2696,6 +2786,20 @@ export function makeShapeFromAsset(
     shelfConnectorScrewHole: shelfConnectorStart?.screwHole,
     shelfConnectorScrewHead: shelfConnectorStart?.screwHead,
     shelfConnectorStandOnCorner: shelfConnectorStart?.type === "corner3d" ? shelfConnectorStart.standOnCorner : undefined,
+    pipeFittingType: pipeFittingStart?.type,
+    pipeFittingAngle: pipeFittingStart && pipeFittingStart.type !== "tee" ? pipeFittingStart.angle : undefined,
+    pipeFittingBendRadius: pipeFittingStart?.type === "elbow" && customization.pipeFittingBendRadius !== undefined ? pipeFittingStart.bendRadius : undefined,
+    pipeFittingWall: pipeFittingStart?.wall,
+    pipeFittingClearance: pipeFittingStart?.clearance,
+    pipeFittingEndAConnection: pipeFittingStart?.ends.a.connection,
+    pipeFittingEndADiameter: pipeFittingStart?.ends.a.diameter,
+    pipeFittingEndALength: pipeFittingStart?.ends.a.length,
+    pipeFittingEndBConnection: pipeFittingStart?.ends.b.connection,
+    pipeFittingEndBDiameter: pipeFittingStart?.ends.b.diameter,
+    pipeFittingEndBLength: pipeFittingStart?.ends.b.length,
+    pipeFittingEndCConnection: pipeFittingStart && pipeFittingStart.type !== "elbow" ? pipeFittingStart.ends.c.connection : undefined,
+    pipeFittingEndCDiameter: pipeFittingStart && pipeFittingStart.type !== "elbow" ? pipeFittingStart.ends.c.diameter : undefined,
+    pipeFittingEndCLength: pipeFittingStart && pipeFittingStart.type !== "elbow" ? pipeFittingStart.ends.c.length : undefined,
     arrowStyle: asset.kind === "arrow" ? normalizeArrowStyle(customization.arrowStyle) : undefined,
     arrowShaft: asset.kind === "arrow" ? customization.arrowShaft ?? DEFAULT_ARROW_SHAFT : undefined,
     arrowHead: asset.kind === "arrow" ? customization.arrowHead ?? DEFAULT_ARROW_HEAD : undefined,
@@ -2712,6 +2816,7 @@ export function makeShapeFromAsset(
     eggBase: eggPatch?.eggBase,
     eggHole: eggPatch?.eggHole,
     eggWall: eggPatch?.eggWall,
+    eggPointedCeiling: eggPatch?.eggPointedCeiling,
     eggGap: eggPatch?.eggGap,
     eggNeck: eggPatch?.eggNeck,
     eggPitch: eggPatch?.eggPitch,
@@ -2900,6 +3005,8 @@ export function makeShapeFromAsset(
     // And a grating platform.
     ...(asset.kind === "gratingPlatform" ? gratingPlatformSettings(customization) : {}),
     platformV2: asset.kind === "gratingPlatform" ? true : undefined,
+    // And a part of a lattice tower.
+    ...(asset.kind === "latticeTower" ? latticeTowerSettings(customization) : {}),
     // And a building brick, as its library entry starts it.
     ...(asset.kind === "brick" ? brickEntrySettings(asset.id, customization) : {}),
     brickV2: asset.kind === "brick" ? true : undefined,
@@ -3203,6 +3310,8 @@ const GENERATED_NAME_KEYS: Record<string, MessageKey> = {
   "Name tag": "shape.nameTag",
   Fan: "shape.fan",
   "Stepper motor": "shape.stepperMotor",
+  "Linear rail": "shape.linearRail",
+  "Linear carriage": "shape.linearCarriage",
   "Folding handle": "shape.foldingHandle",
   "French cleat": "shape.frenchCleat",
   "SBC board": "sbcBoard.title",
@@ -3239,6 +3348,13 @@ const PART_NAME_KEYS: Record<string, MessageKey> = {
   "Connector mouth": "stepperMotor.part.mouth",
   "Connector opening": "stepperMotor.part.opening",
   Cable: "stepperMotor.part.cable",
+  Carriage: "shape.linearCarriage",
+  Block: "linearCarriage.part.block",
+  "Block middle": "linearCarriage.part.middle",
+  "End cap": "linearCarriage.part.cap",
+  "End seal": "linearCarriage.part.seal",
+  "Cap screw": "linearCarriage.part.capScrew",
+  "Oil hole": "linearCarriage.part.oilHole",
   Eye: "foldingHandle.part.eye",
   Arm: "foldingHandle.part.arm",
   Lug: "foldingHandle.part.lug",
@@ -3258,6 +3374,8 @@ const NUMBERED_NAME_KEYS: readonly (readonly [RegExp, MessageKey])[] = [
   [/^Lug (\d+)$/, "fan.part.lug"],
   [/^Screw hole (\d+)$/, "fan.part.screwHole"],
   [/^Screw hole (\d+) below$/, "fan.part.screwHoleBelow"],
+  [/^Screw head (\d+)$/, "linearRail.part.head"],
+  [/^Threaded hole (\d+)$/, "linearCarriage.part.thread"],
   [/^Pin (\d+)$/, "stepperMotor.part.pin"],
 ];
 
@@ -3283,6 +3401,13 @@ function generatedNameLabel(name: string, partsToo = true, language: Language = 
     const match = pattern.exec(name);
     // "Pin 1" is an everyday name: like the parts above it is only shown in the language.
     if (match && (partsToo || numbered !== "stepperMotor.part.pin")) return translate(language, numbered, { number: match[1] });
+  }
+  // A linear rail and its carriage are called after their size ("MGN12 rail", "MGN12H carriage").
+  const rail = LINEAR_RAIL_ORDER.find((size) => linearRailName(size) === name);
+  if (rail) return translate(language, "linearRail.name", { size: LINEAR_RAIL_LABELS[rail] });
+  for (const size of LINEAR_RAIL_ORDER) {
+    const type = LINEAR_CARRIAGE_TYPES.find((entry) => linearCarriageName(size, entry) === name);
+    if (type) return translate(language, "linearCarriage.name", { size: linearCarriageLabel(size, type) });
   }
   const chain = ENERGY_CHAIN_NAME.exec(name);
   return chain ? translate(language, "energyChain.name", { size: chain[1] }) : undefined;

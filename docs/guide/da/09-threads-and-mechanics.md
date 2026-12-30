@@ -99,7 +99,7 @@ Det koniske tandhjul tager de evolvente tænder og gør dem mindre mod toppen. D
 
 {{ui:gear.profileSimple}} er de lige tænder alle tandhjul havde før. Der sætter du {{ui:prop.toothSize}} og {{ui:prop.toothWidth}} i hånden. Ældre designs beholder dem indtil du ændrer tandformen. Alle tre tandformer har {{ui:prop.centerHole}}.
 
-{{ui:gear.internal}} har sine tænder der peger indad: en ring som et mindre tandhjul kører inden i, som det yderste hjul i et planetgear. Du sætter det som et evolvent eller rundt tandhjul med {{ui:prop.teeth}}, {{ui:prop.gearModule}} og {{ui:prop.gearBacklash}}, plus {{ui:prop.gearRim}}, ringen uden om tænderne. Dets udvendige diameter er modul × (tænder + 2,5) plus to gange rimen, med runde tænder modul × (tænder + 1,7). Et tandhjul med samme modul kører i det når dets centrum står (ringtænder − dets tænder) × modul / 2 fra ringens centrum; vælg begge og egenskabspanelet giver den afstand. Til et planetgear: ringtænder = soltænder + 2 × planetænder, for eksempel 30 = 12 + 2 × 9. Et ringgear har intet centerhul, det er selve ringen. Mellem 25 og 33 tænder er dets spidser op til en kvart modul kortere, fordi en lille kant ellers ville dannes ved delecirklen; gribning påvirkes ikke. Ved evolventtænder skal det lille tandhjul have mindst 9 tænder og ringen mindst 8 tænder flere end det, ellers kan tandspidserne klemme.
+{{ui:gear.internal}} har sine tænder der peger indad: en ring som et mindre tandhjul kører inden i, som det yderste hjul i et planetgear. Du sætter det som et evolvent eller rundt tandhjul med {{ui:prop.teeth}}, {{ui:prop.gearModule}} og {{ui:prop.gearBacklash}}, plus {{ui:prop.gearRim}}, ringen uden om tænderne. Dets udvendige diameter er modul × (tænder + 2,5) plus to gange rimen, med runde tænder modul × (tænder + 1,7). Et tandhjul med samme modul kører i det når dets centrum står (ringtænder − dets tænder) × modul / 2 fra ringens centrum; vælg begge og egenskabspanelet giver den afstand. Til et planetgear: ringtænder = soltænder + 2 × planetænder, for eksempel 30 = 12 + 2 × 9. Et ringgear har intet centerhul, det er selve ringen. Mellem 25 og 33 tænder er dets spidser op til en kvart modul kortere, fordi en lille kant ellers ville dannes ved delecirklen; gribning påvirkes ikke. Ved evolventtænder kontrollerer layerling ud fra begge tandantal, trykvinklen og sløret, om tænderne støder imod hinanden, og advarer, når overlappet overstiger en tyvendedel af modulet.
 
 {{ui:gear.rack}} er tandhjulet med uendelig radius: en stang med tænder langs den ene side, hvis flanker er lige linjer ved trykvinklen med evolvente tænder. Dens bredde (langs X) er tænder × deling, delingen er π × modul, så racks af samme modul står på linje ende mod ende, hver ende i et mellemrum. Dens længde (langs Y) er stangens tykkelse og fri, så længe tænderne og en halv millimeter stang er der. Tænderne peger fremad, mod startsidevisningens beskuer; drej racken som du har brug for. Et tandhjul med samme modul ruller på det når dets centrum står dets tænder × modul / 2 foran delelinjen; delelinjen ligger et modul bag tandspidserne, 0,6 modul med runde tænder. Ringgear og rack kommer med evolvente og med runde tænder, ikke med simple; at skifte tandhjulstype bevarer modulet.
 
@@ -146,6 +146,16 @@ Profilen {{ui:bentTube.profileRectangle}} er en flad slids: {{ui:prop.height}} o
 Profilen {{ui:bentTube.profileUChannel}} er en åben kanal til en LED-strip, LED-slange eller kabler (Discussion #2929): {{ui:prop.height}} og {{ui:prop.width}} er de udvendige mål uden ribberne, {{ui:prop.bentTubeWall}} er bund og sider, og en 45°-ribbe løber langs ydersiden af hver side. {{ui:prop.uChannelLid}} lægger et låg foran den, på hovedet som det printes: en plade med en skørt ned ad hver side, hvis 45°-krog klikker under ribben, med printerens spillerum. Låget følger kanalen gennem hver bøjning og ændring, så det har ingen størrelseshåndtag selv, og begge printes liggende uden støtte. For hver profil siger linjen under målet, hvad der er tilbage indvendigt.
 
 ![En U-kanal rundt om et knæk og foran den dens låg, på hovedet som det printes. Kontakten Klik-låg i indstillingerne er slået til.](shot:u-channel-lid)
+
+## Rørfittings
+
+En {{ui:shape.pipeFitting}} samler rør og slanger til udsugning og ventilation. Under {{ui:prop.pipeFittingType}} vælger du {{ui:pipeFitting.type.elbow}} (15° til 90°), {{ui:pipeFitting.type.tee}} (90° gren) eller {{ui:pipeFitting.type.wye}} (30° til 60° gren).
+
+![En bøjning med to størrelser og et Y-stykke med tre størrelser på byggepladen.](shot:pipe-fitting)
+
+Ende A står nederst på byggepladen, ende B er udløbet eller toppen, og ende C er grenen. Ved {{ui:pipeFitting.connection.socket}} angives rørets **udvendige diameter**, og ved {{ui:pipeFitting.connection.spigot}} den **indvendige diameter** på røret eller fittingen. Én af hver på en bøjning giver en indstiksbøjning. {{ui:prop.pipeFittingClearance}} giver spillerum til samlingen på hver side (starter med din printers målte spillerum), og {{ui:prop.pipeFittingWall}} sætter samme vægtykkelse overalt.
+
+Print stående på ende A. En 45° Y-gren printer uden støtter, mens T-grenen og ydersiden af en 90° bøjning kræver støtte. Testprint én ende først for at tjekke pasformen. PLA bliver blødt ved varm udsugning, og printede samlinger er ikke garanteret luft- eller røgtætte — tjek altid samlingerne og tætn med tape efter behov.
 
 ## Loft
 
@@ -405,6 +415,7 @@ Under {{ui:prop.hingeLeafStyle}} giver {{ui:hinge.leafFingers}} hvert led sin eg
 
 {{ui:hinge.styleSnap}} laver et hængsel, hvis to halvdele printes hver for sig og derefter klikkes sammen. Det bageste blads led bærer stiften som sædvanlig; det forreste blads led er clips, åbne foroven, på den side, der vender mod det andet blad, når hængslet er lukket. Åbningen er smallere end stiften med målet under {{ui:prop.hingeSnapGrip}}, som standard 0,3 mm, og en affasning på 45° ved kanten leder stiften ind. Skil hængslet ad med {{ui:inspector.separateParts}}, og print begge halvdele fladt liggende, som de er, uden støtte: Clipsene er åbne, hvor et hul ellers skulle have en bro, og stiften spænder kun over de korte mellemrum mellem sine led. For at samle det lægger du halvdelen med clipsene over stiften, som om hængslet var lukket, og trykker, til den klikker på plads; derefter drejer den frit med frirummet ({{ui:prop.hingeClearance}}) rundt om stiften. Et større greb holder fastere, men kræver mere kraft: Knækker en clips, så sænk det; går halvdelene for let fra hinanden, så hæv det. Med {{ui:hinge.leafRaised}} hæves det forreste blad kun, hvis det stadig hænger sammen med sin clips under åbningen.
 
+Når {{ui:prop.hingeAngle}} folder bladene ind i hinanden ved de nuværende mål, vises en advarsel under feltet uden at ændre formen.
 Som i lågets hængsel giver {{ui:prop.hingeTeardrop}} hullerne en spids på 45° øverst, så de ikke hænger ned, når hængslet printes liggende. Spidsen peger altid opad, også når det forreste blad er foldet med {{ui:prop.hingeAngle}}, og efterlader mindst 0,8 mm af leddet over sig; med en tyk stift i et lille led begynder den lidt lavere. Det virker med alle typer undtagen {{ui:hinge.styleCone}}, som ikke har noget hul, og {{ui:hinge.styleSnap}}, hvis clips er åbne foroven. Til et stykke filament som stift vælger du {{ui:prop.hingePinless}}, sætter {{ui:prop.hingePinDiameter}} til dit filament (1,75 mm) og slår {{ui:prop.hingePinTight}} til: det bageste blads huller er så kun det halve spillerum (mindst 0,05 mm) pr. side større end stiften, så den sidder fast der og ikke glider ud, og det forreste blad drejer på den med hele spillerummet, efter samme regel som i lågets hængsel. Går filamentet ikke ind, så øg {{ui:prop.hingeClearance}}.
 
 Skalerer du et hængsel med {{ui:inspector.keepProportions}}, skaleres stiften, bladtykkelsen, keglen, hjørneafrundingen og knokkelbredden med, mens spillerummet bevares.
@@ -412,6 +423,8 @@ Skalerer du et hængsel med {{ui:inspector.keepProportions}}, skaleres stiften, 
 ## Klaphåndtag
 
 {{ui:shape.foldingHandle}} under {{ui:library.section.connections}} er et bærehåndtag, der klappes fladt og printes færdigsamlet i ét hug: en bøjle med en arm i hver ende, og hver arm ender i et rundt øje, der drejer om en tap, som stikker ud af et beslag ved siden af. Det laves klappet ned. Beslag og tappe står på fladen, og håndtaget ligger {{ui:foldingHandle.play}} over den, den spalte en slicer lader mellem en del og dens støtter: skub det op én gang efter printet, så går det fri og drejer. I dets kort indstiller du {{ui:foldingHandle.span}} (pladsen mellem armene), {{ui:foldingHandle.reach}} (fra tappene til bøjlens yderside), {{ui:foldingHandle.grip}}, {{ui:foldingHandle.armWidth}}, {{ui:foldingHandle.thickness}} og {{ui:foldingHandle.pin}}; tappen holdes så tynd, at øjet får en ring på 1,2 mm, men bliver aldrig tyndere end 1,5 mm. {{ui:foldingHandle.play}} er spalten om hver tap, ved siden af hvert øje og under det nedklappede håndtag, 0,3 mm til at begynde med; har du målt din printers spil, starter håndtaget med det.
+
+![{{ui:shape.foldingHandle}}](shot:tool-shape-folding-handle)
 
 Under {{ui:foldingHandle.mount}} sætter {{ui:foldingHandle.mount.external}} beslagene på den flade, du slipper håndtaget på: gruppér det med legemet, så bliver beslagene ét med det, mens håndtaget forbliver frit. {{ui:foldingHandle.mount.recessed}} lægger håndtaget i en egen skål, en bund og en kant om en fordybning, hvor det nedklappede håndtag ligger, i plan med kanten og med plads til fingrene foran bøjlen. Kortet viser skålens størrelse: sænk den ned i en lige så tyk væg, eller skær en åbning i den størrelse med et kassehul og sæt skålen i. Hver ændring laver håndtaget igen omkring tappene, så det bliver, hvor det er.
 
@@ -499,6 +512,20 @@ På Raspberry Pi-kortene er microSD-kortholderen også et stik ved den venstre k
 
 Gør den til et hul, og gruppér den med din del, så skærer den sin egen plads. {{ui:stepperMotor.clearance}} giver plads hele vejen rundt, 0,2 til 0,5 mm til en printet del. Akslen er så rund, uden sin flade, så den kan dreje i sit hul. {{ui:stepperMotor.pilotReach}} og {{ui:stepperMotor.screwReach}} fører kraven og skruehullerne gennem den væg, motoren skrues på, og {{ui:stepperMotor.connectorReach}} fører stikkets åbning ud til siden gennem kabinetvæggen: hver gang lidt mere end væggen er tyk. Skruehullerne bliver, hvor de er, uanset hvad du ændrer.
 
+### Lineære skinner
+
+{{ui:shape.linearRail}} er en miniatureskinne i fuld størrelse, MGN9 eller MGN12, og den kommer med sin vogn, til at bygge printer- og maskindele omkring. På kortet står {{ui:linearRail.size}} og {{ui:prop.length}}, 50 til 1500 mm. Med {{ui:linearRail.centred}} giver skruehullerne lige meget rest i begge ender; sidder hullerne anderledes på din skinne, så slå det fra, og indstil {{ui:linearRail.firstHole}}. Målene kommer fra offentliggjorte tegninger, så mål din egen skinne, før du printer.
+
+![En lineær skinne med sin vogn i formbiblioteket.](shot:linear-rail)
+
+Træk vognen langs skinnen; den følger med, når du flytter eller drejer skinnen. Slå {{ui:linearRail.carriage}} fra, så ligger den ved siden af skinnen som en form for sig, som du også kan bruge uden skinne. C er den korte vogn, H den lange.
+
+Gør skinnen eller vognen til et hul, og gruppér den med din del, så skærer den sin egen plads. {{ui:stepperMotor.clearance}} giver mere plads, og {{ui:stepperMotor.screwReach}} fører skruehullerne videre gennem din del: skinnens bagud, vognens opad.
+
+Printet glider vognen på en printet skinne: to kiler i dens not sidder i kuglesporene. {{ui:linearCarriage.slotGap}} er pladsen mellem dem, 0,2 mm til at begynde med: vælg mere, hvis den klemmer, og mindre, hvis den slingrer. Print vognen stående, som den er, uden støtte. For en pæn bro over noten sætter du i Bambu Studio broens flow til 1,6 og broens hastighed til 10 mm/s. Værdierne er afprøvet med PETG og en 0,4 mm-dyse på en Bambu Lab P2S.
+
+![Vognen står på pladen, som den printes, med noten nederst.](still:linear-carriage-print)
+
 ## Forsænkning og undersænkning
 
 Et skruehoved bør ofte ikke stå ovenpå. {{ui:shape.counterbore}} skærer en rund lomme til en unbrakoskrue (DIN 912), {{ui:shape.countersink}} en kegle til en skrue med undersænket hoved (DIN 7991). Begge står med hovedenden opad: {{ui:prop.screwHoleHead}} er diameteren af lommen eller keglen, {{ui:prop.screwHoleShaft}} boringen under den, {{ui:prop.screwHoleLength}} den samlede længde. På forsænkningen sætter du {{ui:prop.screwHoleHeadDepth}}, på undersænkningen {{ui:prop.screwHoleAngle}} (90° passer til undersænkede skruer). Standardværdierne passer til en M3-skrue.
@@ -525,6 +552,8 @@ Skruer med cylinderhoved sælges efter længden under hovedet, undersænkede skr
 
 {{ui:shape.screwBoss}} er tappen, som et låg eller et printkort skrues fast på i et kabinet: rund, med et hul fra oven. Under {{ui:prop.screwBossFastener}} vælger du, hvad der skal i. En {{ui:screwBoss.insert}} er en messingindsats, der presses i med en loddekolbe: {{ui:prop.screwBossSize}} tilbyder M2 til M5 og #2-56 til 1/4-20, hullet som de almindelige indsatser vil have det (M3: 4,0 mm til en indsats på 5,7 mm), en millimeter dybere end indsatsen, så den fortrængte plast har plads, og tappen omtrent dobbelt så tyk som hullet. En {{ui:screwBoss.selfTapping}} skærer selv sit gevind: ST2,2 til ST4,2 (DIN 7981), plastskruer på 2,5 til 5 mm (K25–K50) eller #2 til #10, med en forboring på cirka 0,8 × skruen, tappen 2,5 × og hullet en millimeter dybere end 2,5 skruer. {{ui:screwBoss.custom}} tager den diameter og dybde, du skriver.
 
+![{{ui:shape.screwBoss}}](shot:tool-shape-screw-boss)
+
 {{ui:prop.screwBossHole}}, {{ui:prop.screwBossHoleDepth}} og {{ui:prop.screwBossDiameter}} kan ændres i hånden; under diameteren står, hvor tyk væggen om hullet er, med en advarsel, hvis den er tyndere, end fastgørelsen vil have. Et hul så dybt som tappen går igennem. Hullets munding har en lille affasning, så indsatsen eller skruen finder vej. {{ui:prop.screwBossGussets}} sætter én til seks tynde ribber fra tappen ned til bunden; {{ui:prop.screwBossReach}}, {{ui:prop.screwBossGussetHeight}} og {{ui:prop.screwBossGussetThickness}} bestemmer, hvor langt, hvor højt og hvor tykt.
 
 Stil tappen på bunden af en udhulet kasse og gruppér den med kassen; i låget tager en {{ui:shape.counterbore}} som hul over den skruehovedet. Sat som hul og grupperet med en massiv del skærer den kun sit hul – lommen til indsatsen eller skruen, med sin affasning – så en egen blok eller stolpe får et blindhul til en indsats; hullet åbner sig, hvor dens top er. Printede huller bliver lidt mindre end tegnet: print først én tap som prøve og justér {{ui:prop.screwBossHole}} en eller to tiendedele.
@@ -532,6 +561,7 @@ Stil tappen på bunden af en udhulet kasse og gruppér den med kassen; i låget 
 ## Snaplås
 
 Et låg, der klikker i, behøver ingen skruer. {{ui:shape.snapFit}} er en krog på en fod med sin modpart, låsen. Med {{ui:prop.snapFitPart}} sat til {{ui:snapFit.both}} står de to, hvor de sidder, når de er klikket i, så du placerer dem på låg og kasse sammen; {{ui:snapFit.hook}} eller {{ui:snapFit.catch}} laver kun den ene. Næsen har en skrå flade forneden, som den glider ind over, {{ui:prop.snapFitLeadAngle}} (30° går let ind), og foroven fladen, der holder: ved en {{ui:prop.snapFitRetainAngle}} på 90° holder den for altid, ved 45° kan den skilles ad igen. {{ui:prop.snapFitUndercut}} er, hvor langt næsen griber ind under låsen, {{ui:prop.snapFitClearance}} afstanden mellem dem.
+Hvis {{ui:prop.snapFitClearance}} er lige så stort som eller større end {{ui:prop.snapFitUndercut}}, advarer en besked om, at hagen ikke griber fat.
 
 ![Krogen og låsen i en snaplås, som de sidder, når de er klikket i.](shot:snap-fit)
 
@@ -550,6 +580,8 @@ Et clipslukke som på batteridækslet på et kamera, som du selv sætter på enh
 ## Ribber
 
 {{ui:shape.rib}} afstiver en bund eller en væg. Som {{ui:rib.straight}} er den så lang, høj og tyk, som du indstiller, {{ui:prop.ribTop}} flad, rund eller affaset. Som {{ui:rib.gusset}} er den en trekant, der afstiver en væg mod bunden: {{ui:prop.ribGussetFoot}} langs bunden, {{ui:prop.ribGussetLeg}} op ad væggen, begge ender skåret kort af, så de printes pænt.
+
+![{{ui:shape.rib}}](shot:tool-shape-rib)
 
 Slår du {{ui:prop.ribFoot}} til, står ribben i hele sin længde på en tynd plade, midt på den og smallere end den (på en knudeplade under siden langs bunden); pladen holder ribben fast på byggepladen eller bunden, så også en tyndere ribbe står. Foden starter tre gange så bred som ribben og 0,8 mm tyk; {{ui:prop.ribFootWidth}} måles hele vejen på tværs, så formen er lige så bred som foden, og {{ui:prop.ribFootThickness}} nedefra og op.
 

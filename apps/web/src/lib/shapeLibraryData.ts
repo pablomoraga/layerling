@@ -14,6 +14,7 @@ export type ShapeLibrarySectionId =
   | "connections"
   | "enclosure"
   | "mechanics"
+  | "machineParts"
   | "systems"
   | "wallSystem"
   | "lettering"
@@ -34,11 +35,13 @@ export type ShapeLibrarySectionId =
  */
 export const SHAPE_LIBRARY_SECTIONS: readonly { id: Exclude<ShapeLibrarySectionId, "other">; shapes: readonly string[] }[] = [
   { id: "basic", shapes: ["box", "roundedBox", "cylinder", "shapedCylinder", "slot", "ellipse", "polygon", "wedge", "cove", "profileBar", "sphere", "cone", "curvedCone", "pyramid", "trapezohedron", "gemstone", "roof", "round-roof", "half-sphere", "paraboloid", "head", "egg", "torus", "sector", "arrow"] },
-  { id: "vessels", shapes: ["loft", "tube", "bentTube", "vase", "planter", "lampshade"] },
+  { id: "vessels", shapes: ["loft", "tube", "bentTube", "pipeFitting", "vase", "planter", "lampshade"] },
   { id: "holes", shapes: ["counterbore", "countersink", "teardrop", "port", "keyhole", "threadInsert", "magnetPocket"] },
   { id: "connections", shapes: ["thread", "washer", "finishingWasher", "turningKnob", "hinge", "foldingHandle", "dovetail", "pipeClamp"] },
   { id: "enclosure", shapes: ["screwBoss", "snapFit", "latch", "rib"] },
-  { id: "mechanics", shapes: ["spring", "gear", "wormGearSet", "hirth", "pulley", "ropePulley", "bearing", "stepperMotor"] },
+  { id: "mechanics", shapes: ["spring", "gear", "wormGearSet", "hirth", "pulley", "ropePulley", "bearing"] },
+  // Bought parts true to size, to build a printer, a CNC router or a plotter around (PR #3160).
+  { id: "machineParts", shapes: ["stepperMotor", "linearRail"] },
   { id: "systems", shapes: ["gridfinity", "toolInsert", "sbcBoard", "fan", "vesaPlate75", "energyChain", "marbleTrack"] },
   // The hook, the box, the cup and the board for pegboards with 5 × 15 mm slots, the slot back with its peg for walls
   // on a 25 mm grid, openGrid's board, snap and connector, and the T-Clip with its seat: one kind (`skadis`), one section.
@@ -46,7 +49,7 @@ export const SHAPE_LIBRARY_SECTIONS: readonly { id: Exclude<ShapeLibrarySectionI
   { id: "lettering", shapes: ["text", "braille", "nameTag", "iconTag", "qrCode"] },
   { id: "decorative", shapes: ["star", "heart", "crescent", "knurl", "patties", "pictureFrame"] },
   { id: "helpers", shapes: ["ruler"] },
-  { id: "architecture", shapes: ["archPart-cottage", "archPart-brick", "archPart-victorian", "archPart-industrial", "archPart-western", "archPart-gothic", "archPart-signs", "archPart", "archPart-roof", "houseRoof", "corrugatedSheet", "windowFrame", "cagedLadder", "entryStairs", "gratingPlatform"] },
+  { id: "architecture", shapes: ["archPart-cottage", "archPart-brick", "archPart-victorian", "archPart-industrial", "archPart-western", "archPart-gothic", "archPart-signs", "archPart", "archPart-roof", "houseRoof", "corrugatedSheet", "windowFrame", "cagedLadder", "entryStairs", "gratingPlatform", "latticeTower"] },
   // Building bricks (brick.ts): one kind, an entry per type in a common size; flat ones first, then bricks, slopes, round ones and the rest.
   { id: "bricks", shapes: ["brick-plate", "brick-tile", "brick-jumper", "brick-corner", "brick-baseplate", "brick", "brick-slope", "brick-slopeFlat", "brick-slopeSteep", "brick-slopeInverted", "brick-ridge", "brick-round", "brick-roundPlate", "brick-cone", "brick-arch", "brick-steps", "brick-gutter", "brick-figure", "brick-movingFigure", "brick-pinHole", "brick-large", "brick-mini"] },
   // The parts that go with them: windows, doors and fences, and gears and wheels that turn on an axle of one's own, with
@@ -65,6 +68,7 @@ export const SHAPE_LIBRARY_SECTION_LABELS: Record<ShapeLibrarySectionId, Message
   connections: "library.section.connections",
   enclosure: "library.section.enclosure",
   mechanics: "library.section.mechanics",
+  machineParts: "library.section.machineParts",
   systems: "library.section.systems",
   wallSystem: "library.section.wallSystem",
   lettering: "library.section.lettering",
@@ -120,6 +124,7 @@ export const SHAPE_LABEL_KEYS: Record<string, MessageKey> = {
   houseRoof: "shape.houseRoof",
   marbleTrack: "shape.marbleTrack",
   gratingPlatform: "shape.gratingPlatform",
+  latticeTower: "shape.latticeTower",
   // Building bricks (brick.ts): the kind's own entry is the 2 x 4 brick, every other entry is named after its type.
   brick: "shape.brick",
   braille: "shape.braille",
@@ -176,6 +181,8 @@ export const SHAPE_LABEL_KEYS: Record<string, MessageKey> = {
   sbcBoard: "shape.sbcBoard",
   fan: "shape.fan",
   stepperMotor: "shape.stepperMotor",
+  linearRail: "shape.linearRail",
+  linearCarriage: "shape.linearCarriage",
   foldingHandle: "shape.foldingHandle",
   frenchCleat: "shape.frenchCleat",
   energyChain: "shape.energyChain",
@@ -192,6 +199,7 @@ export const SHAPE_LABEL_KEYS: Record<string, MessageKey> = {
   tube: "shape.tube",
   ring: "shape.tube",
   bentTube: "shape.bentTube",
+  pipeFitting: "shape.pipeFitting",
   star: "shape.star",
   heart: "shape.heart",
   crescent: "shape.crescent",

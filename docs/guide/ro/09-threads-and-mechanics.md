@@ -99,7 +99,7 @@ Roata conică preia dinții în evolventă și îi face mai mici spre vârf. Ace
 
 {{ui:gear.profileSimple}} sunt dinții drepți pe care i-a avut până acum orice roată. Acolo setezi manual {{ui:prop.toothSize}} și {{ui:prop.toothWidth}}. Proiectele mai vechi le păstrează până schimbi forma dintelui. Toate cele trei forme de dinți au {{ui:prop.centerHole}}.
 
-{{ui:gear.internal}} are dinții îndreptați spre interior: un inel în care rulează o roată mai mică, ca roata exterioară a unui set planetar. O setezi ca o roată în evolventă sau rotundă prin {{ui:prop.teeth}}, {{ui:prop.gearModule}} și {{ui:prop.gearBacklash}}, plus {{ui:prop.gearRim}}, inelul din afara dinților. Diametrul ei exterior este modul × (dinți + 2,5) plus de două ori marginea, cu dinți rotunzi modul × (dinți + 1,7). O roată cu același modul rulează în ea când centrul ei stă la (dinți inel − dinții ei) × modul / 2 de centrul inelului; selectează-le pe ambele, iar panoul de proprietăți indică această distanță. Pentru un set planetar, dinți inel = dinți soare + 2 × dinți planetă, de exemplu 30 = 12 + 2 × 9. O roată cu dantură interioară nu are gaură centrală, ea este chiar inelul. Între 25 și 33 de dinți vârfurile ei sunt mai scurte cu până la un sfert de modul, pentru că altfel s-ar forma o muchie minusculă la cercul de bază; angrenarea nu este afectată. La dinții în evolventă, dă pinionului cel puțin 9 dinți și inelului cu cel puțin 8 dinți mai mult decât pinionului, altfel vârfurile dinților se pot bloca.
+{{ui:gear.internal}} are dinții îndreptați spre interior: un inel în care rulează o roată mai mică, ca roata exterioară a unui set planetar. O setezi ca o roată în evolventă sau rotundă prin {{ui:prop.teeth}}, {{ui:prop.gearModule}} și {{ui:prop.gearBacklash}}, plus {{ui:prop.gearRim}}, inelul din afara dinților. Diametrul ei exterior este modul × (dinți + 2,5) plus de două ori marginea, cu dinți rotunzi modul × (dinți + 1,7). O roată cu același modul rulează în ea când centrul ei stă la (dinți inel − dinții ei) × modul / 2 de centrul inelului; selectează-le pe ambele, iar panoul de proprietăți indică această distanță. Pentru un set planetar, dinți inel = dinți soare + 2 × dinți planetă, de exemplu 30 = 12 + 2 × 9. O roată cu dantură interioară nu are gaură centrală, ea este chiar inelul. Între 25 și 33 de dinți vârfurile ei sunt mai scurte cu până la un sfert de modul, pentru că altfel s-ar forma o muchie minusculă la cercul de bază; angrenarea nu este afectată. La dinții în evolventă, layerling verifică din ambele numere de dinți, unghiul de presiune și joc dacă dinții se intersectează, și avertizează când suprapunerea depășește o douăzecime din modul.
 
 {{ui:gear.rack}} este roata cu rază infinită: o bară cu dinți pe o parte, ale cărei flancuri sunt linii drepte la unghiul de presiune cu dinți în evolventă. Lățimea ei (de-a lungul lui X) este dinți × pas, pasul fiind π × modul, așa că cremalierele cu același modul se aliniază cap la cap, fiecare capăt căzând într-un gol. Lungimea ei (de-a lungul lui Y) este grosimea barei și este liberă, atât timp cât încap dinții și o jumătate de milimetru de bară. Dinții sunt îndreptați spre față, spre cel care privește vederea de pornire; rotește cremaliera cum ai nevoie. O roată cu același modul rulează pe ea când centrul ei stă la dinții ei × modul / 2 în fața liniei de divizare; linia de divizare se află cu un modul în spatele vârfurilor dinților, 0,6 modul cu dinți rotunzi. Roata cu dantură interioară și cremaliera vin cu dinți în evolventă și rotunzi, nu cu dinți simpli; schimbarea tipului de roată păstrează modulul.
 
@@ -146,6 +146,16 @@ Profilul {{ui:bentTube.profileRectangle}} este o fantă plată: {{ui:prop.height
 Profilul {{ui:bentTube.profileUChannel}} este un canal deschis pentru o bandă LED, un furtun LED sau cabluri (Discussion #2929): {{ui:prop.height}} și {{ui:prop.width}} sunt dimensiunile exterioare fără nervuri, {{ui:prop.bentTubeWall}} este fundul și laturile, iar pe exteriorul fiecărei laturi trece o nervură la 45°. {{ui:prop.uChannelLid}} pune în fața lui un capac, întors cum se printează: o placă cu o fustă pe fiecare latură al cărei cârlig la 45° se prinde sub nervură, cu jocul imprimantei. Capacul urmează canalul prin fiecare curbă și schimbare, deci nu are mânere de dimensiune proprii, iar ambele se printează culcate fără suporturi. La fiecare profil, rândul de sub dimensiune spune cât rămâne în interior.
 
 ![Un canal U cu o cotitură, iar în fața lui capacul, întors cum se printează. Comutatorul Capac cu clic din setări este pornit.](shot:u-channel-lid)
+
+## Fitinguri de țeavă
+
+Un {{ui:shape.pipeFitting}} conectează țevi sau furtunuri pentru exhaustare și aspirație. Sub {{ui:prop.pipeFittingType}} alege {{ui:pipeFitting.type.elbow}} (15° la 90°), {{ui:pipeFitting.type.tee}} (ramificație la 90°) sau {{ui:pipeFitting.type.wye}} (ramificație de 30° la 60°).
+
+![Un cot cu două dimensiuni și o ramificație Y cu trei dimensiuni pe placa de imprimare.](shot:pipe-fitting)
+
+Capătul A stă jos pe placă, B este ieșirea sau partea de sus, iar C este ramificația. Pentru {{ui:pipeFitting.connection.socket}}, introdu **diametrul exterior** al țevii; pentru {{ui:pipeFitting.connection.spigot}}, **diametrul interior** al țevii sau fitingului. Combinarea celor două pe un cot creează un cot mamă-tată. {{ui:prop.pipeFittingClearance}} adaugă jocul de îmbinare pe fiecare parte (pornește de la jocul măsurat al imprimantei tale), iar {{ui:prop.pipeFittingWall}} stabilește aceeași grosime a peretelui peste tot.
+
+Imprimă piesa în picioare pe capătul A: ramificația Y la 45° se imprimă fără suporturi, iar brațul teului și exteriorul cotului la 90° au nevoie de suporturi. Fă mai întâi un test cu un singur capăt pentru a verifica potrivirea. PLA se înmoaie lângă aer cald, iar îmbinările imprimate nu sunt garantat etanșe la fum — verifică întotdeauna îmbinările și etanșează-le cu bandă unde este nevoie.
 
 ## Loft
 
@@ -405,6 +415,7 @@ La {{ui:prop.hingeLeafStyle}}, {{ui:hinge.leafFingers}} dă fiecărui segment pr
 
 {{ui:hinge.styleSnap}} face o balama ale cărei două jumătăți se printează separat și se prind una de alta cu un clic. Segmentele aripii din spate poartă axul ca de obicei; segmentele aripii din față sunt cleme, deschise sus, pe partea orientată spre cealaltă aripă când e închisă. Deschiderea este mai îngustă decât axul cu {{ui:prop.hingeSnapGrip}}, implicit 0,3 mm, iar o intrare la 45° la gura ei ghidează axul înăuntru. Desparte balamaua cu {{ui:inspector.separateParts}} și printează ambele jumătăți culcate așa cum sunt, fără suporturi: clemele sunt deschise acolo unde un alezaj ar necesita o punte, iar axul acoperă doar golurile scurte dintre segmentele sale. Ca s-o asamblezi, pune jumătatea cu cleme pe ax ca și cum balamaua ar fi închisă și apasă până face clic; de atunci se rotește liber, cu jocul ({{ui:prop.hingeClearance}}) în jurul axului. O prindere mai mare ține mai strâns, dar cere mai multă forță: dacă o clemă crapă, micșorează-o; dacă jumătățile se desfac prea ușor, mărește-o. Cu {{ui:hinge.leafRaised}}, aripa din față este ridicată doar acolo unde se mai unește cu clema ei sub deschidere.
 
+Când {{ui:prop.hingeAngle}} face ca aripile să intre una în alta la dimensiunile curente, un avertisment sub câmp te anunță fără a schimba balamaua.
 Ca la balamaua capacului, {{ui:prop.hingeTeardrop}} dă găurilor un vârf de 45° sus, ca să nu se lase când balamaua se printează culcată. Vârful arată mereu în sus, și cu aripa din față pliată prin {{ui:prop.hingeAngle}}, și lasă deasupra lui cel puțin 0,8 mm de segment; la un ax gros într-un segment mic începe puțin mai jos. Merge cu toate stilurile în afară de {{ui:hinge.styleCone}}, care nu are gaură, și {{ui:hinge.styleSnap}}, ale cărui cleme sunt deschise sus. Pentru o bucată de filament ca ax, alege {{ui:prop.hingePinless}}, setează {{ui:prop.hingePinDiameter}} la filamentul tău (1,75 mm) și pornește {{ui:prop.hingePinTight}}: găurile aripii din spate sunt atunci mai mari decât axul doar cu jumătate din joc (cel puțin 0,05 mm) pe parte, așa că stă fix acolo și nu alunecă afară, iar aripa din față se rotește pe el cu tot jocul, după aceeași regulă ca la balamaua capacului. Dacă filamentul nu intră, mărește {{ui:prop.hingeClearance}}.
 
 Scalarea unei balamale cu {{ui:inspector.keepProportions}} scalează odată cu ea axul, grosimea aripilor, conul, rotunjirea colțurilor și lățimea articulației, păstrând jocul.
@@ -412,6 +423,8 @@ Scalarea unei balamale cu {{ui:inspector.keepProportions}} scalează odată cu e
 ## Mâner pliabil
 
 {{ui:shape.foldingHandle}} din {{ui:library.section.connections}} este un mâner de transport care se pliază plat, printat pe loc dintr-o dată: o bară cu un braț la fiecare capăt, iar fiecare braț se termină într-un ochi rotund care se învârte pe un ax ieșit dintr-o ureche de lângă el. Este făcut pliat. Urechile și axele stau pe față, iar mânerul se află cu {{ui:foldingHandle.play}} deasupra ei, spațiul pe care un slicer îl lasă între o piesă și suporturile ei: după printare, împinge-l o dată în sus și se desprinde și se rotește. Cardul lui stabilește {{ui:foldingHandle.span}} (spațiul dintre brațe), {{ui:foldingHandle.reach}} (de la axe până la partea îndepărtată a barei), {{ui:foldingHandle.grip}}, {{ui:foldingHandle.armWidth}}, {{ui:foldingHandle.thickness}} și {{ui:foldingHandle.pin}}; axul rămâne destul de subțire ca să lase ochiului un inel de 1,2 mm, dar nu este niciodată mai subțire de 1,5 mm. {{ui:foldingHandle.play}} este spațiul din jurul fiecărui ax, de lângă fiecare ochi și de sub mânerul pliat, 0,3 mm la început; dacă ai măsurat jocul imprimantei tale, mânerul pornește cu el.
+
+![{{ui:shape.foldingHandle}}](shot:tool-shape-folding-handle)
 
 La {{ui:foldingHandle.mount}}, {{ui:foldingHandle.mount.external}} pune urechile pe fața pe care este lăsat mânerul: grupează-l cu corpul și urechile se unesc cu el, în timp ce mânerul rămâne liber. {{ui:foldingHandle.mount.recessed}} pune mânerul într-o tavă proprie, o podea și un cant în jurul unui buzunar în care stă mânerul pliat, cu partea de sus la același nivel cu cantul și cu loc pentru degete în fața barei. Cardul arată dimensiunea tăvii: înfundă-o într-un perete la fel de gros sau taie o deschidere de acea mărime cu o gaură în formă de cutie și așază tava în ea. Fiecare modificare face din nou mânerul în jurul axelor lui, așa că rămâne unde este.
 
@@ -499,6 +512,20 @@ Pe plăcile Raspberry Pi, slotul pentru cardul microSD este tot un conector la m
 
 Transformă-l în gaură și grupează-l cu piesa ta, iar el își taie locul. {{ui:stepperMotor.clearance}} adaugă loc de jur împrejur, 0,2 până la 0,5 mm pentru o piesă printată. Axul este atunci rotund, fără fața plată, ca să se poată roti în gaura lui. {{ui:stepperMotor.pilotReach}} și {{ui:stepperMotor.screwReach}} duc gulerul și găurile pentru șuruburi prin peretele de care se înșurubează motorul, iar {{ui:stepperMotor.connectorReach}} duce deschiderea conectorului în lateral, prin peretele carcasei: de fiecare dată puțin mai mult decât grosimea peretelui. Găurile pentru șuruburi rămân la locul lor, orice ai schimba.
 
+### Șine liniare
+
+{{ui:shape.linearRail}} este o șină în miniatură la scară reală, MGN9 sau MGN12, și vine cu căruciorul ei, pentru a construi în jur piese de imprimantă și de mașini. Pe cardul ei sunt {{ui:linearRail.size}} și {{ui:prop.length}}, între 50 și 1500 mm. Cu {{ui:linearRail.centred}}, găurile pentru șuruburi lasă același rest la ambele capete; dacă pe șina ta sunt în altă parte, oprește opțiunea și setează {{ui:linearRail.firstHole}}. Dimensiunile provin din desene publicate, așa că măsoară-ți propria șină înainte să tipărești.
+
+![O șină liniară cu căruciorul ei în biblioteca de forme.](shot:linear-rail)
+
+Trage căruciorul de-a lungul șinei; merge împreună cu șina când o muți sau o rotești. Oprește {{ui:linearRail.carriage}}, iar căruciorul stă lângă șină ca un corp separat, pe care îl poți folosi și fără șină. C este căruciorul scurt, H cel lung.
+
+Transformă șina sau căruciorul în gaură și grupează-l cu piesa ta, iar el își taie locul. {{ui:stepperMotor.clearance}} adaugă spațiu, iar {{ui:stepperMotor.screwReach}} duce găurile pentru șuruburi mai departe prin piesa ta: ale șinei în spate, ale căruciorului în sus.
+
+Tipărit, căruciorul alunecă pe o șină tipărită: două pene din canalul lui stau în canalele bilelor. {{ui:linearCarriage.slotGap}} este spațiul dintre ele, 0,2 mm la început: alege mai mult dacă merge greu, mai puțin dacă are joc. Tipărește căruciorul în picioare, așa cum stă, fără suporturi. Pentru o punte curată deasupra canalului, setează în Bambu Studio debitul punții la 1,6 și viteza punții la 10 mm/s. Aceste valori au fost încercate cu PETG și o duză de 0,4 mm pe un Bambu Lab P2S.
+
+![Căruciorul stă pe placă așa cum se tipărește, cu canalul jos.](still:linear-carriage-print)
+
 ## Lamare și înecare
 
 Capul unui șurub nu ar trebui adesea să iasă în afară. {{ui:shape.counterbore}} taie un buzunar rotund pentru un șurub cu cap cilindric (DIN 912), {{ui:shape.countersink}} un con pentru un șurub cu cap înecat (DIN 7991). Ambele stau cu capătul capului în sus: {{ui:prop.screwHoleHead}} este diametrul buzunarului sau al conului, {{ui:prop.screwHoleShaft}} alezajul de sub el, {{ui:prop.screwHoleLength}} lungimea totală. La lamare setezi {{ui:prop.screwHoleHeadDepth}}, la înecare {{ui:prop.screwHoleAngle}} (90° convine șuruburilor cu cap înecat). Valorile implicite se potrivesc unui șurub M3.
@@ -525,6 +552,8 @@ Ca să îndepărtezi muchia ascuțită de pe marginea unei lamări, setează {{u
 
 {{ui:shape.screwBoss}} este stâlpul de care se înșurubează un capac sau o placă într-o carcasă: un stâlp rotund cu o gaură de sus. La {{ui:prop.screwBossFastener}} alegi ce intră în el. O {{ui:screwBoss.insert}} este o inserție din alamă presată cu un letcon: {{ui:prop.screwBossSize}} oferă de la M2 la M5 și de la #2-56 la 1/4-20, gaura așa cum o cer inserțiile obișnuite (M3: 4,0 mm pentru o inserție lungă de 5,7 mm), cu un milimetru mai adâncă decât inserția ca plasticul împins deoparte să aibă loc, iar stâlpul de aproximativ două ori cât gaura. Un {{ui:screwBoss.selfTapping}} își taie singur filetul: de la ST2.2 la ST4.2 (DIN 7981), șuruburi pentru plastic de 2,5 până la 5 mm (K25–K50) sau de la #2 la #10, cu o gaură pilot de aproximativ 0,8 ori șurubul, stâlpul de 2,5 ori și gaura cu un milimetru mai adâncă decât de 2,5 ori șurubul. {{ui:screwBoss.custom}} ia diametrul și adâncimea pe care le tastezi.
 
+![{{ui:shape.screwBoss}}](shot:tool-shape-screw-boss)
+
 {{ui:prop.screwBossHole}}, {{ui:prop.screwBossHoleDepth}} și {{ui:prop.screwBossDiameter}} pot fi schimbate manual; sub diametru panoul spune cât de gros este peretele în jurul găurii și avertizează când este mai subțire decât vrea elementul de fixare. O gaură la fel de adâncă ca stâlpul trece prin el. Gura găurii are o mică teșitură, ca inserția sau șurubul să-și găsească drumul înăuntru. {{ui:prop.screwBossGussets}} adaugă de la una la șase nervuri subțiri de la stâlp în jos până la podea; {{ui:prop.screwBossReach}}, {{ui:prop.screwBossGussetHeight}} și {{ui:prop.screwBossGussetThickness}} stabilesc cât de departe ies, cât de înalte și cât de groase sunt.
 
 Pune stâlpul pe podeaua unei cutii scobite și grupează-l cu cutia; în capac, o {{ui:shape.counterbore}} ca gaură deasupra lui primește capul șurubului. Setat ca gaură și grupat cu o piesă plină, stâlpul taie doar gaura lui – buzunarul pentru inserție sau șurub, cu teșitura – așa că un bloc sau un stâlp al tău primește o gaură oarbă pentru o inserție; gaura se deschide unde se află partea de sus a stâlpului. Găurile printate ies puțin mai mici decât au fost desenate: printează mai întâi un stâlp și ajustează {{ui:prop.screwBossHole}} cu o zecime sau două.
@@ -532,6 +561,7 @@ Pune stâlpul pe podeaua unei cutii scobite și grupează-l cu cutia; în capac,
 ## Prindere prin clic
 
 Un capac care se închide cu un clic nu are nevoie de șuruburi. {{ui:shape.snapFit}} este un cârlig pe un picior, cu partea lui complementară, clichetul. Cu {{ui:prop.snapFitPart}} setat pe {{ui:snapFit.both}}, cele două stau acolo unde se află când sunt prinse, deci le așezi împreună pe capac și pe cutie; {{ui:snapFit.hook}} sau {{ui:snapFit.catch}} creează doar una dintre ele. Dintele are dedesubt o pantă care îl lasă să alunece înăuntru, {{ui:prop.snapFitLeadAngle}} (30° intră ușor), iar deasupra el are fața care ține: la un {{ui:prop.snapFitRetainAngle}} de 90° ține definitiv, la 45° poate fi desprins din nou. {{ui:prop.snapFitUndercut}} este cât de mult intră dintele sub clichet, {{ui:prop.snapFitClearance}} este jocul dintre cele două.
+Dacă {{ui:prop.snapFitClearance}} este egal sau mai mare decât {{ui:prop.snapFitUndercut}}, un avertisment te anunță că cârligul nu prinde.
 
 ![Cârligul și zăvorul unei prinderi cu clichet, așa cum stau când sunt prinse.](shot:snap-fit)
 
@@ -550,6 +580,8 @@ O închizătoare cu clemă, ca la o cutie de baterie de aparat foto, pe care o p
 ## Nervuri
 
 {{ui:shape.rib}} întărește o podea sau un perete. Ca {{ui:rib.straight}}, are lungimea, înălțimea și grosimea pe care le setezi, cu {{ui:prop.ribTop}} plat, rotunjit sau teșit. Ca {{ui:rib.gusset}}, este un triunghi care sprijină un perete de podea: {{ui:prop.ribGussetFoot}} de-a lungul podelei, {{ui:prop.ribGussetLeg}} în sus pe perete, ambele capete tăiate scurt ca să se printeze curat.
+
+![{{ui:shape.rib}}](shot:tool-shape-rib)
 
 Cu {{ui:prop.ribFoot}} activat, nervura stă pe o placă subțire de-a lungul întregii ei lungimi, centrată sub ea și mai lată decât ea (cea a unui gusset se află sub latura lui de pe podea), care o ține pe platforma de printare sau pe podea, așa că și o nervură mai subțire rămâne în picioare. Talpa începe cu o lățime de trei ori cât a nervurii și o grosime de 0,8 mm; {{ui:prop.ribFootWidth}} se măsoară pe toată lățimea, deci forma este la fel de lată ca talpa, iar {{ui:prop.ribFootThickness}} de jos în sus.
 

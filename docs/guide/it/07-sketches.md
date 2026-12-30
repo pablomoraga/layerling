@@ -132,7 +132,7 @@ Gira la rotellina del mouse durante il trascinamento per portare l'elemento un p
 ::: Il riquadro attorno alla selezione
 Trascina una maniglia d’angolo per modificare insieme larghezza e altezza; tieni premuto [[Maiusc]] per mantenere le proporzioni e [[Alt]] per ridimensionare rispetto al centro (combinabile con [[Maiusc]]).
 Trascina una maniglia laterale per modificare una sola direzione (con [[Alt]], simmetricamente rispetto al centro).
-Fai clic sull’indicatore della larghezza o dell’altezza per digitare una nuova misura, anche come somma (“60+12.5”) o in percentuale (“150%”).
+Fai clic sull’indicatore della larghezza o dell’altezza per digitare una nuova misura, anche come somma (“60+12,5”) o in percentuale (“150%”).
 Trascina le frecce curve oltre gli angoli per ruotare l’intera selezione attorno al proprio centro.
 => Il valore sopra il puntatore mostra l’angolo; tenendo premuto [[Maiusc]] procede a scatti di 15°.
 => Mentre ruoti compare un anello: con il puntatore all’interno la rotazione scatta a incrementi di 22,5°, all’esterno procede a gradi interi, indipendentemente dalla griglia.
@@ -241,7 +241,7 @@ Fai clic sull’etichetta della misura di una linea retta e digita la lunghezza.
 
 Dopo aver impostato il primo punto con {{ui:sketch.line}} o {{ui:sketch.smooth}}, digita un numero: accanto alla linea si aprono due campi, {{ui:sketch.typedLength}} nell’unità dell’area di lavoro e {{ui:sketch.typedAngle}} in gradi. [[<]] o [[Tab]] sposta il cursore sul campo dell’angolo: per esempio, “50<30” crea una linea lunga 50 mm con un angolo di 30°, come in AutoCAD. [[Enter]] fissa il punto e puoi digitare subito la misura della linea successiva; [[Esc]] chiude i campi senza terminare la serie di linee.
 
-L’angolo si misura in senso antiorario a partire da destra: 0° verso destra, 90° verso l’alto, 180° verso sinistra e 270° verso il basso. Se lasci vuoto il campo dell’angolo, la linea segue il puntatore: inserisci soltanto la lunghezza e indica la direzione con il mouse. Le somme, come “40+12.5”, funzionano in entrambi i campi. Se il punto dovesse finire troppo lontano dalla piastra, il campo te lo segnala e resta in attesa di un altro valore.
+L’angolo si misura in senso antiorario a partire da destra: 0° verso destra, 90° verso l’alto, 180° verso sinistra e 270° verso il basso. Se lasci vuoto il campo dell’angolo, la linea segue il puntatore: inserisci soltanto la lunghezza e indica la direzione con il mouse. Le somme, come “40+12,5”, funzionano in entrambi i campi. Se il punto dovesse finire troppo lontano dalla piastra, il campo te lo segnala e resta in attesa di un altro valore.
 
 ## Curvare un lato rettilineo
 
@@ -265,7 +265,7 @@ Fai clic su un punto d’angolo in cui si incontrano **due linee rette**: accant
 
 Un punto bloccato resta dov'è e un valore digitato ne tiene conto: una lunghezza sposta l'estremità libera della linea, un angolo ruota la linea la cui estremità opposta è libera. Si può bloccare anche un singolo punto: selezionalo e premi [[Ctrl]]+[[L]]. Così puoi rendere esatto un contorno un angolo dopo l'altro: blocca un angolo, digita lunghezza e angolo della linea successiva, blocca la sua estremità e prosegui.
 
-Spostando un punto cambiano tre angoli: quello nel punto stesso e quelli nei due angoli vicini, alle estremità opposte delle linee che vi arrivano. Per questo layerling mostra anche questi due angoli, che puoi selezionare e modificare. Puoi così impostare, per esempio, l’angolo in basso a sinistra su 75,5° mentre è selezionato il punto in alto a sinistra che si sposterà. Anche qui puoi eseguire calcoli, per esempio “90-14.5”.
+Spostando un punto cambiano tre angoli: quello nel punto stesso e quelli nei due angoli vicini, alle estremità opposte delle linee che vi arrivano. Per questo layerling mostra anche questi due angoli, che puoi selezionare e modificare. Puoi così impostare, per esempio, l’angolo in basso a sinistra su 75,5° mentre è selezionato il punto in alto a sinistra che si sposterà. Anche qui puoi eseguire calcoli, per esempio “90-14,5”.
 
 Un angolo non viene mostrato se in quel punto si incontra una curva o se si uniscono più di due linee. Il pulsante {{ui:sketch.showMeasurements}} nella barra della vista a sinistra nasconde gli angoli insieme alle lunghezze.
 
@@ -302,6 +302,8 @@ Una linea di costruzione ti aiuta a posizionare i punti senza entrare a far part
 
 Per un'estrusione puoi già impostare {{ui:sketch.extrudeHeight}} nella barra in alto (10 mm per impostazione predefinita; modificando un corpo esistente mostra la sua altezza attuale). Fai clic su {{ui:sketch.finishSketch}}. Il contorno diventa un corpo appoggiato al piano di lavoro. Nelle sue impostazioni puoi modificare altezza, colore e tutto il resto, come per qualsiasi altra forma. Quando lo ridimensioni, dopo un istante layerling lo ricrea a partire dallo schizzo, che si ridimensiona insieme al corpo. In questo modo resta una geometria esatta, su cui puoi applicare smussi e raccordi; se in seguito riapri lo schizzo, avrà le dimensioni correnti del corpo.
 Uno schizzo senza nulla dentro viene semplicemente chiuso da {{ui:sketch.finishSketch}}, come da {{ui:sketch.cancel}}. Se hai aperto lo schizzo di un corpo e cancellato tutto, {{ui:sketch.finishSketch}} rimuove il corpo; Annulla lo riporta indietro. Se il contorno non è chiuso, il messaggio lo dice e le estremità aperte sono cerchiate in rosso finché non modifichi lo schizzo.
+
+Più contorni nello stesso schizzo diventano un solo corpo; {{ui:editor.tool.ungroup}} o {{ui:inspector.separateParts}} crea un corpo a sé da ogni contorno. Conviene farlo prima di arrotondare gli spigoli, così ogni parte mantiene il proprio schizzo.
 
 Ogni contorno chiuso deve essere inequivocabile. Se tre o più linee si incontrano in modo che non sia chiaro, per esempio due angoli di un rettangolo uniti da un secondo percorso, {{ui:sketch.finishSketch}} non crea nulla: quei punti restano cerchiati in rosso finché lì non elimini le linee in più. Due contorni che condividono un solo punto vanno bene. Le linee fuori da un contorno chiuso, come un'estremità che sporge, non fanno parte del corpo, e il messaggio dice quante erano. Un lato senza lunghezza, rimasto trascinando un punto sul suo vicino, viene semplicemente eliminato.
 
@@ -361,6 +363,8 @@ Durante una rotazione, la traccia diventa una parete sottile: disegna **una sola
 ## Riempimento e sagoma
 
 Puoi impostare la traccia anche senza aprire lo schizzo: nelle proprietà di un corpo creato da uno schizzo scegli {{ui:prop.sketchFill.area}}, {{ui:prop.sketchFill.outside}}, {{ui:prop.sketchFill.inside}} o {{ui:prop.sketchFill.center}} sotto {{ui:prop.sketchFill}}, con {{ui:prop.sketchLineWidth}} e {{ui:sketch.strokeJoin}}. Il corpo viene ricreato subito nella posizione corrente. Queste opzioni corrispondono alle modalità di riempimento dell’importazione SVG di Tinkercad: predefinita, contorno esterno e contorno interno. {{ui:prop.sketchFill.grow}} mantiene l’area piena e la estende in ogni direzione della larghezza della traccia, con angoli vivi, arrotondati o smussati. È utile per creare una base sotto un logo multicolore, risultato che con la sola traccia esterna sarebbe soltanto un anello. {{ui:prop.sketchFill.shrink}} fa l’opposto: l’area resta piena e il bordo si sposta verso l’interno della larghezza della traccia, compresi i fori, che si allargano. Puoi applicare entrambe le opzioni a copie dello stesso schizzo per creare un accoppiamento: il foro mantiene la dimensione disegnata, mentre la parte che lo attraversa viene rimpicciolita di 0,5 mm con {{ui:prop.sketchFill.shrink}}; oppure puoi creare una parete interna a una forma ricavata dallo stesso contorno. Se la larghezza supera lo spazio disponibile nel contorno, non rimane alcuna area. Nella finestra della traccia dello schizzo, le stesse due opzioni si trovano sotto {{ui:sketch.strokeAlign}}. Con una linea esterna, interna o centrata, {{ui:prop.sketchCuttingEdge}} rende la parete affilata in cima: la sua sommità si restringe a quella larghezza con uno smusso a 45° su entrambi i lati, come in un tagliabiscotti. 0 lascia la cima piatta; il tagliente resta quando cambi la larghezza della linea.
+
+![{{ui:prop.sketchFill}}](shot:tool-sketch-fill)
 
 {{ui:prop.sketchSilhouette}} esclude tutti i contorni interamente contenuti in un altro, quindi i fori e tutto ciò che si trova al loro interno. Rimane solo il contorno esterno. Insieme a {{ui:prop.sketchFill.outside}}, permette di creare un tagliabiscotti: importa due volte lo stesso SVG, una con la sagoma come area per la base e l’altra con la sagoma e una traccia esterna da 1 a 2 mm per le pareti. L’interruttore è disponibile anche nella finestra {{ui:sketch.stroke}} in modalità Schizzo.
 

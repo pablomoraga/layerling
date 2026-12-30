@@ -141,8 +141,8 @@ AI'en arbejder med de samme funktioner som dig, gennem den samme vej som din han
 | `layerling_change_edge_treatment` | giver en eksisterende affasning eller afrunding et andet mål; de nyere lægges på igen |
 | `layerling_add_moulding` | lægger en gesims, fodliste eller ramme langs valgte kanter, som et legeme for sig selv |
 | `layerling_hollow_object` | udhuler en form med jævn væg |
-| `layerling_cut_out` | skærer ét eller flere massive legemer ud af et andet, så de passer sammen: delene bliver (`partId` eller `partIds`), kopier forstørret med spillerummet trækkes fra det andet legeme; med `keepBoth` (til én del) er delen en skæreform, og legemet skæres i to stykker på stedet |
-| `layerling_punch` | udstanser omridset af et legeme, set langs x, y eller z, lige gennem et andet eller til `depth` mm; stemplet bliver og behøver ikke at røre det |
+| `layerling_cut_out` | skærer ét eller flere massive legemer ud af et andet, så de passer sammen: delene bliver (`partId` eller `partIds`), kopier forstørret med spillerummet trækkes fra det andet legeme; med `keepBoth` (til én del) er delen en skæreform, og legemet skæres i to stykker på stedet; `removeLoose` fjerner også løse stykker inde i en hul skæreform |
+| `layerling_punch` | udstanser omridset af et legeme, set langs x, y eller z, lige gennem et andet eller til `depth` mm; stemplet bliver og behøver ikke at røre det; ved gennemgående udstansning fjerner `removeLoose` løse kerner i et hult omrids |
 | `layerling_break_bricks` | bryder en mur af løse mursten ned, hvor et andet legeme dækker den, til en ruin |
 | `layerling_offset_object` | forskyder alle flader på et legeme til spillerummet i en pasning: forstørrer eller formindsker det, eller tilføjer den forstørrede kopi som hul, eller flytter kun siderne |
 | `layerling_list_faces` | lister fladerne på en eksakt form |
@@ -157,6 +157,8 @@ AI'en arbejder med de samme funktioner som dig, gennem den samme vej som din han
 | `layerling_create_sbc_board` | sætter et SBC-print i fuld størrelse ind som {{ui:shape.sbcBoard}} i formbiblioteket - 27 printkort herunder Raspberry Pi, Pico, Arduino, ESP32 og BIGTREETECH Pi, med huller og stik, frigang om kantstikkene, placering og som hul til at skære en kasse |
 | `layerling_create_fan` | sætter en blæser i fuld størrelse ind som {{ui:shape.fan}} i formbiblioteket - 16 radialblæsere og aksialblæsere (såsom 5015-radialblæseren eller 30 x 10 aksialblæseren); indløb, udløb og skruehuller kan nå ud og skære gennem en væg |
 | `layerling_create_stepper_motor` | sætter en stepmotor i fuld størrelse ind som {{ui:shape.stepperMotor}} i formbiblioteket - NEMA 17 med en krop på 20, 34, 40, 48 eller 60 mm; centreringskraven, skruehullerne og stikket kan nå ud og skære gennem en væg |
+| `layerling_create_linear_rail` | placerer en lineær skinne i fuld størrelse, som {{ui:shape.linearRail}} i formbiblioteket - MGN9 eller MGN12, 50 til 1500 mm lang; som hul skærer den sin plads og sine skruehuller |
+| `layerling_create_linear_carriage` | placerer vognen til sådan en skinne - MGN9C, MGN9H, MGN12C eller MGN12H; med `rail` sidder den på skinnen og glider langs den |
 | `layerling_create_folding_handle` | indsætter et klaphåndtag, som {{ui:shape.foldingHandle}} i formbiblioteket: printet færdigsamlet med beslag og tappe, på en flade eller forsænket i en egen skål |
 | `layerling_create_french_cleat` | indsætter en French cleat, som {{ui:shape.frenchCleat}} i formbiblioteket: en liste til væggen, en til genstanden eller begge, med skrå kant og undersænkede skruehuller |
 | `layerling_create_energy_chain` | placerer en kabelkæde, som {{ui:shape.energyChain}} i formbiblioteket: leddene i en spiral printet i ét stykke, 10 × 15 eller 15 × 20, med endestykker og låger hvis ønsket |

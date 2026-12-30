@@ -303,6 +303,8 @@ X 和 Y 欄位顯示選取範圍中心的位置，以你設定的單位計，從
 擠出時可以先在頂部列設定{{ui:sketch.extrudeHeight}}（預設 10 mm；編輯現有實體時會顯示它目前的高度）。點擊 {{ui:sketch.finishSketch}}。輪廓會立在工作平面上，成為實體。在它的設定中，可以像其他形狀一樣修改高度、顏色和其他一切。調整它的大小時，layerling 會在片刻之後從草圖重建它，草圖也會跟著變大。因此它仍是精確實體，可以倒角與圓角，下次編輯時草圖的尺寸就是實體的尺寸。
 裡面什麼都沒有的草圖，{{ui:sketch.finishSketch}} 會像 {{ui:sketch.cancel}} 一樣直接把它關閉。如果你開啟了某個實體的草圖並刪掉了裡面的全部內容，{{ui:sketch.finishSketch}} 會移除該實體；復原可以恢復。如果輪廓沒有封閉，訊息會說明，開口的端點會用紅圈標出，直到你修改草圖。
 
+同一個草圖裡的多個輪廓會合成一個實體；使用 {{ui:editor.tool.ungroup}} 或 {{ui:inspector.separateParts}} 可以把每個輪廓拆成獨立實體。最好在倒圓角之前拆分，這樣每個部件都能保留自己的草圖。
+
 每個封閉輪廓都必須明確無誤。如果三條或更多線相交得讓人無法判斷，例如矩形的兩個角又被另一條路徑連接起來，{{ui:sketch.finishSketch}}就不會產生任何東西：這些點會用紅圈標出，直到你刪除那裡多餘的線。只共用一個點的兩個輪廓沒有問題。不在任何封閉輪廓上的線（例如伸出的線頭）不屬於實體，提示會說明有幾條。把一個點拖到相鄰點上形成的零長度邊會直接去掉。
 
 = {{ui:sketch.showPartEdges}}用來在草圖平面上顯示其他形體的全部邊線、僅顯示淡色輪廓或完全隱藏之間切換。
@@ -362,6 +364,8 @@ X 和 Y 欄位顯示選取範圍中心的位置，以你設定的單位計，從
 ## 填色與剪影
 
 不用開啟草圖也能設定描邊：在草圖實體的屬性中，於 {{ui:prop.sketchFill}} 下選擇 {{ui:prop.sketchFill.area}}、{{ui:prop.sketchFill.outside}}、{{ui:prop.sketchFill.inside}} 或 {{ui:prop.sketchFill.center}}，並設定 {{ui:prop.sketchLineWidth}} 和 {{ui:sketch.strokeJoin}}。實體會立刻在原地重建。這些對應 Tinkercad 匯入 SVG 的填色模式：預設、外線和內線。{{ui:prop.sketchFill.grow}} 會保持區域填滿，並向四周擴展一個線寬，角可以是尖角、圓角或斜角：這是多色列印時標誌下方的一層底色，單靠外側描邊只會得到一個環。{{ui:prop.sketchFill.shrink}} 則相反：區域保持填滿，邊緣向四周內縮一個線寬，孔也算在內（孔會變大）。在同一張草圖的副本上兩者都用，可以做配合：孔保持畫出的尺寸，穿過它的零件用 {{ui:prop.sketchFill.shrink}} 縮 0.5 mm，或者在同一輪廓切出的形狀裡做一層壁。寬度超過輪廓允許的範圍就什麼都不剩。在草圖的描邊視窗中，這兩個選項位於 {{ui:sketch.strokeAlign}} 下。 使用外側、內側或置中的線時，{{ui:prop.sketchCuttingEdge}} 會讓壁的頂部變鋒利：頂部以兩側各 45° 的倒角收窄到該寬度，就像餅乾模一樣。0 保持平頂；變更線寬時刃口保持不變。
+
+![{{ui:prop.sketchFill}}](shot:tool-sketch-fill)
 
 {{ui:prop.sketchSilhouette}} 會略過所有位於其他輪廓內部的輪廓：孔以及孔裡的東西。只保留外側輪廓。與 {{ui:prop.sketchFill.outside}} 一起，就能做出餅乾壓模：把同一個 SVG 匯入兩次，一次用剪影作為底部的面，一次用剪影加上外側 1 到 2 mm 的描邊作為壁。在草圖模式下，這個開關也在 {{ui:sketch.stroke}} 視窗裡。
 

@@ -1,4 +1,18 @@
 import { sliceStartSafe } from "@/lib/exportNames";
+import {
+  PIPE_FITTING_ELBOW_MAX_ANGLE,
+  PIPE_FITTING_ELBOW_MIN_ANGLE,
+  PIPE_FITTING_MAX_CLEARANCE,
+  PIPE_FITTING_MAX_DIAMETER,
+  PIPE_FITTING_MAX_LENGTH,
+  PIPE_FITTING_MAX_WALL,
+  PIPE_FITTING_MIN_CLEARANCE,
+  PIPE_FITTING_MIN_DIAMETER,
+  PIPE_FITTING_MIN_LENGTH,
+  PIPE_FITTING_MIN_WALL,
+  normalizePipeFittingConnection,
+  normalizePipeFittingType,
+} from "@/lib/pipeFittingSettings";
 import { MAX_BORE_CLEARANCE, MAX_BORE_TEETH, MIN_BORE_TEETH, normalizeBoreRotation } from "@/lib/shaftBore";
 import { MAX_LETTER_SIZE, MAX_TEXT_RADIUS, MIN_TEXT_RADIUS } from "@/lib/letterSizeLimits";
 import { DEFAULT_OVERHANG_ANGLE, normalizeOverhangAngle } from "@/lib/overhangLimits";
@@ -146,6 +160,7 @@ import { CAGED_LADDER_KEYS, CAGED_LADDER_LIMITS } from "@/lib/cagedLadder";
 import { isMarbleTrackChoice, MARBLE_TRACK_CHOICES, MARBLE_TRACK_KEYS, MARBLE_TRACK_LIMITS } from "@/lib/marbleTrack";
 import { HOUSE_ROOF_KEYS, HOUSE_ROOF_LIMITS, HOUSE_ROOF_TYPES } from "@/lib/houseRoof";
 import { ENTRY_STAIRS_KEYS, ENTRY_STAIRS_LIMITS, ENTRY_STAIRS_RAILINGS, ENTRY_STAIRS_STYLES } from "@/lib/entryStairs";
+import { isLatticeTowerChoice, LATTICE_TOWER_CHOICES, LATTICE_TOWER_KEYS, LATTICE_TOWER_LIMITS } from "@/lib/latticeTower";
 import { GRATING_PLATFORM_BARS_ALONG, GRATING_PLATFORM_GRATINGS, GRATING_PLATFORM_KEYS, GRATING_PLATFORM_LIMITS, GRATING_PLATFORM_OPENINGS, GRATING_PLATFORM_SWITCHES, type GratingPlatformNumberKey, type GratingPlatformSwitchKey } from "@/lib/gratingPlatform";
 import { BRICK_ALL_TYPES, BRICK_KEYS, BRICK_LIMITS, BRICK_PITCH_LIMITS, BRICK_SCALE_CHOICES, BRICK_STUDS, BRICK_WALL_LIMITS, type BrickNumberKey } from "@/lib/brick";
 import { BRAILLE_KEYS, BRAILLE_LIMITS, BRAILLE_PLATE_MAX_SIZE, normalizeBraillePlateSize, normalizeBrailleText, type BrailleNumberKey } from "@/lib/braille";
@@ -275,6 +290,7 @@ export const DEFAULT_WORKPLANE_WORKSPACE: WorkplaneWorkspaceSettings = {
   viewCubeSideLock: false,
   viewCentredOnOpenArea: true,
   zoomSpeed: 5,
+  showFieldStepButtons: false,
   wheelFieldStep: 0,
   wheelDragStep: DEFAULT_WHEEL_DRAG_STEP,
   wheelTurnStep: DEFAULT_WHEEL_TURN_STEP,
@@ -476,11 +492,11 @@ export function snapGridForShortcut(
   options: GridSize[],
   current: GridSize,
 ): GridSize | null {
-  if (event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  if (event.ctrlKey || event.metaKey) return null;
   let next: GridSize | undefined;
   const digit = /^Digit(\d)$/.exec(event.code);
   if (event.altKey) {
-    if (!digit) return null;
+    if (event.shiftKey || !digit) return null;
     next = options[(Number(digit[1]) + 9) % 10];
   } else if ((event.key === "," || event.key === ".") && event.code !== "NumpadDecimal") {
     const steps: GridSize[] = options.filter((size) => size !== "Off");
@@ -556,7 +572,7 @@ export function snapGridForUnits(units: string, snap: GridSize): GridSize {
 }
 const customizableShapeKinds: ShapeKind[] = [
   "box", "roundedBox", "cylinder", "slot", "ellipse", "sphere", "sketch", "scribble", "cone", "pyramid", "trapezohedron", "roof", "text", "roundRoof",
-  "halfSphere", "paraboloid", "curvedCone", "shapedCylinder", "head", "egg", "torus", "tube", "bentTube", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "bearing", "patties", "honeycomb", "hinge", "knurl", "dovetail", "skadis", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "turningKnob", "shelfConnector", "teardrop", "keyhole", "arrow", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "profileBar", "corrugatedSheet", "gemstone", "archPart", "pictureFrame", "windowFrame", "vesaPlate", "pipeClamp", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "brick", "braille", "polygon", "icosahedron", "ruler", "mesh",
+  "halfSphere", "paraboloid", "curvedCone", "shapedCylinder", "head", "egg", "torus", "tube", "bentTube", "pipeFitting", "star", "heart", "crescent", "sector", "gear", "hirth", "pulley", "bearing", "patties", "honeycomb", "hinge", "knurl", "dovetail", "skadis", "screwBoss", "snapFit", "latch", "rib", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "turningKnob", "shelfConnector", "teardrop", "keyhole", "arrow", "port", "loft", "vase", "thread", "spring", "gridfinity", "ring", "wedge", "cove", "profileBar", "corrugatedSheet", "gemstone", "archPart", "pictureFrame", "windowFrame", "vesaPlate", "pipeClamp", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "latticeTower", "brick", "braille", "polygon", "icosahedron", "ruler", "mesh",
 ];
 
 function numberOrDefault(value: unknown, fallback: number) {
@@ -760,6 +776,22 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.shelfConnectorScrewHead = optionalShapeNumber(source.shelfConnectorScrewHead, fallbackEntry?.shelfConnectorScrewHead, SHELF_CONNECTOR_MIN_SCREW_HOLE, SHELF_CONNECTOR_MAX_SCREW_HEAD);
       entry.shelfConnectorStandOnCorner = typeof source.shelfConnectorStandOnCorner === "boolean" ? source.shelfConnectorStandOnCorner : fallbackEntry?.shelfConnectorStandOnCorner;
     }
+    if (kind === "pipeFitting") {
+      entry.pipeFittingType = source.pipeFittingType !== undefined ? normalizePipeFittingType(source.pipeFittingType) : fallbackEntry?.pipeFittingType;
+      entry.pipeFittingAngle = optionalShapeNumber(source.pipeFittingAngle, fallbackEntry?.pipeFittingAngle, PIPE_FITTING_ELBOW_MIN_ANGLE, PIPE_FITTING_ELBOW_MAX_ANGLE);
+      entry.pipeFittingBendRadius = optionalShapeNumber(source.pipeFittingBendRadius, fallbackEntry?.pipeFittingBendRadius, 1, 2000);
+      entry.pipeFittingWall = optionalShapeNumber(source.pipeFittingWall, fallbackEntry?.pipeFittingWall, PIPE_FITTING_MIN_WALL, PIPE_FITTING_MAX_WALL);
+      entry.pipeFittingClearance = optionalShapeNumber(source.pipeFittingClearance, fallbackEntry?.pipeFittingClearance, PIPE_FITTING_MIN_CLEARANCE, PIPE_FITTING_MAX_CLEARANCE);
+      entry.pipeFittingEndAConnection = source.pipeFittingEndAConnection !== undefined ? normalizePipeFittingConnection(source.pipeFittingEndAConnection) : fallbackEntry?.pipeFittingEndAConnection;
+      entry.pipeFittingEndADiameter = optionalShapeNumber(source.pipeFittingEndADiameter, fallbackEntry?.pipeFittingEndADiameter, PIPE_FITTING_MIN_DIAMETER, PIPE_FITTING_MAX_DIAMETER);
+      entry.pipeFittingEndALength = optionalShapeNumber(source.pipeFittingEndALength, fallbackEntry?.pipeFittingEndALength, PIPE_FITTING_MIN_LENGTH, PIPE_FITTING_MAX_LENGTH);
+      entry.pipeFittingEndBConnection = source.pipeFittingEndBConnection !== undefined ? normalizePipeFittingConnection(source.pipeFittingEndBConnection) : fallbackEntry?.pipeFittingEndBConnection;
+      entry.pipeFittingEndBDiameter = optionalShapeNumber(source.pipeFittingEndBDiameter, fallbackEntry?.pipeFittingEndBDiameter, PIPE_FITTING_MIN_DIAMETER, PIPE_FITTING_MAX_DIAMETER);
+      entry.pipeFittingEndBLength = optionalShapeNumber(source.pipeFittingEndBLength, fallbackEntry?.pipeFittingEndBLength, PIPE_FITTING_MIN_LENGTH, PIPE_FITTING_MAX_LENGTH);
+      entry.pipeFittingEndCConnection = source.pipeFittingEndCConnection !== undefined ? normalizePipeFittingConnection(source.pipeFittingEndCConnection) : fallbackEntry?.pipeFittingEndCConnection;
+      entry.pipeFittingEndCDiameter = optionalShapeNumber(source.pipeFittingEndCDiameter, fallbackEntry?.pipeFittingEndCDiameter, PIPE_FITTING_MIN_DIAMETER, PIPE_FITTING_MAX_DIAMETER);
+      entry.pipeFittingEndCLength = optionalShapeNumber(source.pipeFittingEndCLength, fallbackEntry?.pipeFittingEndCLength, PIPE_FITTING_MIN_LENGTH, PIPE_FITTING_MAX_LENGTH);
+    }
     if (kind === "tube" || kind === "ring") {
       entry.bevel = optionalShapeNumber(source.bevel, fallbackEntry?.bevel, 0.1, 250);
       const profiles = ["round", "square", "hexagon", "octagon"];
@@ -887,6 +919,13 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
         if (isMarbleTrackChoice(key)) Object.assign(entry, { [key]: (MARBLE_TRACK_CHOICES[key] as readonly unknown[]).includes(source[key]) ? source[key] : fallbackEntry?.[key] });
         else if (key === "marbleTrackSolid") entry[key] = typeof source[key] === "boolean" ? source[key] : fallbackEntry?.[key];
         else entry[key] = optionalShapeNumber(source[key], fallbackEntry?.[key], MARBLE_TRACK_LIMITS[key].min, MARBLE_TRACK_LIMITS[key].max);
+      }
+    }
+    if (kind === "latticeTower") {
+      // Discussion #3211: each measure within its limits (lib/latticeTower) and the choices it knows.
+      for (const key of LATTICE_TOWER_KEYS) {
+        if (isLatticeTowerChoice(key)) Object.assign(entry, { [key]: (LATTICE_TOWER_CHOICES[key] as readonly unknown[]).includes(source[key]) ? source[key] : fallbackEntry?.[key] });
+        else entry[key] = optionalShapeNumber(source[key], fallbackEntry?.[key], LATTICE_TOWER_LIMITS[key].min, LATTICE_TOWER_LIMITS[key].max);
       }
     }
     if (kind === "gratingPlatform") {
@@ -1494,6 +1533,7 @@ export function normalizeShapeCustomizations(value: unknown, fallback: ShapeCust
       entry.eggBase = optionalShapeNumber(source.eggBase, fallbackEntry?.eggBase, 0, MAX_EGG_BASE);
       entry.eggHole = optionalShapeNumber(source.eggHole, fallbackEntry?.eggHole, 0, MAX_EGG_HOLE);
       entry.eggWall = optionalShapeNumber(source.eggWall, fallbackEntry?.eggWall, MIN_EGG_WALL, MAX_EGG_WALL);
+      entry.eggPointedCeiling = typeof source.eggPointedCeiling === "boolean" ? source.eggPointedCeiling : fallbackEntry?.eggPointedCeiling;
       entry.eggGap = optionalShapeNumber(source.eggGap, fallbackEntry?.eggGap, MIN_EGG_GAP, MAX_EGG_GAP);
       entry.eggNeck = optionalShapeNumber(source.eggNeck, fallbackEntry?.eggNeck, MIN_EGG_NECK, MAX_EGG_NECK);
       entry.eggPitch = optionalShapeNumber(source.eggPitch, fallbackEntry?.eggPitch, MIN_EGG_PITCH, MAX_EGG_PITCH);
@@ -1750,6 +1790,7 @@ function normalizeWorkspaceWithHabits(value: unknown, fallback: WorkplaneWorkspa
     viewCubeSideLock: habits.viewCubeSideLock ?? booleanOrDefault(candidate.viewCubeSideLock, fallback.viewCubeSideLock),
     viewCentredOnOpenArea: habits.viewCentredOnOpenArea ?? booleanOrDefault(candidate.viewCentredOnOpenArea, fallback.viewCentredOnOpenArea),
     zoomSpeed: Math.min(ZOOM_SPEED_SLIDER_MAX, Math.max(ZOOM_SPEED_SLIDER_MIN, numberOrDefault(candidate.zoomSpeed, fallback.zoomSpeed))),
+    showFieldStepButtons: booleanOrDefault(candidate.showFieldStepButtons, fallback.showFieldStepButtons),
     wheelFieldStep: normalizeWheelStep(candidate.wheelFieldStep, fallback.wheelFieldStep, true),
     wheelDragStep: normalizeWheelStep(candidate.wheelDragStep, fallback.wheelDragStep),
     wheelTurnStep: normalizeWheelStep(candidate.wheelTurnStep, fallback.wheelTurnStep),

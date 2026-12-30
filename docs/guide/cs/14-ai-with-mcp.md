@@ -141,8 +141,8 @@ AI používá stejné funkce a stejné zpracování příkazů jako ruční ovl�
 | `layerling_change_edge_treatment` | dá existujícímu zkosení nebo zaoblení jiný rozměr; novější se vytvoří znovu |
 | `layerling_add_moulding` | položí římsu, soklovou lištu nebo rám podél vybraných hran jako samostatné těleso |
 | `layerling_hollow_object` | vytvoří dutinu s rovnoměrnou stěnou |
-| `layerling_cut_out` | vyřízne jedno nebo více těles z jiného, aby k sobě pasovala: díly zůstanou (`partId` nebo `partIds`), kopie zvětšené o vůli se odečtou od druhého tělesa; s `keepBoth` (pro jeden díl) je díl řezným tvarem a těleso se na místě rozřízne na dvě části |
-| `layerling_punch` | prorazí obrys jednoho tělesa, při pohledu podél x, y nebo z, skrz druhé nebo do hloubky `depth` mm; razník zůstane a nemusí se ho dotýkat |
+| `layerling_cut_out` | vyřízne jedno nebo více těles z jiného, aby k sobě pasovala: díly zůstanou (`partId` nebo `partIds`), kopie zvětšené o vůli se odečtou od druhého tělesa; s `keepBoth` (pro jeden díl) je díl řezným tvarem a těleso se na místě rozřízne na dvě části; `removeLoose` navíc odstraní uvolněné díly zanechané uvnitř dutého řezacího tvaru |
+| `layerling_punch` | prorazí obrys jednoho tělesa, při pohledu podél x, y nebo z, skrz druhé nebo do hloubky `depth` mm; razník zůstane a nemusí se ho dotýkat; při průrazu skrz odstraní `removeLoose` uvolněná jádra uvnitř dutého obrysu |
 | `layerling_break_bricks` | zboří zeď s volnými cihlami tam, kde ji zakrývá jiné těleso, až na ruinu |
 | `layerling_offset_object` | odsadí všechny plochy tělesa pro vůli lícovaného spoje: zvětší nebo zmenší těleso, nebo přidá zvětšenou kopii jako díru, nebo posune jen boky |
 | `layerling_list_faces` | vypíše plochy přesného tělesa |
@@ -157,6 +157,8 @@ AI používá stejné funkce a stejné zpracování příkazů jako ruční ovl�
 | `layerling_create_sbc_board` | vloží desku SBC ve skutečné velikosti jako {{ui:shape.sbcBoard}} v knihovně tvarů – 27 desek včetně Raspberry Pi, Pico, Arduino, ESP32 a BIGTREETECH Pi, s otvory a konektory, vůlí kolem okrajových konektorů, polohou a jako výřez pro krabičku |
 | `layerling_create_fan` | vloží ventilátor ve skutečné velikosti jako {{ui:shape.fan}} v knihovně tvarů – 16 radiálních dmychadel a axiálních ventilátorů (například radiální 5015 nebo axiální 30 x 10); sání, výfuk a otvory pro šrouby mohou vyčnívat a prořezat stěnu |
 | `layerling_create_stepper_motor` | vloží krokový motor ve skutečné velikosti jako {{ui:shape.stepperMotor}} v knihovně tvarů – NEMA 17 s tělem dlouhým 20, 34, 40, 48 nebo 60 mm; středicí osazení, otvory pro šrouby a konektor mohou vyčnívat a prořezat stěnu |
+| `layerling_create_linear_rail` | umístí lineární kolejnici ve skutečné velikosti, jako {{ui:shape.linearRail}} v knihovně tvarů - MGN9 nebo MGN12, dlouhou 50 až 1500 mm; jako otvor vyřízne své lůžko a otvory pro šrouby |
+| `layerling_create_linear_carriage` | umístí vozík takové kolejnice - MGN9C, MGN9H, MGN12C nebo MGN12H; s `rail` sedí na této kolejnici a klouže po ní |
 | `layerling_create_folding_handle` | vloží sklopné držadlo, jako {{ui:shape.foldingHandle}} v knihovně tvarů: vytištěné rovnou smontované s držáky a čepy, na ploše nebo zapuštěné ve vlastní misce |
 | `layerling_create_french_cleat` | vloží French cleat, jako {{ui:shape.frenchCleat}} v knihovně tvarů: lištu na zeď, lištu na předmět nebo obě, se šikminou a zahloubenými otvory pro šrouby |
 | `layerling_create_energy_chain` | vloží energetický řetěz, jako {{ui:shape.energyChain}} v knihovně tvarů: články ve spirále tištěné v jednom kuse, 10 × 15 nebo 15 × 20, na přání s koncovými díly a dvířky |

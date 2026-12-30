@@ -106,9 +106,15 @@ Av seg selv. En åpen side oppdager en ny versjon og viser et kort med hva som e
 
 Mer: [Oppdateringer](chapter:offline-and-install#updates)
 
+### Hvordan kjører jeg layerling på min egen datamaskin eller server?
+
+Det finnes en hurtigstart på én linje for Windows og Mac, et ferdig Docker-bilde (`henmedia/layerling` på Docker Hub og `ghcr.io/henmedia/layerling` for amd64 og arm64), og en statisk eksport for enhver webserver. En statisk eksport må ligge i roten av en adresse (ikke i en undermappe og ikke åpnet direkte fra disk); med en skrivbar `store`-mappe og PHP gir den også delt prosjektlagring. Med Docker eller Node slår `LAYERLING_SHARED_PROJECTS_DIR` på delt serverlagring, og en lokal kopi gir også MCP-broen for AI-verktøy.
+
+Mer: [Kjøre det selv](chapter:offline-and-install#kj-re-det-selv)
+
 ### Hvilke nettlesere og nettbrett fungerer?
 
-Chrome, Edge, Firefox og Safari, på datamaskin, nettbrett eller telefon; 3D-visningen trenger WebGL. Noen få ting kan bare Chrome og Edge gjøre: skrive til dine egne filer og mapper, bruke sikkerhetskopimappen og åpne .lyl-filer med et dobbeltklikk. På et nettbrett gjør en finger det venstre museknapp gjør. Brave kan også skrive til dine egne filer og sikkerhetskopimappen når du åpner `brave://flags`, setter **File System Access API** til Enabled og starter Brave på nytt; det er slått av der fra starten av.
+Chrome, Edge, Firefox og Safari, på datamaskin, nettbrett eller telefon; 3D-visningen trenger WebGL. Noen få ting kan bare Chrome og Edge gjøre: skrive til dine egne filer og mapper, bruke sikkerhetskopimappen og åpne .lyl-filer med et dobbeltklikk. På et nettbrett gjør en finger det venstre museknapp gjør. Brave kan også skrive til dine egne filer og sikkerhetskopimappen når du åpner `brave://flags`, setter **File System Access API** til Enabled og starter Brave på nytt; det er slått av der fra starten av. På nettbrett åpner et langt trykk høyreklikkmenyen med {{ui:contextMenu.selectMultiple}}, to fingre zoomer og flytter visningen, og {{ui:camera.touchRotate}} samt knappen for berøringshåndtak i visningslinjen hindrer utilsiktede flyttinger; en Apple Pencil eller S Pen arbeider mer presist enn en finger. På iPad eller iPhone bør du installere layerling via Del → «Legg til på Hjem-skjerm», så Safaris sjudagersregel ikke sletter designene dine.
 
 Mer: [Fingre og pekepenn](chapter:tablet-and-touch#fingers-and-a-stylus)
 
@@ -120,7 +126,7 @@ Mer: [Visningslinjen](chapter:view-and-workplane#the-view-bar)
 
 ### 3D-musen min blir ikke oppdaget eller dreier feil vei. Hva kan jeg gjøre?
 
-I Chrome eller Edge åpner du innstillingene, klikker på {{ui:workspace.spaceMouseConnect}} under {{ui:workspace.controls}} og velger enheten; dette trengs bare én gang. Nettleseren finner også enkelte 3D-mus som en spillkontroller: da tar layerling en slik mus i bruk så snart du beveger hetten, uten det klikket. En retning som kjennes feil vei, krysser du av for under knappen; begge måtene holder avkryssede retninger adskilt. Ekstraknappene på musen brukes ikke. I Firefox og Safari, eller med 3DxWare, driveren fra 3Dconnexion, huker du i stedet av for {{ui:workspace.spaceMouse3dx}}: da flytter 3DxWare visningen i alle nettlesere, og knappene på musen kan kjøre kommandoer i layerling, stilt inn i innstillingene til 3DxWare.
+I Chrome eller Edge åpner du innstillingene, klikker på {{ui:workspace.spaceMouseConnect}} under {{ui:workspace.controls}} og velger enheten; dette trengs bare én gang. Nettleseren finner også enkelte 3D-mus som en spillkontroller: da tar layerling en slik mus i bruk så snart du beveger hetten, uten det klikket. En retning som kjennes feil vei, krysser du av for under knappen; begge måtene holder avkryssede retninger adskilt. Ekstraknappene på musen brukes ikke. I Firefox og Safari, eller med 3DxWare, driveren fra 3Dconnexion, huker du i stedet av for {{ui:workspace.spaceMouse3dx}}: da flytter 3DxWare visningen i alle nettlesere, og knappene på musen kan kjøre kommandoer i layerling, stilt inn i innstillingene til 3DxWare. Visningen holder seg alltid vannrett, så å vippe hetten til venstre eller høyre flytter den ikke.
 
 Mer: [Bevege seg rundt](chapter:view-and-workplane#moving-around)
 
@@ -153,6 +159,12 @@ Mer: [Utseende: aksepiler og kantlinjer](chapter:view-and-workplane#appearance-a
 [[Q]] skjuler målene og [[Shift+Q]] håndtakene rundt utvalget; samme tast henter dem tilbake. Piltastene og draing virker fortsatt, og holder du [[V]] inne, vises alt et øyeblikk. Skal mer bort, for eksempel rutenettet eller hjelpelinjene, bruk {{ui:detail.title}} i visningslinjen.
 
 Mer: [Detaljnivå](chapter:view-and-workplane#detaljniva)
+
+### Hvordan flytter jeg en form rett opp eller ned med piltastene?
+
+Velg formen og trykk [[Ctrl]]+[[↑]] eller [[Ctrl]]+[[↓]] ([[Cmd]] på Mac) for å løfte eller senke den, uavhengig av visningen. På grunnplaten er det rett opp og ned; på et arbeidsplan du har lagt, går det vinkelrett på det arbeidsplanet. Piltastene uten [[Ctrl]] flytter formen på arbeidsplanet og følger visningen: [[↑]] flytter alltid bort fra deg. Sett ovenfra (visningskuben øverst til venstre, «Topp») stemmer de nøyaktig med retningene på skjermen.
+
+Mer: [Flytte med tastaturet](chapter:shapes#flytte-med-tastaturet)
 
 ### Kan jeg flytte verktøypaneler eller menyer til en ekstra skjerm?
 
@@ -211,6 +223,12 @@ Mer: [Hva KI-en kan gjøre](chapter:ai-with-mcp#what-the-ai-can-do)
 En STL-fil er et nett av trekanter, og et svært stort nett gjør editoren tregere, tar mye minne og gjør lagringen treg. layerling sier fra om dette etter import fra 400 000 trekanter i ett nett, eller én million i hele designet. Forenkle nettet først, importer bare delene du trenger, eller bygg delen av formene i layerling.
 
 Mer: [Store nett](chapter:files-and-saving#large-meshes)
+
+### Hvorfor tar overflatestrukturer lang tid eller gjør designet mitt tregt?
+
+{{ui:inspector.surfaceTexture}} deler opp kroppen i et tett trekantnett (opptil 600 000 trekanter), og hvert angretrinn beholder en kopi av nettet i minnet. Legg strukturen bare på synlige flater med {{ui:inspector.surfaceFacesPick}} (andre flater beholder få trekanter), velg en grovere {{ui:inspector.surfaceSpacing}} eller lavere {{ui:inspector.surfaceDetail}}, og legg strukturen på til slutt etter kutting og avrunding. Slå på {{ui:workspace.fastMode}} i innstillingene for en smidigere 3D-visning.
+
+Mer: [En overflatestruktur](chapter:shapes#en-overflatestruktur)
 
 ### Hvorfor mangler det steg i historikken min?
 
@@ -279,6 +297,12 @@ Nettleseren kunne ikke starte WebGL, som tegner 3D-visningen. Årsaken ligger i 
 Mer: [Når layerling føles tregt](chapter:view-and-workplane#when-layerling-feels-slow)
 
 ## Importerte modeller
+
+### Kommer fra et annet CAD-program: hvilke filtyper kan jeg importere, og hva følger med?
+
+Importer STEP når CAD-programmet ditt eksporterer det: STEP gir nøyaktig CAD-geometri (avrundinger, faser og buede flater fungerer direkte), delnavn, farger og sammenstillinger som nøstede bunter. STL, OBJ og 3MF kommer inn som trekantnett (3MF og OBJ med `.mtl` eller ZIP beholder farger, og flater malt i sliceren forblir malt); kjør {{ui:editor.tool.makeExact}} på tekniske nett for å gjenskape nøyaktige flater. For 2D-omriss importerer DXF lukkede former i 4 mm høyde med separate hull og ekte buer, SVG blir en redigerbar 4 mm skissekropp, og PNG/JPG-bilder spores til skisser.
+
+Mer: [Importere](chapter:files-and-saving#importere)
 
 ### «Forenkle nett» eller «Gjør eksakt»: hva velger jeg?
 
@@ -363,6 +387,12 @@ Mer: [En overflatestruktur](chapter:shapes#en-overflatestruktur) og [Fase og avr
 ### Hvorfor blir hull ovale når jeg strekker en gruppe?
 
 En gruppe som endrer størrelse, strekker alt i seg, som om det var tegnet på gummi. Velg {{ui:inspector.groupResizeKeepParts}} under {{ui:inspector.groupResize}} i innstillingene til gruppen: deler som strekker seg tvers over gruppen, blir strukket, mens hull og smådeler beholder størrelsen sin og avstanden til den nærmeste siden.
+
+Mer: [Endre størrelse på en gruppe: beholde hull og små deler](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
+
+### Hvorfor beholder gjengen min samme størrelse når jeg gjør en gruppe større?
+
+En gjenge i en plate eller uten en rund vegg rundt seg beholder størrelsen sin, slik at skruen fortsatt passer. En gjenge på veggen til en rund kropp, som en boks eller et lokk, vokser i diameter med den når du gjør gruppen likt større i begge retningene på tvers av aksen. Stigningen forblir den samme. Endre størrelsen på begge halvdelene (boks og lokk) likt, slik at de fortsatt passer sammen. Vil du sette diameteren selv, åpne gruppen eller løs den opp, velg gjengen og skriv inn diameteren.
 
 Mer: [Endre størrelse på en gruppe: beholde hull og små deler](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
 
@@ -464,6 +494,14 @@ Et sirkelmønster dreier kopiene rundt et midtpunkt, og delens avstand til midtp
 
 Mer: [Mønstre: rad og sirkel](chapter:select-and-arrange#m-nstre-rad-og-sirkel)
 
+### Hvordan deler jeg en del i mer enn to biter?
+
+Velg delen, åpne {{ui:split.title}}, bli på {{ui:split.modeSplit}} og sett {{ui:split.pieces}} til et tall fra 2 til 10. Alle snitt lages samtidig med jevn avstand, og hvert snitt får koblingene du har valgt. Er delen for stor for skriveren din, velg {{ui:split.modeFit}} i stedet: den skjærer i X, Y og Z samtidig, i så få biter som får plass på platen.
+
+Med mer enn to biter kan du ikke plassere hvert snitt for hånd. For snitt på dine egne steder lar du {{ui:split.pieces}} stå på 2 og deler, velger så biten du vil dele videre og deler den på neste sted.
+
+Mer: [Deling](chapter:solids-and-holes#deling)
+
 ### Hvordan velger jeg hvilken halvdel av en deling som får tappene?
 
 Med {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} og {{ui:split.connectors.snaps}} står tappene, kanten, fjæren eller finnene alltid på halvdelen bak pilen på snittplanet (minushalvdelen), og hullene, forsenkningen, sporet eller slissen i halvdelen pilen peker mot (plushalvdelen). Klikk {{ui:split.swapSides}} i vinduet {{ui:split.title}} for å snu planet 180° på stedet — halvdelene bytter roller uten at snittet flytter seg. En svalehale bytter dem selv ved et snitt der minus-halvdelen har plass til flere av sporene enn pluss-halvdelen, som ved en del som er gjort tykkere på den ene siden av snittet; slik beholder hvert snitt tungene sine.
@@ -550,7 +588,7 @@ Eksporter 3MF. Hvert legeme beholder fargen sin, og et legeme som er malt i fler
 Hvilke som helst to andre farger slår du sammen under {{ui:export.colors.combine}}: velg fargen som skal bort og den den skal bli til. Det rydder også opp i en farge du malte over nesten overalt, der de siste få prikkene likevel ble sitt eget filament.
 Importerer du 3MF-filen i et Bambu Studio-prosjekt som allerede er åpent? Da beholder Bambu Studio prosjektets filamenter og maler de malte flatene med filens numre: en rosa som er filament 2 i filen, havner på prosjektets filament 2. Velg derfor i eksportvinduet for hver farge nummeret på filamentet den ligger på i skriveren din. Designet husker numrene; et nummer ingen farge har, blir et ubrukt filament i filen, og {{ui:export.colors.renumber}} setter fargene tilbake i rekkefølgen sin.
 
-Hvis sliceren din, som Creality Print, ikke tar over fargene på separate legemer, velger du alle delene, klikker på {{ui:editor.tool.group}}, slår på {{ui:inspector.multicolor}} ([[Shift+M]]) og eksporterer 3MF på nytt. Ligger flate fargelag oppå hverandre, bør du heller la dem være separate legemer eller en bunt: i en gruppe kan fargen i sliceren trenge ned i lagene under.
+Hvis sliceren din, som Creality Print, ikke tar over fargene på separate legemer, velger du alle delene, klikker på {{ui:editor.tool.group}}, slår på {{ui:inspector.multicolor}} ([[Shift+M]]) og eksporterer 3MF på nytt. Ligger flate fargelag oppå hverandre, bør du heller la dem være separate legemer eller en bunt: i en gruppe kan fargen i sliceren trenge ned i lagene under. STL bærer aldri farger; PrusaSlicer 2.9 leser malte 3MF-farger (opptil 15), mens Cura ignorerer 3MF-farger og trenger fargeskift ved laghøyde eller separate filer per farge.
 
 Mer: [Male i flere farger](chapter:shapes#painting-in-several-colours)
 
@@ -590,17 +628,42 @@ Velg lokket eller boksen og klikk på {{ui:editor.tool.clearance}}. Et lokk lage
 
 Mer: [Kontrollere klaring](chapter:measuring-and-notes#kontrollere-klaring)
 
+
+### Hvordan endrer jeg et lokk etter at jeg allerede har endret boksen?
+
+Velg boksen eller gruppen den ligger i, og åpne {{ui:editor.tool.lid}} på nytt: panelet starter fra lokkets innstillinger. Endre det du ønsker, for eksempel {{ui:lid.slideSide}}, og trykk {{ui:lid.apply}}: lokket endres på plassen sin, hull og andre deler blir værende, og det lages ikke et nytt lokk nummer to. Bare hvis du løser opp boksens egen gruppe, lages lokket som et nytt.
+
+Mer: [Et lokk til et åpent legeme](chapter:edges-and-hollowing#et-lokk-til-et-apent-legeme)
+
+### Lokkhengsler og låser: hvilken bør jeg velge?
+
+Blant hengsler under {{ui:lid.hingeStyle}} åpner {{ui:lid.hingeStyle.outside}} videst og støtter stiftløse {{ui:lid.hingeSnap}}-klips og delte lokk, {{ui:lid.hingeStyle.flush}} skjuler leddene i veggen (åpner ca. 140°), og {{ui:lid.hingeStyle.pivot}} lar et innfelt lokk svinge på sidepinner (ca. 95°). Blant låser under {{ui:lid.latchStyle}} trekker {{ui:lid.latchStyle.draw}} strammest til (best med {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} skrives ut rett på lokket uten løse deler, og klipslåser kan også skrives ut på plass med {{ui:lid.latchInPlace}}. Skriver du ut i PLA og åpner boksen ofte, velg {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} eller {{ui:lid.latchStyle.hook}}, som låser uten å bøye plast.
+
+Mer: [Et lokk til et åpent legeme](chapter:edges-and-hollowing#et-lokk-til-et-apent-legeme)
+
 ### Hvorfor sier layerling at en del ikke får plass i skriveren?
 
 Delen stikker utenfor kanten av platen eller er høyere enn det skriveren du valgte kan skrive ut. Det er bare et tips og kan lukkes. Velg skriveren din i innstillingene, eller del opp en del som er for stor med {{ui:editor.tool.split}}.
 
 Mer: [Når noe ikke får plass](chapter:printing#when-something-does-not-fit)
 
+### Hvordan tilpasser og deler jeg en Gridfinity-bunnplate til skuffen og skriveren min?
+
+Velg skriveren din under {{ui:workspace.title}}, slå på {{ui:prop.gridfinityLargePlate}} (opptil 16 × 16 enheter) og skriv inn skuffens innvendige mål under {{ui:prop.gridfinityDrawerWidth}} og {{ui:prop.gridfinityDrawerDepth}}: layerling fyller skuffen med hele 42 mm-enheter og fast kant minus 0,5 mm klaring. Klikk så {{ui:inspector.gridfinitySplit}} for å kutte platen langs cellelinjene i færrest mulig deler som passer på byggeplaten, koblet med {{ui:prop.gridfinitySwallowtail}}-kiler, {{ui:prop.gridfinityClipNotches}}-klips eller {{ui:prop.gridfinityPuzzle}}-tapper uten løse deler. Huk av {{ui:inspector.gridfinitySplitOwnPlates}} for å legge hver del på sin egen byggeplate, og {{ui:inspector.gridfinitySplitStaggered}} eller {{ui:inspector.gridfinitySplitStrips}} der det tilbys.
+
+Mer: [Gridfinity](chapter:threads-and-mechanics#gridfinity)
+
 ### Hvorfor siger hull i siden av en utskrift ned i toppen?
 
 Et vannrett hull må bygges med bro over toppen, og der henger filamentet ned. Et hull med spiss på toppen unngår dette, fordi hvert lag hviler på laget under. For ett enkelt hull legger du til formen {{ui:shape.teardrop}}, gjør den til et hull og grupperer den med delen. For mange hull åpner du {{ui:holePattern.title}} og velger {{ui:holePattern.form.teardrop}} under {{ui:holePattern.form}}.
 
 Mer: [Dråpeformet hull](chapter:threads-and-mechanics#teardrop-hole)
+
+### Hvorfor advarer støpeformverktøyet om underskjæringer, og hva kan jeg gjøre?
+
+En underskjæring er et sted der modellen er bredere over skillelinjen enn under den, slik at en stiv avstøpning ikke kommer ut av en stiv form. {{ui:editor.tool.mold}} farger underskjæringer røde på modellen, og {{ui:mold.direction.auto}} velger åpningsretningen med minst underskjæring (du kan også vippe fritt med {{ui:mold.direction.free}}). Hvis en {{ui:mold.kind.twoPart}} fortsatt låser, flytt {{ui:mold.parting}} til den bredeste linjen, snu modellen, bytt til {{ui:mold.pieces.four}} ved fordypninger på alle sider, eller velg en fleksibel silikonform ({{ui:mold.kind.box}} eller {{ui:mold.kind.skin}}).
+
+Mer: [Støpeformer og stempler](chapter:edges-and-hollowing#st-peformer-og-stempler)
 
 ## Om layerling
 

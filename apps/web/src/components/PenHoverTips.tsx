@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isNonTextControl, isTypingTarget } from "@/lib/editorKeyTargets";
 import { isAppleTouchDevice } from "@/lib/fileAccept";
 import { ToolCardPicture } from "@/components/ToolCardPicture";
 import { getLanguage } from "@/lib/i18n";
+import { settingCardOf } from "@/lib/settingHelpCard";
 import { loadToolCards, toolWithCard, type ToolCard } from "@/lib/toolCardIndex";
 import { holdTitle, hoverTipFor, hoverTitled, hoverTitleOf, PEN_TIP_HEIGHT, penTipPosition, sideTipPosition, type PenTipRect } from "@/lib/penHoverTip";
 
@@ -13,6 +15,9 @@ const SHOW_DELAY_MS = 350;
 const CARD_DELAY_MS = 1000;
 /** Half of .tool-help-card's width. */
 const CARD_HALF_WIDTH = 160;
+
+/** How long after a key press or wheel turn setting cards stay quiet so typing/scrolling is undisturbed. */
+const TYPING_QUIET_MS = 2000;
 
 /** `height` is the bubble's height the place was worked out for; `anchor`, `bar` and `preferAbove` work it out again. */
 type Tip = { text: string; left: number; top: number; above: boolean; height: number; maxWidth?: number; anchor: PenTipRect; bar?: PenTipRect; preferAbove: boolean; card?: ToolCard };
@@ -27,6 +32,10 @@ function cardAnchor(element: Element): { anchor: PenTipRect; bar?: PenTipRect } 
   const library = element.closest(".shape-menu-dropdown")?.getBoundingClientRect();
   if (library && library.width > 0 && library.height > 0) {
     return { anchor: rect, bar: { left: library.left, right: library.right, top: library.top, bottom: library.bottom } };
+  }
+  const panel = element.closest(".shape-inspector, .edge-modifier-panel, .split-panel, .top-action-panel, .mesh-compare-panel, [data-help-panel]")?.getBoundingClientRect();
+  if (panel && panel.width > 0 && panel.height > 0) {
+    return { anchor: rect, bar: { left: panel.left, right: panel.right, top: panel.top, bottom: panel.bottom } };
   }
   const bar = element.closest(".camera-controls")?.getBoundingClientRect();
   if (bar && bar.width > 0 && bar.height > 0) {
@@ -97,6 +106,16 @@ export function PenHoverTips({ skip, cards = false, placing = false }: { skip?: 
     let release: (() => void) | null = null;
     let timer: number | undefined;
     let cardTimer: number | undefined;
+    let selectOpen = false;
+    let openSelect: HTMLSelectElement | null = null;
+    let ignoreNextSelectClick = false;
+    let lastEditActivityAt = -Infinity;
+    const isEditingField = () => selectOpen || (Date.now() - lastEditActivityAt < TYPING_QUIET_MS);
+    const clearSelect = () => {
+      selectOpen = false;
+      openSelect = null;
+      ignoreNextSelectClick = false;
+    };
     const quiet = () => {
       window.clearTimeout(timer);
       window.clearTimeout(cardTimer);
@@ -110,15 +129,123 @@ export function PenHoverTips({ skip, cards = false, placing = false }: { skip?: 
       current = null;
     };
     hideRef.current = hide;
+    const onPointerDown = (event: PointerEvent) => {
+      const sel = event.target instanceof Element ? event.target.closest("select") : null;
+      if (sel) {
+        if (selectOpen && openSelect === sel) {
+          clearSelect();
+          ignoreNextSelectClick = true;
+        } else {
+          selectOpen = true;
+          openSelect = sel;
+          ignoreNextSelectClick = true;
+        }
+        hide();
+        return;
+      }
+      clearSelect();
+      quiet();
+    };
+    const onClick = (event: MouseEvent) => {
+      const sel = event.target instanceof Element ? event.target.closest("select") : null;
+      if (!sel) {
+        if (selectOpen) clearSelect();
+        return;
+      }
+      if (ignoreNextSelectClick) {
+        ignoreNextSelectClick = false;
+        return;
+      }
+      if (selectOpen) clearSelect();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      lastEditActivityAt = Date.now();
+      if (event.target instanceof HTMLSelectElement) {
+        if (selectOpen && (event.key === "Enter" || event.key === "Escape" || event.key === "Tab")) {
+          clearSelect();
+          quiet();
+          return;
+        }
+        if (event.key === " " || event.key === "Enter" || event.key === "ArrowDown" || event.key === "ArrowUp") {
+          selectOpen = true;
+          openSelect = event.target;
+          ignoreNextSelectClick = false;
+          hide();
+          return;
+        }
+      }
+      if (event.key === "Escape" || event.key === "Tab") clearSelect();
+      quiet();
+    };
+    const onInput = (event: Event) => {
+      if (isTypingTarget(event.target) && !isNonTextControl(event.target)) {
+        lastEditActivityAt = Date.now();
+        hide();
+      }
+    };
+    const onWheel = () => {
+      lastEditActivityAt = Date.now();
+      hide();
+    };
+    const onChange = () => {
+      clearSelect();
+      hide();
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.target instanceof HTMLSelectElement) clearSelect();
+    };
+    const onWindowBlur = () => {
+      clearSelect();
+      hide();
+    };
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch" || event.buttons !== 0) return;
       if (placingRef.current) {
         if (current) hide();
         return;
       }
+      const helpMode = document.body.classList.contains("help-mode");
+      const inline = cardsRef.current && !helpMode ? settingCardOf(event.target) : null;
+      if (inline) {
+        if (isEditingField() || skipRef.current?.(inline.element)) {
+          if (current) hide();
+          return;
+        }
+        if (inline.element === current) return;
+        hide();
+        current = inline.element;
+        const holdTarget = inline.element;
+        const labelOwner = holdTarget.closest("label[title]") as HTMLElement | null;
+        const releaseSelf = holdTitle(holdTarget);
+        const releaseLabel = labelOwner && labelOwner !== holdTarget ? holdTitle(labelOwner) : null;
+        release = () => {
+          releaseLabel?.();
+          releaseSelf();
+        };
+        if (hoverTitleOf(holdTarget) && hoverTipFor(event.pointerType, place)) {
+          timer = window.setTimeout(() => {
+            const text = hoverTitleOf(holdTarget);
+            if (!text || !holdTarget.isConnected || isEditingField()) return;
+            const box = holdTarget.getBoundingClientRect();
+            const anchor = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+            const preferAbove = event.pointerType === "mouse";
+            const position = penTipPosition(anchor, { width: window.innerWidth, height: window.innerHeight }, preferAbove);
+            setTip({ text, left: position.left, top: position.top, above: position.above, height: PEN_TIP_HEIGHT, anchor, preferAbove });
+          }, SHOW_DELAY_MS);
+        }
+        cardTimer = window.setTimeout(() => {
+          if (current !== holdTarget || !holdTarget.isConnected || isEditingField()) return;
+          const fresh = settingCardOf(holdTarget);
+          if (!fresh) return;
+          const { anchor, bar } = cardAnchor(holdTarget);
+          const position = cardPosition(anchor, bar, { width: window.innerWidth, height: window.innerHeight }, PEN_TIP_HEIGHT);
+          setTip({ text: fresh.title, left: position.left, top: position.top, above: position.above, height: PEN_TIP_HEIGHT, maxWidth: position.maxWidth, anchor, bar, preferAbove: false, card: fresh.card });
+        }, CARD_DELAY_MS);
+        return;
+      }
       const found = hoverTitled(event.target);
       // Interactive Help explains the tools itself, on a click.
-      const tool = found && cardsRef.current && !document.body.classList.contains("help-mode") ? toolWithCard(found.element) : "";
+      const tool = found && cardsRef.current && !helpMode ? toolWithCard(found.element) : "";
       if (!found || (!tool && !hoverTipFor(event.pointerType, place)) || skipRef.current?.(found.element)) {
         if (current) hide();
         return;
@@ -155,25 +282,33 @@ export function PenHoverTips({ skip, cards = false, placing = false }: { skip?: 
     // A click or a key only puts the bubble away: like the browser's tooltip it stays away until the
     // pointer moves on to another control, and so does the title.
     window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerdown", quiet, true);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("click", onClick, true);
     window.addEventListener("dragstart", hide, true);
     window.addEventListener("pointercancel", hide, true);
-    window.addEventListener("keydown", quiet, true);
-    window.addEventListener("wheel", hide, { capture: true, passive: true });
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("input", onInput, true);
+    window.addEventListener("change", onChange, true);
+    window.addEventListener("focusout", onFocusOut, true);
+    window.addEventListener("wheel", onWheel, { capture: true, passive: true });
     window.addEventListener("scroll", hide, true);
-    window.addEventListener("blur", hide);
+    window.addEventListener("blur", onWindowBlur);
     document.addEventListener("pointerleave", hide);
     return () => {
       hide();
       hideRef.current = null;
       window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerdown", quiet, true);
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("click", onClick, true);
       window.removeEventListener("dragstart", hide, true);
       window.removeEventListener("pointercancel", hide, true);
-      window.removeEventListener("keydown", quiet, true);
-      window.removeEventListener("wheel", hide, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("input", onInput, true);
+      window.removeEventListener("change", onChange, true);
+      window.removeEventListener("focusout", onFocusOut, true);
+      window.removeEventListener("wheel", onWheel, true);
       window.removeEventListener("scroll", hide, true);
-      window.removeEventListener("blur", hide);
+      window.removeEventListener("blur", onWindowBlur);
       document.removeEventListener("pointerleave", hide);
     };
   }, []);

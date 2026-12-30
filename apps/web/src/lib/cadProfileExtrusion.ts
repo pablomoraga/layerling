@@ -8,6 +8,7 @@ import { latchPlan } from "@/lib/latchShape";
 import { GRATING_PLATFORM_KEYS } from "@/lib/gratingPlatform";
 import { CAGED_LADDER_EXACT_MAX_PIECES, GRATING_EXACT_MAX_CELLS, cagedLadderPieceCount, gratingPlatformCellCount, type CagedLadderSolidFields, type GratingPlatformSolidFields } from "@/lib/modelPartSolid";
 import { ENTRY_STAIRS_KEYS } from "@/lib/entryStairs";
+import { LATTICE_TOWER_EXACT_MAX_RODS, latticeTowerNaturalSize, latticeTowerRodCount, latticeTowerSettings } from "@/lib/latticeTower";
 import { marbleTrackNaturalSize, marbleTrackSettings } from "@/lib/marbleTrack";
 import { houseRoofFaces } from "@/lib/houseRoof";
 import { CAGED_LADDER_KEYS } from "@/lib/cagedLadder";
@@ -55,6 +56,7 @@ import { curvedConeSection } from "@/lib/curvedCone";
 import { SHAPED_CYLINDER_KEYS, type ShapedCylinderFields } from "@/lib/shapedCylinderSettings";
 import { turningKnobFieldsOf } from "@/lib/turningKnob";
 import { shelfConnectorFieldsOf } from "@/lib/shelfConnector";
+import { pipeFittingFieldsOf } from "@/lib/pipeFittingPlan";
 import { eggFields, eggIsTurned, eggLoop, eggPlan, eggWholeOutline } from "@/lib/eggPlan";
 import { headLoftStations, headSection } from "@/lib/headShape";
 import { trapezohedronFaces } from "@/lib/trapezohedronShape";
@@ -2882,7 +2884,7 @@ export function cadModifierEnclosureForShape(shape: WorkplaneShape, { forStep = 
   if (
     shape.kind !== "screwBoss" && shape.kind !== "snapFit" && shape.kind !== "latch" && shape.kind !== "rib" &&
     shape.kind !== "pipeClamp" && shape.kind !== "gratingPlatform" && shape.kind !== "entryStairs" && shape.kind !== "cagedLadder" &&
-    shape.kind !== "pictureFrame" && shape.kind !== "patties" && shape.kind !== "skadis" && shape.kind !== "archPart" && shape.kind !== "brick" && shape.kind !== "braille" && shape.kind !== "egg" && shape.kind !== "shapedCylinder" && shape.kind !== "turningKnob" && shape.kind !== "shelfConnector" && shape.kind !== "marbleTrack"
+    shape.kind !== "pictureFrame" && shape.kind !== "patties" && shape.kind !== "skadis" && shape.kind !== "archPart" && shape.kind !== "brick" && shape.kind !== "braille" && shape.kind !== "egg" && shape.kind !== "shapedCylinder" && shape.kind !== "turningKnob" && shape.kind !== "shelfConnector" && shape.kind !== "pipeFitting" && shape.kind !== "marbleTrack" && shape.kind !== "latticeTower"
   ) return null;
   if (shape.importedMesh || shape.groupedShapes?.length || shape.cadBrep || shape.imagePlate || shapeHasShapeDeform(shape)) return null;
   const width = shapeWidth(shape);
@@ -2906,6 +2908,9 @@ export function cadModifierEnclosureForShape(shape: WorkplaneShape, { forStep = 
   if (shape.kind === "shelfConnector") {
     return { kind: "shelfConnector", fields: shelfConnectorFieldsOf(shape), transform };
   }
+  if (shape.kind === "pipeFitting") {
+    return { kind: "pipeFitting", fields: pipeFittingFieldsOf(shape), transform };
+  }
   if (shape.kind === "marbleTrack") {
     // Built at the size its settings give, as its mesh; a box drawn larger or smaller stretches it.
     const fields = marbleTrackSettings(shape);
@@ -2914,6 +2919,14 @@ export function cadModifierEnclosureForShape(shape: WorkplaneShape, { forStep = 
     // Stretched on its own, before it is turned: the kernel makes no valid body of a curve stretched and turned in one step.
     const stretched = [sx, sy, sz].some((factor) => Math.abs(factor - 1) > 1e-6);
     return { kind: "marbleTrack", fields, ...(stretched ? { stretch: [sx, sy, sz] as [number, number, number] } : {}), transform };
+  }
+  if (shape.kind === "latticeTower") {
+    // The same for a lattice tower part; one of very many rods keeps its mesh (LATTICE_TOWER_EXACT_MAX_RODS).
+    const fields = latticeTowerSettings(shape);
+    if (latticeTowerRodCount(fields) > LATTICE_TOWER_EXACT_MAX_RODS) return null;
+    const natural = latticeTowerNaturalSize(fields);
+    const stretch: [number, number, number] = [width / natural.width, height / natural.height, depth / natural.depth];
+    return { kind: "latticeTower", fields, ...(stretch.some((factor) => Math.abs(factor - 1) > 1e-6) ? { stretch } : {}), transform };
   }
   if (shape.kind === "egg") {
     // A whole egg is a turned profile (cadProfileForShapeKind); a cracked one and the halves are built at their own box, as their mesh is.

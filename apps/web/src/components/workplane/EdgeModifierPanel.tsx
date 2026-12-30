@@ -4,12 +4,13 @@ import { getEditorProfile } from "@/lib/editorProfile";
 import { NoticeHelpLink } from "@/components/NoticeHelpLink";
 import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Check, LoaderCircle, Minus, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { displayStepFromMillimeters, displayToMillimeters, formatMeasurementNumber, lengthDisplayUnit, millimetersToDisplay, parseMeasurementInput, parseLengthInput } from "@/lib/measurementUnits";
 import type { CadModifierKind, CadModifierQuality } from "@/lib/cadModifierTypes";
-import { CAD_MODIFIER_MAX_SHARP_ANGLE, cadModifierUserErrorMessage, edgeModifierSelectionStatus } from "@/lib/cadModifierRuntime";
+import { activeFilletShape, CAD_MODIFIER_MAX_SHARP_ANGLE, cadModifierUserErrorMessage, edgeModifierSelectionStatus, type FilletShape } from "@/lib/cadModifierRuntime";
 import { t, tPlural } from "@/lib/i18n";
+import { settingHintProps, type SettingPictureId } from "@/lib/settingHelpCard";
 import { markEscapeHandled } from "@/lib/escapeHandled";
 import type { PlateEdgeOverhang } from "@/lib/overhangFigures";
 import { useLanguage } from "@/lib/useLanguage";
@@ -120,6 +121,8 @@ export function EdgeFeatureHistory({
 
 export function EdgeModifierSlider({
   label,
+  hint,
+  picture,
   value,
   min,
   max,
@@ -136,6 +139,8 @@ export function EdgeModifierSlider({
   onChange,
 }: {
   label: string;
+  hint?: string;
+  picture?: SettingPictureId;
   value: number;
   min: number;
   max: number;
@@ -181,12 +186,20 @@ export function EdgeModifierSlider({
   const position = ((sliderValue - rangeMin) / Math.max(Number.EPSILON, rangeMax - rangeMin)) * 100;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(formatSliderValue(controlValue, workspace.accuracy, controlStep, shownDecimals));
+  const prevValueRef = useRef(value);
 
   useEffect(() => {
+    const changed = !Object.is(prevValueRef.current, value);
+    prevValueRef.current = value;
+    const formatted = formatSliderValue(controlValue, workspace.accuracy, controlStep, shownDecimals);
     if (!editing) {
-      setDraft(formatSliderValue(controlValue, workspace.accuracy, controlStep, shownDecimals));
+      setDraft(formatted);
+    } else if (changed && (draft === openedWithRef.current || (wheelShownRef.current !== null && draft === wheelShownRef.current))) {
+      openedWithRef.current = formatted;
+      wheelShownRef.current = null;
+      setDraft(formatted);
     }
-  }, [controlStep, controlValue, editing, shownDecimals, workspace.accuracy]);
+  }, [controlStep, controlValue, draft, editing, shownDecimals, value, workspace.accuracy]);
 
   const readDraft = (text: string) =>
     length ? parseLengthInput(text, workspace)
@@ -250,13 +263,13 @@ export function EdgeModifierSlider({
   return (
     <label className="edge-modifier-field edge-modifier-slider range-property" style={{ "--slider-pos": `${position}%` } as CSSProperties}>
       <span className="range-property-header">
-        <span className="range-property-name">{label}</span>
+        <span className="range-property-name" {...settingHintProps(label, hint, picture)}>{label}</span>
         <span className="range-value-control">
           <input
             ref={numberInputRef}
             type="text"
             value={editing ? draft : formatSliderValue(controlValue, workspace.accuracy, controlStep, shownDecimals)}
-            inputMode="decimal"
+            inputMode={controlMin < 0 ? "text" : "decimal"}
             disabled={disabled}
             onFocus={(event) => {
               wheelShownRef.current = null;
@@ -356,6 +369,7 @@ export function EdgeModifierPanel({
   onConcaveChange,
   outward = false,
   onOutwardChange,
+  onFilletShapeChange,
   onEndAmountChange,
   onSwapEnds,
   onChamferAngleChange,
@@ -432,6 +446,8 @@ export function EdgeModifierPanel({
    */
   outward?: boolean;
   onOutwardChange?: (value: boolean) => void;
+  /** Switches the fillet shape in one state update; falls back to the individual handlers when omitted. */
+  onFilletShapeChange?: (shape: FilletShape) => void;
   onSwapEnds?: () => void;
   onChamferAngleChange: (value: number) => void;
   onKindChange?: (kind: "chamfer" | "chamfillet") => void;
@@ -473,6 +489,72 @@ export function EdgeModifierPanel({
   // Negative sizes: a fillet that is neither scooped, variable nor uneven, and a plain chamfer.
   const outwardAvailable = Boolean(onOutwardChange) && ((kind === "fillet" && !concave && !variable && !uneven) || kind === "chamfer");
   const outwardOn = outwardAvailable && outward;
+  const filletShapeOptions: Array<{ id: FilletShape; label: string; hint: string; picture?: SettingPictureId }> = kind === "fillet"
+    ? [
+        { id: "round", label: t("edge.shapeRound"), hint: t("edge.shapeRoundHint") },
+        ...(onConcaveChange ? [{ id: "concave" as const, label: t("edge.concave"), hint: t("edge.concaveHint"), picture: "edge-concave" as SettingPictureId }] : []),
+        ...(onOutwardChange ? [{ id: "outward" as const, label: t("edge.shapeOutward"), hint: t("edge.outwardHint") }] : []),
+        ...(onEndAmountChange ? [{ id: "variable" as const, label: t("edge.variableRadius"), hint: t("edge.variableRadiusHint") }] : []),
+        ...(onSideAmountChange ? [{ id: "uneven" as const, label: t("edge.uneven"), hint: t("edge.unevenHint") }] : []),
+      ]
+    : [];
+  const currentFilletShape: FilletShape = activeFilletShape({ concave, outward: outwardOn, endAmount: variable ? endAmount : null, sideAmount: uneven ? sideAmount : null });
+  const activeFilletOption = filletShapeOptions.find((option) => option.id === currentFilletShape) ?? filletShapeOptions[0];
+  const shapeButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectFilletShape = (next: FilletShape) => {
+    if (!prepared || next === currentFilletShape) return;
+    if (onFilletShapeChange) {
+      onFilletShapeChange(next);
+      return;
+    }
+    if (next === "round") {
+      if (concave) onConcaveChange?.(false);
+      if (outwardOn) onOutwardChange?.(false);
+      if (variable) onEndAmountChange?.(null);
+      if (uneven) onSideAmountChange?.(null);
+      return;
+    }
+    if (next === "concave") {
+      onConcaveChange?.(true);
+      if (outwardOn) onOutwardChange?.(false);
+      if (variable) onEndAmountChange?.(null);
+      if (uneven) onSideAmountChange?.(null);
+    } else if (next === "outward") {
+      if (concave) onConcaveChange?.(false);
+      onOutwardChange?.(true);
+      if (variable) onEndAmountChange?.(null);
+      if (uneven) onSideAmountChange?.(null);
+    } else if (next === "variable") {
+      if (concave) onConcaveChange?.(false);
+      if (outwardOn) onOutwardChange?.(false);
+      onEndAmountChange?.(Number.NaN);
+      if (uneven) onSideAmountChange?.(null);
+    } else if (next === "uneven") {
+      if (concave) onConcaveChange?.(false);
+      if (outwardOn) onOutwardChange?.(false);
+      if (variable) onEndAmountChange?.(null);
+      onSideAmountChange?.(Number.NaN);
+    }
+  };
+  const handleFilletShapeKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!prepared || filletShapeOptions.length <= 1) return;
+    // With a modifier the arrows belong to the view and the browser.
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const rtl = typeof window !== "undefined" && window.getComputedStyle(event.currentTarget).direction === "rtl";
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (index + (rtl ? -1 : 1) + filletShapeOptions.length) % filletShapeOptions.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index + (rtl ? 1 : -1) + filletShapeOptions.length) % filletShapeOptions.length;
+    else if (event.key === "ArrowDown") nextIndex = (index + 1) % filletShapeOptions.length;
+    else if (event.key === "ArrowUp") nextIndex = (index - 1 + filletShapeOptions.length) % filletShapeOptions.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = filletShapeOptions.length - 1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    // The editor's own arrow keys listen on the window: they would move the object and close this tool.
+    event.stopPropagation();
+    selectFilletShape(filletShapeOptions[nextIndex].id);
+    shapeButtonRefs.current[nextIndex]?.focus();
+  };
   // On a short screen the panel scrolls, and the error sits at its foot under
   // the buttons: bring the whole bottom into view whenever a message appears.
   const errorRef = useRef<HTMLDivElement>(null);
@@ -559,6 +641,7 @@ export function EdgeModifierPanel({
               className={kind === "chamfillet" ? "active" : ""}
               disabled={!prepared}
               title={t("edge.chamfilletHint")}
+              {...settingHintProps(t("edge.chamfillet"), t("edge.chamfilletHint"), "chamfer-vs-fillet")}
               onClick={() => onKindChange("chamfillet")}
             >
               {t("edge.chamfillet")}
@@ -568,31 +651,40 @@ export function EdgeModifierPanel({
         </div>
       ) : null}
 
-      {kind === "fillet" && onConcaveChange ? (
-        <label className="edge-modifier-check" title={t("edge.concaveHint")}>
-          <input type="checkbox" checked={concave} disabled={!prepared} onChange={(event) => onConcaveChange(event.currentTarget.checked)} />
-          <span>{t("edge.concave")}</span>
-        </label>
+      {kind === "fillet" && filletShapeOptions.length > 1 ? (
+        <div className="edge-modifier-field shell-openings fillet-shape-group" role="radiogroup" aria-label={t("edge.shape")}>
+          <span>{t("edge.shape")}</span>
+          <div className="shell-opening-options fillet-shape-options">
+            {filletShapeOptions.map((option, index) => {
+              const checked = option.id === currentFilletShape;
+              return (
+                <button
+                  key={option.id}
+                  ref={(node) => { shapeButtonRefs.current[index] = node; }}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  tabIndex={checked ? 0 : -1}
+                  className={checked ? "active" : ""}
+                  disabled={!prepared}
+                  title={option.hint}
+                  {...settingHintProps(option.label, option.hint, option.picture)}
+                  onClick={() => selectFilletShape(option.id)}
+                  onKeyDown={(event) => handleFilletShapeKeyDown(event, index)}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          {activeFilletOption ? <span className="shell-openings-summary">{activeFilletOption.hint}</span> : null}
+        </div>
       ) : null}
 
-      {outwardAvailable && onOutwardChange ? (
+      {kind === "chamfer" && outwardAvailable && onOutwardChange ? (
         <label className="edge-modifier-check" title={t("edge.outwardHint")}>
           <input type="checkbox" checked={outwardOn} disabled={!prepared} onChange={(event) => onOutwardChange(event.currentTarget.checked)} />
-          <span>{t("edge.outward")}</span>
-        </label>
-      ) : null}
-
-      {kind === "fillet" && onEndAmountChange && !concave && !outwardOn && !uneven ? (
-        <label className="edge-modifier-check" title={t("edge.variableRadiusHint")}>
-          <input type="checkbox" checked={variable} disabled={!prepared} onChange={(event) => onEndAmountChange(event.currentTarget.checked ? Number.NaN : null)} />
-          <span>{t("edge.variableRadius")}</span>
-        </label>
-      ) : null}
-
-      {kind === "fillet" && onSideAmountChange && !concave && !outwardOn && !variable ? (
-        <label className="edge-modifier-check" title={t("edge.unevenHint")}>
-          <input type="checkbox" checked={uneven} disabled={!prepared} onChange={(event) => onSideAmountChange(event.currentTarget.checked ? Number.NaN : null)} />
-          <span>{t("edge.uneven")}</span>
+          <span {...settingHintProps(t("edge.outward"), t("edge.outwardHint"))}>{t("edge.outward")}</span>
         </label>
       ) : null}
 
@@ -656,7 +748,7 @@ export function EdgeModifierPanel({
         </>
       ) : null}
 
-      {(kind === "chamfer" && !outwardOn) || kind === "chamfillet" ? <EdgeModifierSlider label={t("edge.angle")} value={chamferAngle} min={kind === "chamfillet" ? 15 : 5} max={kind === "chamfillet" ? 75 : 85} step={1} decimals={2} unit="°" workspace={workspace} disabled={!prepared} onChange={onChamferAngleChange} /> : null}
+      {kind === "chamfer" || kind === "chamfillet" ? <EdgeModifierSlider label={t("edge.angle")} value={chamferAngle} min={kind === "chamfillet" ? 15 : 5} max={kind === "chamfillet" ? 75 : 85} step={1} decimals={2} unit="°" workspace={workspace} disabled={!prepared} onChange={onChamferAngleChange} /> : null}
 
       {plateOverhang && !outwardOn && !moulding ? (
         // A rounded edge on the plate begins level with it, so its first layers hang in the air: say it here, where
@@ -666,18 +758,18 @@ export function EdgeModifierPanel({
         </p>
       ) : null}
 
-      <EdgeModifierSlider label={t("edge.sharpThreshold")} value={sharpAngle} min={1} max={CAD_MODIFIER_MAX_SHARP_ANGLE} step={1} unit="°" workspace={workspace} disabled={!prepared} onChange={onSharpAngleChange} />
+      <EdgeModifierSlider label={t("edge.sharpThreshold")} hint={t("edge.sharpThresholdHint")} value={sharpAngle} min={1} max={CAD_MODIFIER_MAX_SHARP_ANGLE} step={1} unit="°" workspace={workspace} disabled={!prepared} onChange={onSharpAngleChange} />
 
       {onlyVisibleEdgesOption?.visible !== false ? (
         <label className="edge-modifier-check" title={t("edge.onlyVisibleEdgesHint")}>
           <input type="checkbox" checked={onlyVisibleEdges} disabled={!prepared || onlyVisibleEdgesOption?.locked} onChange={(event) => onOnlyVisibleEdgesChange(event.currentTarget.checked)} />
-          <span>{t("edge.onlyVisibleEdges")}</span>
+          <span {...settingHintProps(t("edge.onlyVisibleEdges"), t("edge.onlyVisibleEdgesHint"))}>{t("edge.onlyVisibleEdges")}</span>
         </label>
       ) : null}
 
       <label className="edge-modifier-check" title={t("edge.tangentChainsHint")}>
         <input type="checkbox" checked={tangentChain} disabled={!prepared} onChange={(event) => onTangentChainChange(event.currentTarget.checked)} />
-        <span>{t("edge.tangentChains")}</span>
+        <span {...settingHintProps(t("edge.tangentChains"), t("edge.tangentChainsHint"))}>{t("edge.tangentChains")}</span>
       </label>
       {impliedEdgeCount > 0 && !moulding ? (
         // The kernel always carries a chamfer or fillet on along edges that continue smoothly;
@@ -689,11 +781,11 @@ export function EdgeModifierPanel({
 
       {moulding ? null : <label className="edge-modifier-check">
         <input type="checkbox" checked={preserveEdgeSize} disabled={!prepared} onChange={(event) => onPreserveEdgeSizeChange(event.currentTarget.checked)} />
-        <span>{t("edge.keepSize")}</span>
+        <span {...settingHintProps(t("edge.keepSize"), t("edge.keepSizeHint"))}>{t("edge.keepSize")}</span>
       </label>}
 
       <label className="edge-modifier-field">
-        <span>{t("edge.previewQuality")}</span>
+        <span {...settingHintProps(t("edge.previewQuality"), t("prop.qualityHint"))}>{t("edge.previewQuality")}</span>
         <select value={quality} disabled={!prepared} onChange={(event) => onQualityChange(event.currentTarget.value as CadModifierQuality)}>
           <option value="draft">{t("edge.draft")}</option>
           <option value="standard">{t("edge.standard")}</option>

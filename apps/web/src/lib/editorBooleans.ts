@@ -687,6 +687,7 @@ const WALL_WIDENED_PARAMETRIC_KINDS: ReadonlySet<WorkplaneShape["kind"]> = new S
   "cagedLadder",
   "entryStairs",
   "marbleTrack",
+  "latticeTower",
   "vase",
   "spring",
   "snapFit",
@@ -695,6 +696,7 @@ const WALL_WIDENED_PARAMETRIC_KINDS: ReadonlySet<WorkplaneShape["kind"]> = new S
   "shapedCylinder",
   "thread",
   "pipeClamp",
+  "pipeFitting",
 ]);
 
 /**
@@ -1248,7 +1250,14 @@ function isUsableBooleanGroup(group: WorkplaneShape | null, sourceTriangleCount 
   }
 
   const minTriangles = enforceMinimumTriangles && sourceTriangleCount > 0 ? Math.max(2, Math.min(48, Math.floor(sourceTriangleCount * 0.004))) : 2;
-  return triangleCount >= minTriangles && group.width > 0.01 && group.height > 0.01 && group.depth > 0.01;
+  if (triangleCount < minTriangles || group.width < MIN_SHAPE_DIMENSION || group.height < MIN_SHAPE_DIMENSION || group.depth < MIN_SHAPE_DIMENSION) {
+    return false;
+  }
+  if (group.width > MIN_SHAPE_DIMENSION && group.height > MIN_SHAPE_DIMENSION && group.depth > MIN_SHAPE_DIMENSION) {
+    return true;
+  }
+  const bounds = boundsForPositions(positions);
+  return bounds !== null && bounds.maxX - bounds.minX > 1e-4 && bounds.maxY - bounds.minY > 1e-4 && bounds.maxZ - bounds.minZ > 1e-4;
 }
 
 function looksLikeUnchangedBooleanResult(group: WorkplaneShape | null, sourceTriangleCount: number, requireChanged = true) {
@@ -5355,7 +5364,7 @@ export function canIntersectShapes(groupable: WorkplaneShape[]) {
 
 function intersectionOperandsOverlap(operands: WorkplaneShape[][]) {
   const [first, ...rest] = operands;
-  return rest.every((operand) => hasSolidHoleOverlap(first, operand));
+  return rest.every((operand) => first.some((left) => operand.some((right) => cutterReachesBody(left, right))));
 }
 
 /**
@@ -5801,8 +5810,16 @@ function boxedBooleanMeshShape(selection: WorkplaneShape[], groupChildren?: Work
     return null;
   }
 
+  const solidBoxes = solids.map(shapeAabb);
   const cutters = holes.map((hole) => shapeAabb(paddedCutterShape(hole)));
-  const cuboids = solids.flatMap((solid) => cutters.reduce<Cuboid[]>((parts, cutter) => parts.flatMap((part) => subtractCuboid(part, cutter)), [shapeAabb(solid)]));
+  // A box of 0.01 mm that a hole reaches: the cuboids below drop so thin a one whole, so the general cut takes it.
+  // One no hole reaches, or that one only touches, changes nothing, and a hole that only grazes a thicker box goes on leaving it alone, as saved groups do.
+  const reaches = (a: Cuboid, b: Cuboid) =>
+    Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > 1e-4 && Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY) > 1e-4 && Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ) > 1e-4;
+  if (solidBoxes.some((box) => !positiveCuboid(box) && holes.some((hole) => reaches(box, shapeAabb(hole))))) {
+    return null;
+  }
+  const cuboids = solidBoxes.flatMap((solidBox) => cutters.reduce<Cuboid[]>((parts, cutter) => parts.flatMap((part) => subtractCuboid(part, cutter)), [solidBox]));
   if (cuboids.length === 0) {
     return null;
   }
@@ -5858,7 +5875,7 @@ function cutFullyConsumesSolids(selection: WorkplaneShape[]) {
   }
 
   const sourceMesh = mergedSolidMeshData(solids);
-  if (sourceMesh.faces.length === 0 || !hasSolidHoleOverlap(solids, holes)) {
+  if (sourceMesh.faces.length === 0 || !solids.some((solid) => holes.some((hole) => cutterReachesBody(solid, hole)))) {
     return false;
   }
 
@@ -6337,7 +6354,7 @@ export function groupOpensAsDrawn(group: WorkplaneShape): boolean {
     if (!resized) return true;
     // A print-in-place bearing keeps its bore, clearance, ridge depth and circular footprint when reopened,
     // and braille keeps its ISO 17049 dot spacing, so a group that stretches it does not draw what restoreGroupedChildren produces.
-    if ((child.kind === "bearing" || child.kind === "egg" || child.kind === "braille") && !child.importedMesh && !child.cadBrep) return false;
+    if ((child.kind === "bearing" || child.kind === "egg" || child.kind === "braille" || child.kind === "pipeFitting") && !child.importedMesh && !child.cadBrep) return false;
     // A pipe clamp made wider and higher takes its mm settings along when opened. Stretched in height alone it opens as it
     // did in 1.218.0, its screw holes round: its exact edges keep their numbers.
     if (child.kind === "pipeClamp" && !child.importedMesh && !child.cadBrep && !even(partScale.height, 1) && !(even(partScale.width, 1) && even(partScale.depth, 1))) return false;
@@ -7009,6 +7026,8 @@ function withMulticolorGroupsOpened(selection: WorkplaneShape[]): WorkplaneShape
       || shape.qrCode
       || shape.fan
       || shape.stepperMotor
+      || shape.linearRail
+      || shape.linearCarriage
       || shape.foldingHandle
       || shape.frenchCleat
       || shape.energyChain
@@ -7123,7 +7142,7 @@ async function groupedShapeFromSelection(selected: WorkplaneShape[], triangleLim
   const fallbackGapEdges = group && built === fallbackCutGroup && group.importedMesh
     ? positionsBoundaryEdges(group.importedMesh.positions).length
     : 0;
-  const openCutWarning = fallbackGapEdges ? t("status.groupCutOpen", { count: fallbackGapEdges }) : undefined;
+  const openCutWarning = fallbackGapEdges ? tPlural(fallbackGapEdges, "status.groupCutOpenOne", "status.groupCutOpen") : undefined;
   const holes = summarizeHoleFillTally(holeTally);
   return {
     group,
@@ -7136,7 +7155,7 @@ async function groupedShapeFromSelection(selected: WorkplaneShape[], triangleLim
     hasImportedMesh,
     consumed,
     failureNotice: openPart
-      ? t("status.cutOpenPart", { name: openPart.name, count: openPart.count })
+      ? tPlural(openPart.count, "status.cutOpenPartOne", "status.cutOpenPart", { name: openPart.name })
       : holes.open > 0 && !group && !consumed
       ? t("status.holesTooLarge", { count: holes.open })
       : hasImportedMesh && hasSolid && hasHole

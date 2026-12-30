@@ -141,8 +141,8 @@ KI-en arbeider med de samme funksjonene som deg, gjennom den samme veien som nå
 | `layerling_change_edge_treatment` | gir en fas eller avrunding som legemet allerede har, en annen størrelse; de nyere legges på nytt |
 | `layerling_add_moulding` | legger en gesims, fotlist eller ramme langs valgte kanter, som et eget legeme |
 | `layerling_hollow_object` | huler ut et legeme med jevn veggtykkelse |
-| `layerling_cut_out` | skjærer én eller flere massive former ut av en annen slik at de passer sammen: delene blir værende (`partId` eller `partIds`), og kopier utvidet med klaringen trekkes fra det andre legemet; med `keepBoth` (for én del) er delen en skjæreform, og legemet skjæres i to stykker på stedet |
-| `layerling_punch` | stanser omrisset av én massiv form, sett langs x, y eller z, rett gjennom en annen eller `depth` mm dypt; stanseformen blir værende og trenger ikke berøre den |
+| `layerling_cut_out` | skjærer én eller flere massive former ut av en annen slik at de passer sammen: delene blir værende (`partId` eller `partIds`), og kopier utvidet med klaringen trekkes fra det andre legemet; med `keepBoth` (for én del) er delen en skjæreform, og legemet skjæres i to stykker på stedet; `removeLoose` fjerner også løse biter som blir igjen inne i en hul skjæreform |
+| `layerling_punch` | stanser omrisset av én massiv form, sett langs x, y eller z, rett gjennom en annen eller `depth` mm dypt; stanseformen blir værende og trenger ikke berøre den; ved gjennomgående stansing fjerner `removeLoose` løse kjerner inne i et hult omriss |
 | `layerling_break_bricks` | bryter ned en vegg av løse murstein der et annet legeme dekker den, til en ruin |
 | `layerling_offset_object` | bygger klaringen for en presspasning: utvider eller krymper en massiv form, legger den utvidede kopien til som et hull, eller flytter bare sidene |
 | `layerling_list_faces` | lister opp flatene til et eksakt legeme |
@@ -157,6 +157,8 @@ KI-en arbeider med de samme funksjonene som deg, gjennom den samme veien som nå
 | `layerling_create_sbc_board` | plasserer et SBC-kort i virkelig størrelse, som {{ui:shape.sbcBoard}} i formbiblioteket – 27 kort inkludert Raspberry Pi, Pico, Arduino, ESP32 og BIGTREETECH Pi, med hullene og kontaktene sine, klaringen rundt kantkontaktene, plasseringen og som et hull for å skjære ut et kabinett |
 | `layerling_create_fan` | plasserer en vifte i virkelig størrelse, som {{ui:shape.fan}} i formbiblioteket – 16 radialvifter og aksialvifter (for eksempel 5015-radialviften eller 30 x 10-aksialviften); innløpet, utløpet og skruehullene kan rekke utover for å skjære gjennom en vegg |
 | `layerling_create_stepper_motor` | plasserer en steppermotor i virkelig størrelse, som {{ui:shape.stepperMotor}} i formbiblioteket – NEMA 17 med en kropp på 20, 34, 40, 48 eller 60 mm; sentreringskragen, skruehullene og kontakten kan rekke utover for å skjære gjennom en vegg |
+| `layerling_create_linear_rail` | plasserer en lineærskinne i virkelig størrelse, som {{ui:shape.linearRail}} i formbiblioteket - MGN9 eller MGN12, 50 til 1500 mm lang; som hull skjærer den ut plassen og skruehullene sine |
+| `layerling_create_linear_carriage` | plasserer vognen til en slik skinne - MGN9C, MGN9H, MGN12C eller MGN12H; med `rail` sitter den på skinnen og glir langs den |
 | `layerling_create_folding_handle` | plasserer et sammenleggbart bærehåndtak, som {{ui:shape.foldingHandle}} i formbiblioteket: skrives ut ferdig på plass med fester og pinner, på en flate eller nedsenket i en egen fordypning |
 | `layerling_create_french_cleat` | plasserer en French cleat, som {{ui:shape.frenchCleat}} i formbiblioteket: en list til veggen, en til gjenstanden eller begge, med skrå kant og konisk senkede skruehull |
 | `layerling_create_energy_chain` | plasserer en kabelkjede, som {{ui:shape.energyChain}} i formbiblioteket: leddene i en spiral skrevet ut i ett stykke, 10 × 15 eller 15 × 20, med endestykker og luker om ønsket |

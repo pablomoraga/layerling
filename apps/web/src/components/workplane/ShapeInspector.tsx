@@ -15,15 +15,16 @@ import { GuideHelpLink } from "@/components/GuideHelpLink";
 import { SnapGridControl } from "@/components/workplane/SnapGridMenu";
 import { hasBrickShape } from "@/components/workplane/UnitsSwitch";
 import { guideChapterForShape, guideSectionForShape } from "@/lib/guideLinks";
+import { defaultPropertyHintKey, settingHintProps, settingPictureFor } from "@/lib/settingHelpCard";
 import { useInspectorCard } from "@/lib/inspectorCards";
 import { Info, Scissors, AlignCenter, Amphora, Boxes, ClipboardPaste, Cone, ChevronDown, ChevronUp, Copy, CopyCheck, Cylinder, Download, Eraser, Eye, EyeOff, FolderOpen, Grid3x3, ImageUp, Lamp, Lasso, Layers, Link2, Lock, Minus, Move3d, MousePointerClick, Paintbrush, Pencil, Pin, PinOff, Plus, RefreshCw, RotateCcw, Rotate3d, Ruler, Shield, ShieldCheck, Shrink, SlidersHorizontal, Spline, Split, Sprout, Tags, Trash2, TrendingDown, Unlock, Waves, X } from "lucide-react";
 import { transparencySetting } from "@/lib/selectionTransparency";
 import { firstInnerShapeLocked, groupHeld, holdsShapeLock } from "@/lib/shapeLock";
 import { selectionTakesBaseline } from "@/lib/textBaselineAlign";
 import { allowsTypedAboveSliderMax, selectionSizeFields, selectionTakesSizes, typedSizeCeiling } from "@/lib/selectionSizes";
-import { leaveFieldForDrag } from "@/lib/blurActiveTextField";
+import { FLUSH_INPUT_DRAFTS_EVENT, leaveFieldForDrag } from "@/lib/blurActiveTextField";
 import { boltPinDiameter, boltSplitFits } from "@/lib/boltSplit";
-import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent, type Dispatch, type SetStateAction } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type Dispatch, type SetStateAction } from "react";
 import { DEFAULT_SKADIS_PATTERN_RIB, MAX_SKADIS_PATTERN_RIB, MIN_SKADIS_PATTERN_RIB, normalizeSkadisBoardPattern, normalizeSkadisPatternRib, SKADIS_BOARD_PATTERNS, skadisPatternRing, type SkadisBoardPattern } from "@/lib/skadisBoardPattern";
 import {
   DEFAULT_GEAR_HELIX_ANGLE,
@@ -221,9 +222,11 @@ import { HOUSE_ROOF_LIMITS, HOUSE_ROOF_MAX_HOUSE, HOUSE_ROOF_MIN_HOUSE, HOUSE_RO
 import { MARBLE_TRACK_FLOORS, MARBLE_TRACK_LIMITS, MARBLE_TRACK_TURNS, MARBLE_TRACK_TYPES, marbleTrackLayout, marbleTrackMayBeSolid, normalizeMarbleTrackNumber, type MarbleTrackChoiceKey, type MarbleTrackFields, type MarbleTrackNumberKey } from "@/lib/marbleTrack";
 import { marbleTrackSettingsPatch } from "@/lib/marbleTrackEdit";
 import { houseRoofSettingsPatch, type HouseRoofHouseChange } from "@/lib/houseRoofEdit";
+import { LATTICE_TOWER_CHOICES, LATTICE_TOWER_LIMITS, LATTICE_TOWER_THIN, latticeTowerLayout, normalizeLatticeTowerNumber, type LatticeTowerChoiceKey, type LatticeTowerFields, type LatticeTowerNumberKey } from "@/lib/latticeTower";
+import { latticeTowerSettingsPatch } from "@/lib/latticeTowerEdit";
 import { GRATING_PLATFORM_EDGES, GRATING_PLATFORM_LIMITS, GRATING_PLATFORM_OPENINGS, GRATING_PLATFORM_RAIL_KEY, gratingPlatformLayout, normalizeGratingPlatformBarsAlong, normalizeGratingPlatformGrating, normalizeGratingPlatformNumber, normalizeGratingPlatformOpening, type GratingPlatformFields, type GratingPlatformNumberKey, type GratingPlatformSwitchKey } from "@/lib/gratingPlatform";
 import { gratingPlatformSettingsPatch } from "@/lib/gratingPlatformEdit";
-import { BRICK_COMMON_SIZES, BRICK_GEAR_MAX_SIZE, BRICK_LIMITS, BRICK_PIN_MAX_LENGTH, BRICK_WALL, BRICK_WALL_LIMITS, BRICK_WALL_TOUCH, brickGearPlan, brickHasFixedHeight, brickHasHollowWalls, brickTakesPins, normalizeBrickWall, brickFitIsUnder, brickHasGrip, brickHasNoStuds, brickIsAdapter, brickIsFigure, brickIsMotionPart, brickIsOneWide, brickMeasures, BRICK_STUDS, BRICK_TYPES, brickNaturalSize, brickPlatesLimits, brickSettings, brickSlopeAngle, brickWarnings, normalizeBrickNumber, normalizeBrickPlayUnder, normalizeBrickScale, normalizeBrickStuds, normalizeBrickType, BRICK_PITCH_LIMITS, brickFitTestScale, BRICK_SCALE_CHOICES, normalizeBrickPitch, type BrickFields, type BrickNumberKey, type BrickFixedScale } from "@/lib/brick";
+import { BRICK_COMMON_SIZES, BRICK_GEAR_MAX_SIZE, BRICK_GEAR_MIN_SIZE, BRICK_LIMITS, BRICK_PIN_MAX_LENGTH, BRICK_WALL, BRICK_WALL_LIMITS, BRICK_WALL_TOUCH, brickGearPlan, brickHasFixedHeight, brickHasHollowWalls, brickTakesPins, normalizeBrickWall, brickFitIsUnder, brickHasGrip, brickHasNoStuds, brickIsAdapter, brickIsFigure, brickIsMotionPart, brickIsOneWide, brickMeasures, BRICK_STUDS, BRICK_TYPES, brickNaturalSize, brickPlatesLimits, brickSettings, brickSlopeAngle, brickWarnings, normalizeBrickNumber, normalizeBrickPlayUnder, normalizeBrickScale, normalizeBrickStuds, normalizeBrickType, BRICK_PITCH_LIMITS, brickFitTestScale, BRICK_SCALE_CHOICES, normalizeBrickPitch, type BrickFields, type BrickNumberKey, type BrickFixedScale } from "@/lib/brick";
 import { brickSettingsPatch } from "@/lib/brickEdit";
 import { brickFitOf, type BrickFit } from "@/lib/brickFit";
 import { BRAILLE_GRADES, BRAILLE_ISO_DEFAULTS, BRAILLE_ISO_RANGES, BRAILLE_LIMITS, BRAILLE_MAX_TEXT_LENGTH, brailleIsIsoDefault, brailleIsoOutOfRangeKeys, brailleLayout, brailleSettings, normalizeBrailleGrade, normalizeBrailleNumber, normalizeBraillePlate, normalizeBrailleText, type BrailleFields, type BrailleGrade, type BrailleIsoKey } from "@/lib/braille";
@@ -274,6 +277,24 @@ import {
   shelfConnectorPlan,
   shelfConnectorResolvedPatch,
 } from "@/lib/shelfConnector";
+import {
+  PIPE_FITTING_CONNECTIONS,
+  PIPE_FITTING_MAX_CLEARANCE,
+  PIPE_FITTING_MAX_DIAMETER,
+  PIPE_FITTING_MAX_LENGTH,
+  PIPE_FITTING_MAX_WALL,
+  PIPE_FITTING_MIN_CLEARANCE,
+  PIPE_FITTING_MIN_DIAMETER,
+  PIPE_FITTING_MIN_LENGTH,
+  PIPE_FITTING_MIN_WALL,
+  PIPE_FITTING_TYPES,
+  normalizePipeFittingConnection,
+  normalizePipeFittingType,
+  pipeFittingAngleBounds,
+  pipeFittingFieldsOf,
+  pipeFittingPlan,
+  pipeFittingResolvedPatch,
+} from "@/lib/pipeFittingPlan";
 import { CUSTOM_THREAD_INSERT, THREAD_INSERT_SIZES } from "@/lib/threadInsert";
 import { MAX_PROFILE_BAR_CLEARANCE, maxProfileBarFillPlay, maxProfileBarSnap, MIN_PROFILE_BAR_SNAP, MIN_PROFILE_BAR_SLOT, MIN_PROFILE_BAR_WALL, normalizeProfileBarClearance, normalizeProfileBarType, PROFILE_BAR_DOUBLE_SIZE, PROFILE_BAR_OMEGA_HEIGHTS, PROFILE_BAR_OMEGA_WIDTH, PROFILE_BAR_SLOTTED_SIZES, PROFILE_BAR_TYPES, profileBarClearancePatch, profileBarDefaultsForType, profileBarInsertPatch, profileBarInsertSize, profileBarLayout, profileBarOmegaHeight, profileBarOmegaPatch, profileBarSlottedPatch, profileBarSlottedSize, profileBarTypePatch } from "@/lib/profileBar";
 import { MAX_VESA_HOLE, MAX_VESA_THICKNESS, MIN_VESA_HOLE, MIN_VESA_THICKNESS, VESA_SPACINGS, maxVesaCorner, normalizeVesaCorner, normalizeVesaHole, normalizeVesaSpacing, vesaLayout, vesaMinSize } from "@/lib/vesaPlate";
@@ -519,14 +540,15 @@ import {
 import { MAX_DOVETAIL_CLEARANCE, maxDovetailNeckWidth, minDovetailNeckWidth, normalizeDovetailClearance, normalizeDovetailNeckWidth } from "@/lib/dovetailGeometry";
 import { DEFAULT_SKETCH_STROKE, MAX_SKETCH_STROKE_WIDTH, MIN_SKETCH_STROKE_EDGE, MIN_SKETCH_STROKE_WIDTH, normalizeSketchStroke, SKETCH_STROKE_JOINS, sketchLineKinds } from "@/lib/sketchStroke";
 import { isTextEdgeSide, MAX_EDGED_TEXT_LENGTH, MAX_TEXT_EDGE, maxTextEdgeSize, MIN_TEXT_EDGE, normalizeTextEdge, SLOW_BOTH_EDGES_LENGTH, TEXT_EDGE_SIDES, textAllowsEdge, textEdgeBuildsSlowly, textEdgeSide, textHasEdge } from "@/lib/textEdge";
-import { lengthFieldWheelStep, wheelBaseStep, wheelNextValue, wheelTurn } from "@/lib/wheelValueStep";
+import { lengthFieldWheelStep, stepButtonBaseStep, wheelBaseStep, wheelNextValue, wheelTurn } from "@/lib/wheelValueStep";
+import { useSimpleMode } from "@/lib/useSimpleMode";
 import { proportionsKeptOnce, withCenterKeptOnce, withProportionsKeptOnce } from "@/lib/keepProportions";
 import { textEdgeFootFloats, textFillIsEmpty, textHasFill } from "@/lib/textFill";
 import { TEXT_FILL_CHOICES, textFillChoice, textStrokeForChoice, type TextFillChoice } from "@/lib/textFillChoice";
 import { apartAlong, MAX_TEXT_LAYERS, MAX_TEXT_LAYER_GROW, MIN_TEXT_LAYER_HEIGHT, nameTagKeyringAlongLimit, namesFromList, spreadSameSideKeyrings, type NameTagKeyring, type TagFlush, type TextLayer } from "@/lib/textLayers";
 import { DEFAULT_FLUSH_DEPTH, flushDepthFor, MAX_FLUSH_DEPTH, MIN_FLUSH_DEPTH, MIN_FLUSH_FLOOR } from "@/lib/flushLayers";
 import { iconKeyringAlongLimit } from "@/lib/sketchKeyring";
-import { DEFAULT_KEYRING_DIAMETER, curvedRadiusPatch, startingTextPath, MAX_TEXT_LETTER_WIDTH, MAX_TEXT_RADIUS, MAX_TEXT_SPACING, MIN_KEYRING_DIAMETER, MIN_TEXT_LETTER_WIDTH, MIN_TEXT_RADIUS, MIN_TEXT_SPACING, oppositeKeyringSide, TEXT_KEYRING_SIDES } from "@/lib/textGeometry";
+import { DEFAULT_KEYRING_DIAMETER, curvedRadiusPatch, missingFontCharacters, startingTextPath, MAX_TEXT_LETTER_WIDTH, MAX_TEXT_RADIUS, MAX_TEXT_SPACING, MIN_KEYRING_DIAMETER, MIN_TEXT_LETTER_WIDTH, MIN_TEXT_RADIUS, MIN_TEXT_SPACING, oppositeKeyringSide, TEXT_KEYRING_SIDES } from "@/lib/textGeometry";
 import { DEFAULT_TEXT_BLOCK_GAP, MAX_TEXT_BLOCK_GAP, MAX_TEXT_BLOCK_LINES, MAX_TEXT_BLOCK_STEP, MIN_TEXT_BLOCK_STEP, TEXT_BLOCK_ALIGNS, textBlockLines, type TextBlockAlign, type TextBlockOptions } from "@/lib/textBlock";
 import { limitedText, MAX_TEXT_LENGTH } from "@/lib/textLength";
 import { addTextLayer, MAX_LETTER_SIZE, MIN_LETTER_SIZE, MIN_NAME_TAG_LAYERS, NAME_TAG_GAP, NAME_TAG_LAYERS, NAME_TAG_LETTER_SIZE, nameTagFinishedWidth, nameTagLetterSizeFor, removeTextLayer, tagHasLayerSteps, textBaselineKeepShift, textLetterSize, textLetterSizePatch, textKerningPatch, textSpacingPatch, textWordsPatch, type NameTagStack } from "@/lib/nameTag";
@@ -543,6 +565,11 @@ import type { EnergyChainSettings, EnergyChainSize } from "@/types/layerling";
 import type { ToolInsertSettings } from "@/lib/toolInsert";
 import { FOLDING_HANDLE_LIMITS, FOLDING_HANDLE_MOUNTS, foldingHandleMaxPin, foldingHandleMinReach, foldingHandleMinThickness, foldingHandleSize, normalizeFoldingHandleSettings, type FoldingHandleSettings } from "@/lib/foldingHandle";
 import { FRENCH_CLEAT_LIMITS, FRENCH_CLEAT_PARTS, frenchCleatMaxHead, frenchCleatMaxScrews, frenchCleatMinHeight, frenchCleatSize, normalizeFrenchCleatSettings, type FrenchCleatSettings } from "@/lib/frenchCleat";
+import {
+  LINEAR_CARRIAGE_TYPES, LINEAR_RAIL_LABELS, LINEAR_RAIL_LENGTH_STEP, LINEAR_RAIL_ORDER, linearCarriageLabel, linearFirstHoleRange, linearRailHoles, MAX_LINEAR_CLEARANCE, MAX_LINEAR_RAIL_LENGTH,
+  MAX_LINEAR_REACH, LINEAR_SLOT_GAP, MAX_LINEAR_SLOT_GAP, MIN_LINEAR_SLOT_GAP, MIN_LINEAR_RAIL_LENGTH, normalizeLinearCarriageSettings, normalizeLinearRailSettings, SLIDER_LINEAR_RAIL_LENGTH,
+  type LinearCarriageSettings, type LinearCarriageType, type LinearRailSettings, type LinearRailSize,
+} from "@/lib/linearRails";
 import {
   MAX_STEPPER_CLEARANCE, MAX_STEPPER_CONNECTOR_CLEARANCE, MAX_STEPPER_REACH, MAX_STEPPER_SHAFT, MIN_STEPPER_SHAFT, normalizeStepperMotorSettings,
   STEPPER_MOTOR_LABEL_KEYS, STEPPER_MOTOR_ORDER, STEPPER_MOTORS, type StepperMotorSettings, type StepperMotorType,
@@ -593,7 +620,7 @@ import { ICON_TAG_LAYERS, iconLayersReach, iconTagFinishedWidth, iconTagFitCount
 import { iconSourceFromFile, PICTURE_FILE_ACCEPT } from "@/lib/pictureIcon";
 import { PICTURE_PAINT_MAX_COLORS, PICTURE_PAINT_MIN_COLORS, type PicturePaintSettings } from "@/lib/picturePaint";
 import { DEFAULT_TEXT_LOGO_COLOR, MAX_TEXT_LOGO_SIZE, MIN_TEXT_LOGO_SIZE, TEXT_LOGO_PLACES, textTakesLogo } from "@/lib/textLogo";
-import { customFontList, textFontLabel } from "@/lib/textFonts";
+import { customFontList, ensureJapaneseGlyphs, textFontLabel } from "@/lib/textFonts";
 import { SURFACE_TEXT_FONTS } from "@/lib/surfaceTextOutline";
 import { MIN_SLOT_END_RATIO, normalizeSlotEndRatio, taperedSlotOutline } from "@/lib/slotGeometry";
 import { loftEffectiveLips, loftLipLimit, loftMeasures, loftMiddleRange, loftMiddlesWithCount, MAX_LOFT_MIDDLES, normalizeLoftThrough, loftShapePatch, loftTiltLimit, loftWallLimits, MAX_LOFT_SEGMENTS, MIN_LOFT_TOP_WALL, MAX_LOFT_SIDES, MAX_LOFT_TWIST, MIN_LOFT_SEGMENTS, MIN_LOFT_SIDES, MIN_LOFT_SIZE, normalizeLoftOutline, type LoftMeasures } from "@/lib/loftGeometry";
@@ -684,6 +711,7 @@ import {
   gridfinityLabelOutsideSize,
   GRIDFINITY_LABEL_OUTSIDE_LENGTH_KEYS,
   GRIDFINITY_LABEL_OUTSIDE_WIDTH_KEYS,
+  MIN_GRIDFINITY_LABEL_LENGTH,
   MIN_GRIDFINITY_LABEL_OUTSIDE_LENGTH,
   MIN_GRIDFINITY_LABEL_OUTSIDE_WIDTH,
   MAX_GRIDFINITY_LABEL_OUTSIDE_WIDTH,
@@ -751,7 +779,7 @@ import {
 import { gridfinityLabelFont, gridfinityLabelTextLeftOut, gridfinityShelfSwapLabel } from "@/lib/gridfinityLabelText";
 import { gridfinityLabelColor } from "@/lib/gridfinityLetterColor";
 import { gridfinitySwapLabelLetterColor } from "@/lib/gridfinitySwapLabelShapes";
-import { hingeLargestConeSize, hingeLargestCornerRadius, hingeMaxLeafThickness, hingeMaxPinDiameter, MAX_HINGE_ANGLE, MIN_HINGE_ANGLE, MAX_HINGE_CLEARANCE, MAX_HINGE_KNUCKLES, MAX_HINGE_SCREW_DIAMETER, MAX_HINGE_SCREW_HOLES, MIN_HINGE_CLEARANCE, MIN_HINGE_KNUCKLES, MIN_HINGE_LEAF_THICKNESS, MIN_HINGE_PIN_DIAMETER, MIN_HINGE_SCREW_DIAMETER, MIN_HINGE_WIDTH, hingePlan, minimumHingeDepth, normalizeHingeAngle, normalizeHingeClearance, normalizeHingeKnuckles, normalizeHingeKnuckleWidth, normalizeHingeLeafThickness, normalizeHingePinDiameter, normalizeHingeScrewDiameter, normalizeHingeScrewHead, normalizeHingeScrewHoles, normalizeHingeSnapGrip, filamentPinGrip, MAX_HINGE_NUT_WIDTH, MAX_HINGE_SNAP_GRIP, MIN_HINGE_SNAP_GRIP } from "@/lib/hingeGeometry";
+import { hingeLargestConeSize, hingeLargestCornerRadius, hingeLeavesCollide, hingeMaxLeafThickness, hingeMaxPinDiameter, MAX_HINGE_ANGLE, MIN_HINGE_ANGLE, MAX_HINGE_CLEARANCE, MAX_HINGE_KNUCKLES, MAX_HINGE_SCREW_DIAMETER, MAX_HINGE_SCREW_HOLES, MIN_HINGE_CLEARANCE, MIN_HINGE_KNUCKLES, MIN_HINGE_LEAF_THICKNESS, MIN_HINGE_PIN_DIAMETER, MIN_HINGE_SCREW_DIAMETER, MIN_HINGE_WIDTH, hingePlan, minimumHingeDepth, normalizeHingeAngle, normalizeHingeClearance, normalizeHingeKnuckles, normalizeHingeKnuckleWidth, normalizeHingeLeafThickness, normalizeHingePinDiameter, normalizeHingeScrewDiameter, normalizeHingeScrewHead, normalizeHingeScrewHoles, normalizeHingeSnapGrip, filamentPinGrip, MAX_HINGE_NUT_WIDTH, MAX_HINGE_SNAP_GRIP, MIN_HINGE_SNAP_GRIP } from "@/lib/hingeGeometry";
 import { useLanguage } from "@/lib/useLanguage";
 import { type GroupHoleChange, groupRoundHoles, holeCircles } from "@/lib/groupHoles";
 import { FOCUS_BAR_ROOM, focusBarOverPanels } from "@/lib/focusMode";
@@ -762,7 +790,7 @@ import { boundsForShapes, meshAabb } from "@/lib/editorMeshCore";
 import { drawnWithManifold, madeToKeep, manifoldFaults, manifoldRevision, measuredForView } from "@/lib/manifoldHandle";
 import { undersideOffsetFromBox } from "@/lib/positionUnderside";
 import { MAX_BUILD_PLATES, plateMiddleOfShapes, plateOffsetOfShape, plateOffsetZOfShape } from "@/lib/buildPlates";
-import { isNonSolidShape, normalizeGroupResize, resizedShapeSize, shapeDepth, shapeHasExtrudeDeform, shapeHasTaper, shapeLocalOffset, shapeOverallFootprintDimensions, shapeSupportsTaper, shapeTaperDimensions, shapeWidth, shapeWithParametricSource } from "@/lib/workplaneShapes";
+import { cleanRotationDegrees, isNonSolidShape, normalizeGroupResize, resizedShapeSize, shapeDepth, shapeHasExtrudeDeform, shapeHasTaper, shapeLocalOffset, shapeOverallFootprintDimensions, shapeSupportsTaper, shapeTaperDimensions, shapeWidth, shapeWithParametricSource } from "@/lib/workplaneShapes";
 import { shapeBeforeEdgeTreatments, tubeBeforeEdgeTreatments } from "@/lib/edgeTreatmentHistory";
 import { edgeHistoryLabel } from "@/lib/edgeHistoryLabel";
 import { MAX_SKETCH_REVOLVE_TURNS, normalizeSketchRevolveSettings } from "@/lib/sketchRevolve";
@@ -785,7 +813,7 @@ import {
 } from "@/lib/trapezohedronShape";
 import { screwBossFootprint, screwBossPlan, screwBossSize, screwBossSizes, normalizeScrewBossFastener, MAX_SCREW_BOSS_GUSSETS, type ScrewBossFastener } from "@/lib/screwBoss";
 import { LATCH_PARTS, latchBox, latchPartSwitch, latchPlan, MAX_LATCH_GRIP, MAX_LATCH_SPACING, MAX_LATCH_WIDTH, MIN_LATCH_GRIP, MIN_LATCH_WIDTH, normalizeLatchPart, type LatchFields } from "@/lib/latchShape";
-import { snapFitCatchBox, snapFitPlan, SNAP_FIT_STRAIN_PLA, SNAP_FIT_STRAIN_TOUGH, type SnapFitPart } from "@/lib/snapFit";
+import { snapFitCatchBox, snapFitDoesNotCatch, snapFitPlan, SNAP_FIT_STRAIN_PLA, SNAP_FIT_STRAIN_TOUGH, type SnapFitPart } from "@/lib/snapFit";
 import { MIN_RIB_FOOT_OVERHANG, MIN_RIB_FOOT_THICKNESS, normalizeRibFootShape, normalizeRibStyle, normalizeRibTop, ribBoxWidth, ribFootSwitch, ribGussetWallKeepingPlace, ribLengthKeepingPatch, ribSize, ribThicknessOnFootPatch } from "@/lib/rib";
 import { torusTessellation } from "@/lib/torusTessellation";
 import { twistUnseen } from "@/lib/twistUnseen";
@@ -922,7 +950,7 @@ import {
 } from "@/lib/bearingGeometry";
 import {
   DEFAULT_EGG_BEAD, EGG_HOLE_SHARE, EGG_PARTS, MAX_EGG_BASE, MAX_EGG_HOLE, MAX_EGG_NECK, MAX_EGG_WALL, MAX_EGG_WIDEST, MIN_EGG_BEAD, MIN_EGG_HALVES_HEIGHT,
-  MIN_EGG_HALVES_WIDTH, MIN_EGG_NECK, MIN_EGG_PITCH, MIN_EGG_SIZE, MIN_EGG_WALL, MIN_EGG_WIDEST, eggFootprint, eggHasHalves, eggLeastSides, eggNeckLimit, eggPlan, eggProportionPatch, eggSides, eggSize, eggWallLimit, normalizeEggSides, MAX_EGG_SIDES,
+  MIN_EGG_HALVES_WIDTH, MIN_EGG_HOLE, MIN_EGG_NECK, MIN_EGG_PITCH, MIN_EGG_SIZE, MIN_EGG_WALL, MIN_EGG_WIDEST, eggFootprint, eggHasHalves, eggLeastSides, eggNeckLimit, eggPlan, eggProportionPatch, eggSides, eggSize, eggWallLimit, normalizeEggSides, MAX_EGG_SIDES,
   eggGapStart, eggPartsPatch, normalizeEggBase, normalizeEggBead, normalizeEggGap, normalizeEggHole, normalizeEggNeck, normalizeEggParts, normalizeEggPitch, normalizeEggWall, normalizeEggWidest, type EggParts,
 } from "@/lib/eggPlan";
 import {
@@ -1263,6 +1291,8 @@ type RangePropertyConfig = {
   /** Highest value the reset arrow sets, where typing more is taken but changes another measure along (Discussion #3169). */
   resetMax?: number;
   step?: number;
+  /** The model snaps this length to its `step` pitch, so the −/+ step buttons keep that pitch instead of 0.1 mm. */
+  stepFixed?: boolean;
   /** What the row starts with on this very shape, where no default is saved. Its reset stays within the row's range. */
   startsWith?: number;
   /** Zusaetzlich zur Sperre des ganzen Objekts, etwa bei automatischen Werten. */
@@ -1411,13 +1441,14 @@ function plainNumber(value: number) {
   return shownNumber(Math.round(value * 100) / 100);
 }
 
-function formatPropertyNumber(value: number, accuracy: MeasurementAccuracy, step: number) {
-  if (step >= 1) return String(Math.round(value));
+/** A field that goes in whole steps shows whole numbers; `keepFraction` shows a fraction all the same (a length set by 0.1 mm). */
+function formatPropertyNumber(value: number, accuracy: MeasurementAccuracy, step: number, keepFraction = false) {
+  if (step >= 1 && !(keepFraction && Math.abs(value - Math.round(value)) >= 1e-6)) return String(Math.round(value));
   return formatMeasurementNumber(value, accuracy, step);
 }
 
 const RELATIVE_SIZE_PROPERTY_IDS = new Set(["width", "height", "length", "diameter", "starOuterSize", "eggWidth", "eggHeight"]);
-const ROTATION_PROPERTY_IDS = new Set(["rotateX", "rotateY", "rotateZ", "sectorAngle", "arrowAngle", "torusAngle", "torusRingAngle", "cylinderAngle", "pulleyGrooveAngle", "boreRotation", "frenchCleatAngle", "vasePot.drainStartAngle", "vaseFloor.drainStartAngle", "vaseFloor.rubberFootStartAngle"]);
+const ROTATION_PROPERTY_IDS = new Set(["rotateX", "rotateY", "rotateZ", "sectorAngle", "arrowAngle", "torusAngle", "torusRingAngle", "cylinderAngle", "pulleyGrooveAngle", "boreRotation", "frenchCleatAngle", "pipeFittingAngle", "vasePot.drainStartAngle", "vaseFloor.drainStartAngle", "vaseFloor.rubberFootStartAngle"]);
 /** How long after the last turn of the wheel a field is kept under the pointer. */
 const WHEEL_ANCHOR_MS = 600;
 
@@ -1439,7 +1470,7 @@ const SKADIS_PATTERN_LABELS: Record<SkadisBoardPattern, MessageKey> = {
 };
 
 /** Property ids whose value is a length in mm, shown and typed in the chosen unit. Built once, not per call. */
-const LENGTH_UNIT_PROPERTIES: ReadonlySet<string> = new Set(["corrugatedThickness", "corrugatedPitch", "gemGirdle", "shapedEdge", "shapedTop", "shapedBottom", "shapedTopRim", "shapedBottomRim", "shapedWall", "turningKnobDiameter", "turningKnobNotchDepth", "turningKnobTipRadius", "turningKnobLength", "turningKnobHubDiameter", "turningKnobArmWidth", "turningKnobArmTipWidth", "turningKnobFluteDepth", "turningKnobCollarHeight", "turningKnobCollarDiameter", "turningKnobChamfer", "turningKnobHexAcrossFlats", "turningKnobHexHoleDiameter", "turningKnobPocketDepth", "turningKnobPocketRoom", "turningKnobInsertDiameter", "turningKnobInsertLength", "turningKnobHoleDepth", "shelfConnectorBoardThickness", "shelfConnectorBoardRight", "shelfConnectorBoardLeft", "shelfConnectorBoardFront", "shelfConnectorBoardBack", "shelfConnectorBoardBottom", "shelfConnectorBoardSide", "shelfConnectorClearance", "shelfConnectorArmLength", "shelfConnectorGripDepth", "shelfConnectorWall", "shelfConnectorBase", "shelfConnectorBraceSize", "shelfConnectorScrewHole", "shelfConnectorScrewHead", "profileBarWeb", "profileBarFlange", "profileBarRadius", "profileBarSlot", "profileBarBore", "profileBarClearance", "profileBarFillPlay", "profileBarSnapPlay", "profileBarSnapGrip", "eggWidth", "eggHeight", "eggWidest", "eggBase", "eggHole", "eggWall", "eggGap", "eggBead", "eggNeck", "eggPitch", "eggToothHeight", "eggCrackAt", "eggCrackWidth", "eggCrackDepth", "energyChainLength", "energyChainPinPlay", "pattiesGap", "pattiesFrame", "pattiesChamfer", "pattiesBase", "pattiesFanTop", "pattiesFanBottom", "pattiesFanSide", "textLineWidth", "textBlockGap", "textEdgeSize", "letterSize", "flushDepth", "iconWidth", "keyringDiameter", "keyringAlong", "keyring2Diameter", "keyring2Along", "positionX", "positionY", "positionZ", "pivotX", "pivotY", "pivotZ", "radius", "length", "width", "height", "bevel", "topRadius", "baseRadius", "headCrown", "headJaw", "headNeck", "headTop", "curvedConeTop", "thickness", "outerDiameter", "innerDiameter", "textRadius", "extrudeTopOffsetX", "extrudeTopOffsetZ", "toothSize", "toothWidth", "gearBacklash", "centerHole", "boreFlat", "boreClearance", "pulleyBeltWidth", "pulleyFlange", "pulleyFlangeRise", "pulleyHubHeight", "pulleyHubDiameter", "pulleyDiameter", "pulleyGrooveDepth", "pulleyGrooveWidth", "pulleyRopeDiameter", "pulleyThrustRingHeight", "pulleyThrustRingDiameter", "bearingBore", "bearingOuterDiameter", "bearingWidth", "bearingClearance", "bearingRidgeDepth", "slotSmallEnd", "slotCentreDistance", "torusTube", "torusWall", "boxFrameX", "boxFrameY", "boxFrameZ", "boxFrameInnerRadius", "boxFrameInnerTop", "boxFrameInnerFront", "boxFrameInnerSide", "sketchLineWidth", "sketchCuttingEdge", "topLength", "topWidth", "bottomLength", "bottomWidth", "diameter", "pitch", "clearance", "axialClearance", "boltClearance", "threadDepth", "threadCoreDiameter", "threadLength", "headHeight", "headDiameter", "nutSize", "wingWidth", "knobNotch", "collarHeight", "collarDiameter", "driveSize", "driveDepth", "chamfer", "chamferBottom", "headChamfer", "wire", "starOuterSize", "starInnerSize", "starOuterFillet", "starInnerFillet", "heartTipFillet", "crescentThickness", "crescentTipFillet", "sectorEndRadius", "honeycombCellSize", "honeycombWallThickness", "honeycombFrameWidth", "windowFrameBorder", "windowFrameDivider", "ladderWidth", "ladderRail", "ladderRung", "platformLength", "platformWidth", "platformThickness", "platformFrame", "platformBar", "platformGap", "platformCrossBar", "platformCrossSpacing", "platformReliefDepth", "platformMinimum", "platformRailHeight", "platformRailThickness", "platformPostSpacing", "platformToeHeight", "platformOpeningWidth", "platformOpeningOffset", "ladderRungSpacing", "ladderFirstRung", "ladderBracketSetback", "ladderBracketThickness", "ladderBracketBottom", "ladderBracketTop", "ladderCageStart", "ladderCageEnd", "ladderCageWidth", "ladderCageDepth", "ladderHoopSpacing", "ladderHoopThickness", "ladderBarThickness", "pipeClampDiameter", "pipeClampPlay", "pipeClampWall", "pipeClampGap", "pipeClampEarLength", "pipeClampDiameter2", "pipeClampSlotWidth", "pipeClampSlotPitch", "pipeClampSlotDepth", "pipeClampSpacerThickness", "cornerFillet", "topBottomFillet", "bentTubeSize", "bentTubeProfileWidth", "bentTubeInner", "bentTubeWall", "bentTubeSegmentLength", "bentTubeBendRadius", "dovetailNeckWidth", "dovetailClearance", "vesaHole", "vesaCorner", "skadisPlate", "skadisClearance", "skadisFillet", "skadisRound", "skadisArm", "skadisArmThickness", "skadisTip", "skadisOpening", "skadisForkGap", "skadisDiameter", "skadisHolder", "skadisWall", "skadisFloor", "skadisCornerRadius", "skadisBoard", "skadisSpacer", "skadisSlotChamfer", "skadisSplitBed", "skadisLabelWidth", "skadisLabelHeight", "skadisLabelThickness", "skadisLabelPartHeight", "skadisNotchWidth", "skadisNotchDepth", "screwBossHole", "screwBossHoleDepth", "screwBossDiameter", "screwBossGussetHeight", "screwBossGussetThickness", "screwBossReach", "snapFitThickness", "snapFitUndercut", "snapFitClearance", "snapFitFoot", "ribLength", "ribThickness", "ribFootThickness", "portClearance", "hingePinDiameter", "hingeLeafThickness", "hingeClearance", "hingeCornerRadius", "hingeScrewDiameter", "hingeScrewSpacing", "hingeScrewAcross", "hingeNutWidth", "hingeSnapGrip", "keyholeHead", "keyholeLength", "keyholeShank", "keyholeLip", "keyholeDepth", "screwHoleShaft", "screwHoleHeadDepth", "screwHoleSlotLength", "screwHoleRecess", "screwHoleChamfer", "screwHoleLengthBelowHead", "knurlDepth", "knurlChamfer", "loftBottomWidth", "loftBottomDepth", "loftTopWidth", "loftTopDepth", "loftBottomCorner", "loftTopCorner", "loftOffsetX", "loftOffsetZ", "loftWall", "loftTopWall", "loftBottomLip", "loftTopLip", "loftSectionHeight", "loftSectionWidth", "loftSectionDepth", "loftSectionCorner", "loftSectionOffsetX", "loftSectionOffsetZ", "gridfinityLabelBackLength", "gridfinityLabelBackOffset", "gridfinityLabelBackWidth", "gridfinityLabelCornerSize", "gridfinityLabelTextSize", "gridfinityLabelFrontLength", "gridfinityLabelFrontOffset", "gridfinityLabelFrontWidth", "gridfinityLabelLeftLength", "gridfinityLabelLeftOffset", "gridfinityLabelLeftWidth", "gridfinityLabelRightLength", "gridfinityLabelRightOffset", "gridfinityLabelRightWidth", "gridfinityScoopRadius", "gridfinityFloorHeight", "gridfinityLipChamfer", "gridfinityWallThickness", "gridfinityDrawerWidth", "gridfinityDrawerDepth", "gridfinityPaddingBack", "gridfinityPaddingFront", "gridfinityPaddingLeft", "gridfinityPaddingRight", "gridfinityOverhangBack", "gridfinityOverhangFront", "gridfinityOverhangLeft", "gridfinityOverhangRight", "gridfinityOverhangChamfer", "gridfinityCornerRadius", "gridfinityBinCornerRadius", "gridfinitySwallowtailClearance", "gridfinityDividerThickness", "gridfinityDividerHeight", "gridfinityDividerPositionX", "gridfinityDividerPositionZ", "gridfinityPartPositionX-0", "gridfinityPartPositionX-1", "gridfinityPartPositionX-2", "gridfinityPartPositionX-3", "gridfinityPartPositionX-4", "gridfinityPartPositionZ-0", "gridfinityPartPositionZ-1", "gridfinityPartPositionZ-2", "gridfinityPartPositionZ-3", "gridfinityPartPositionZ-4", "gridfinityCompartmentLabelWidth", "gridfinityOpeningCornerSize", "gridfinityOpeningDepthBack", "gridfinityOpeningDepthFront", "gridfinityOpeningDepthLeft", "gridfinityOpeningDepthRight", "gridfinityOpeningWidthBack", "gridfinityOpeningWidthFront", "gridfinityOpeningWidthLeft", "gridfinityOpeningWidthRight", "gridfinityOpeningDistanceBack", "gridfinityOpeningDistanceFront", "gridfinityOpeningDistanceLeft", "gridfinityOpeningDistanceRight", "surfaceSpacing", "surfaceDepth", "surfaceFade", "surfaceMargin", "surfaceCrackWidth", "surfaceCrackRecess", "surfaceTextSize", "surfaceCarbonCross", "surfaceBrickHeight", "surfaceBrickJoint", "surfaceBrickPlasterHole", "surfaceBrickPlasterDepth", "surfaceTimberHeight", "surfaceTimberBeam", "surfaceStoneJoint", "surfaceTileGap", "surfaceRingWidth", "surfaceTileHeight", "vase.wall", "vase.bottom", "vase.rimEdgeSize", "vase.baseEdgeSize", "vase.ribDepth", "vase.stripeDepth", "vase.voronoiCell", "vase.voronoiGap", "vase.voronoiDepth", "vase.waveAmplitude", "vaseFloor.drainDiameter", "vaseFloor.drainCenterDiameter", "vaseFloor.drainRingDiameter", "vaseFloor.floorSlope", "vasePot.drainDiameter", "vasePot.drainCenterDiameter", "vasePot.drainRingDiameter", "vasePot.floorSlope", "vasePot.saucerHeight", "vasePot.saucerRise", "vasePot.saucerGap", "vasePot.saucerWall", "vasePot.insertWall", "vasePot.insertStandoff", "vasePot.reservoirHeight", "vasePot.frogHole", "vasePot.tubeDiameter", "vaseParts.saucerRise", "vaseFloor.footHeight", "vaseFloor.rubberFootDiameter", "vaseFloor.rubberFootDepth", "vaseFloor.rubberFootRingDiameter", "vaseFloor.cutoutSize", "vaseFloor.cutoutWeb", "vaseFloor.lampHole", "vaseFloor.puckDiameter", "vaseFloor.lampNotch", "vaseFloor.lampNotchHeight", "vaseFloor.reinforceDepth", "vaseFloor.slitWidth", "vaseFloor.lineWidth", "vasePrint.lineWidth", "vaseParts.legHeight", "vaseParts.legDiameter", "vaseParts.saucerHeight", "vaseParts.saucerGap", "vaseParts.saucerWall", "vaseParts.insertWall", "vaseParts.insertStandoff", "vaseParts.reservoirHeight", "vaseParts.frogHole", "vaseParts.tubeDiameter", "vaseParts.lidClearance", "vaseParts.lidThickness", "vaseParts.lidDepth", "vaseParts.lidHeight", "vaseParts.lidJoint", "vaseParts.threadPitch", "vaseParts.fitClearance", "archPartWidth", "archPartHeight", "archPartRelief", "archPartSmokeDia", "archPartBarWidth", "archPartWall", "archPartClearance", "pictureFrame.artWidth", "pictureFrame.artHeight", "pictureFrame.overlap", "pictureFrame.artThickness", "pictureFrame.matBorder", "pictureFrame.matThickness", "pictureFrame.backerThickness", "pictureFrame.cornerRadius", "pictureFrame.profileWidth", "pictureFrame.profileHeight", "pictureFrame.relief", "pictureFrame.edgeBreak", "pictureFrame.edgeAmplitude", "pictureFrame.edgePitch", "skadisJoinerPlate", "skadisRailDepth", "skadisTClipBoard", "tClipSeatWall", "topFillet", "bottomFillet", "cornerFillet-backLeft", "cornerFillet-backRight", "cornerFillet-frontRight", "cornerFillet-frontLeft", "slopeEnd", "sideDrop", "narrowEnd", "tagBackSize", "tagBackDepth", "nameTagLogoSize", "nameTagFinishedWidth", "letterEdgeSize", "coveRadius", "coveLand", "hingeConeSize", "hingeKnuckleWidth", "latchWidth", "latchGrip", "latchSpacing", "gearRim", "screwHoleHead", "portCorner", "cornerReliefDiameter", "flareBottom", "flareTop", "skadisScrewSpacing", "skadisScrewSize", "skadisPatternRib", "skadisDividerThickness", "skadisDividerHeight", "gridfinityLabelWedgePullBack", "gridfinityLabelWedgePullFront", "gridfinityLabelWedgePullLeft", "gridfinityLabelWedgePullRight", "gridfinityLabelOutsideLengthBack", "gridfinityLabelOutsideLengthFront", "gridfinityLabelOutsideLengthLeft", "gridfinityLabelOutsideLengthRight", "gridfinityLabelOutsideWidthBack", "gridfinityLabelOutsideWidthFront", "gridfinityLabelOutsideWidthLeft", "gridfinityLabelOutsideWidthRight", "houseRoofLength", "houseRoofWidth", "houseRoofOverhang", "houseRoofEdge", "stairsRise", "stairsWidth", "stairsTread", "stairsLanding", "stairsPlank", "stairsStringer", "stairsRailHeight", "stairsRailThickness", "vase.reliefDepth", "vasePattern.reliefDepth", "vasePattern.ribDepth", "vasePattern.waveAmplitude", "vasePattern.stripeDepth", "vasePattern.voronoiDepth", "vasePattern.voronoiCell", "vasePattern.voronoiGap", "vasePatternMore.zoneFade", "vaseLamp.lampBaseHeight", "vaseLamp.lampDisc", "vaseLamp.lampDiscHeight", "vaseLamp.lampHole", "vaseLamp.lampRing", "vaseLamp.lampSpokeWidth", "vaseLamp.lampWallScrew", "vaseLamp.lampBulbDiameter", "vaseLamp.lampBulbLength", "vaseLamp.puckDiameter", "vaseLamp.lampNotch", "vaseLamp.lampNotchHeight", "vaseFloor.lampBaseHeight", "vaseFloor.lampDisc", "vaseFloor.lampDiscHeight", "vaseFloor.lampRing", "vaseFloor.lampSpokeWidth", "vaseFloor.lampWallScrew", "vaseFloor.lampBulbDiameter", "vaseFloor.lampBulbLength", "vasePot.magnetDiameter", "vasePot.magnetHeight", "vasePot.lampWallScrew", "vaseParts.magnetDiameter", "vaseParts.magnetHeight", "vaseParts.lampWallScrew", "surfaceSidingGap", "surfaceRoofWidth", "surfaceRoofGap", "arrowShaft", "arrowHead", "arrowHeadWidth", "brailleDotDiameter", "brailleDotHeight", "brailleDotSpacing", "brailleCellSpacing", "brailleLineSpacing", "braillePlateThickness", "brailleMargin", "brickPitch", "nameTagCableDiameter", "nameTagCableGrip", "marbleTrackMarble", "marbleTrackPlay", "marbleTrackWall", "marbleTrackLength", "marbleTrackRadius", "marbleTrackPinHole"]);
+const LENGTH_UNIT_PROPERTIES: ReadonlySet<string> = new Set(["towerFace", "towerLeg", "towerBrace", "towerHeight", "towerBay", "towerEnd", "towerTaper", "towerPlate", "towerMargin", "towerBolt", "towerPipe", "towerPipeWall", "towerPipeLength", "towerPin", "towerPinLength", "towerPlay", "linearRailLength", "linearRailFirstHole", "linearCarriageAt", "linearSlotGap", "linearClearance", "linearReach", "corrugatedThickness", "corrugatedPitch", "gemGirdle", "shapedEdge", "shapedTop", "shapedBottom", "shapedTopRim", "shapedBottomRim", "shapedWall", "turningKnobDiameter", "turningKnobNotchDepth", "turningKnobTipRadius", "turningKnobLength", "turningKnobHubDiameter", "turningKnobArmWidth", "turningKnobArmTipWidth", "turningKnobFluteDepth", "turningKnobCollarHeight", "turningKnobCollarDiameter", "turningKnobChamfer", "turningKnobHexAcrossFlats", "turningKnobHexHoleDiameter", "turningKnobPocketDepth", "turningKnobPocketRoom", "turningKnobInsertDiameter", "turningKnobInsertLength", "turningKnobHoleDepth", "shelfConnectorBoardThickness", "shelfConnectorBoardRight", "shelfConnectorBoardLeft", "shelfConnectorBoardFront", "shelfConnectorBoardBack", "shelfConnectorBoardBottom", "shelfConnectorBoardSide", "shelfConnectorClearance", "shelfConnectorArmLength", "shelfConnectorGripDepth", "shelfConnectorWall", "shelfConnectorBase", "shelfConnectorBraceSize", "shelfConnectorScrewHole", "shelfConnectorScrewHead", "pipeFittingBendRadius", "pipeFittingWall", "pipeFittingClearance", "pipeFittingEndADiameter", "pipeFittingEndALength", "pipeFittingEndBDiameter", "pipeFittingEndBLength", "pipeFittingEndCDiameter", "pipeFittingEndCLength", "profileBarWeb", "profileBarFlange", "profileBarRadius", "profileBarSlot", "profileBarBore", "profileBarClearance", "profileBarFillPlay", "profileBarSnapPlay", "profileBarSnapGrip", "eggWidth", "eggHeight", "eggWidest", "eggBase", "eggHole", "eggWall", "eggGap", "eggBead", "eggNeck", "eggPitch", "eggToothHeight", "eggCrackAt", "eggCrackWidth", "eggCrackDepth", "energyChainLength", "energyChainPinPlay", "pattiesGap", "pattiesFrame", "pattiesChamfer", "pattiesBase", "pattiesFanTop", "pattiesFanBottom", "pattiesFanSide", "textLineWidth", "textBlockGap", "textEdgeSize", "letterSize", "flushDepth", "iconWidth", "keyringDiameter", "keyringAlong", "keyring2Diameter", "keyring2Along", "positionX", "positionY", "positionZ", "pivotX", "pivotY", "pivotZ", "radius", "length", "width", "height", "bevel", "topRadius", "baseRadius", "headCrown", "headJaw", "headNeck", "headTop", "curvedConeTop", "thickness", "outerDiameter", "innerDiameter", "textRadius", "extrudeTopOffsetX", "extrudeTopOffsetZ", "toothSize", "toothWidth", "gearBacklash", "centerHole", "boreFlat", "boreClearance", "pulleyBeltWidth", "pulleyFlange", "pulleyFlangeRise", "pulleyHubHeight", "pulleyHubDiameter", "pulleyDiameter", "pulleyGrooveDepth", "pulleyGrooveWidth", "pulleyRopeDiameter", "pulleyThrustRingHeight", "pulleyThrustRingDiameter", "bearingBore", "bearingOuterDiameter", "bearingWidth", "bearingClearance", "bearingRidgeDepth", "slotSmallEnd", "slotCentreDistance", "torusTube", "torusWall", "boxFrameX", "boxFrameY", "boxFrameZ", "boxFrameInnerRadius", "boxFrameInnerTop", "boxFrameInnerFront", "boxFrameInnerSide", "sketchLineWidth", "sketchCuttingEdge", "topLength", "topWidth", "bottomLength", "bottomWidth", "diameter", "pitch", "clearance", "axialClearance", "boltClearance", "threadDepth", "threadCoreDiameter", "threadLength", "headHeight", "headDiameter", "nutSize", "wingWidth", "knobNotch", "collarHeight", "collarDiameter", "driveSize", "driveDepth", "chamfer", "chamferBottom", "headChamfer", "wire", "starOuterSize", "starInnerSize", "starOuterFillet", "starInnerFillet", "heartTipFillet", "crescentThickness", "crescentTipFillet", "sectorEndRadius", "honeycombCellSize", "honeycombWallThickness", "honeycombFrameWidth", "windowFrameBorder", "windowFrameDivider", "ladderWidth", "ladderRail", "ladderRung", "platformLength", "platformWidth", "platformThickness", "platformFrame", "platformBar", "platformGap", "platformCrossBar", "platformCrossSpacing", "platformReliefDepth", "platformMinimum", "platformRailHeight", "platformRailThickness", "platformPostSpacing", "platformToeHeight", "platformOpeningWidth", "platformOpeningOffset", "ladderRungSpacing", "ladderFirstRung", "ladderBracketSetback", "ladderBracketThickness", "ladderBracketBottom", "ladderBracketTop", "ladderCageStart", "ladderCageEnd", "ladderCageWidth", "ladderCageDepth", "ladderHoopSpacing", "ladderHoopThickness", "ladderBarThickness", "pipeClampDiameter", "pipeClampPlay", "pipeClampWall", "pipeClampGap", "pipeClampEarLength", "pipeClampDiameter2", "pipeClampSlotWidth", "pipeClampSlotPitch", "pipeClampSlotDepth", "pipeClampSpacerThickness", "cornerFillet", "topBottomFillet", "bentTubeSize", "bentTubeProfileWidth", "bentTubeInner", "bentTubeWall", "bentTubeSegmentLength", "bentTubeBendRadius", "dovetailNeckWidth", "dovetailClearance", "vesaHole", "vesaCorner", "skadisPlate", "skadisClearance", "skadisFillet", "skadisRound", "skadisArm", "skadisArmThickness", "skadisTip", "skadisOpening", "skadisForkGap", "skadisDiameter", "skadisHolder", "skadisWall", "skadisFloor", "skadisCornerRadius", "skadisBoard", "skadisSpacer", "skadisSlotChamfer", "skadisSplitBed", "skadisLabelWidth", "skadisLabelHeight", "skadisLabelThickness", "skadisLabelPartHeight", "skadisNotchWidth", "skadisNotchDepth", "screwBossHole", "screwBossHoleDepth", "screwBossDiameter", "screwBossGussetHeight", "screwBossGussetThickness", "screwBossReach", "snapFitThickness", "snapFitUndercut", "snapFitClearance", "snapFitFoot", "ribLength", "ribThickness", "ribFootThickness", "portClearance", "hingePinDiameter", "hingeLeafThickness", "hingeClearance", "hingeCornerRadius", "hingeScrewDiameter", "hingeScrewSpacing", "hingeScrewAcross", "hingeNutWidth", "hingeSnapGrip", "keyholeHead", "keyholeLength", "keyholeShank", "keyholeLip", "keyholeDepth", "screwHoleShaft", "screwHoleHeadDepth", "screwHoleSlotLength", "screwHoleRecess", "screwHoleChamfer", "screwHoleLengthBelowHead", "knurlDepth", "knurlChamfer", "loftBottomWidth", "loftBottomDepth", "loftTopWidth", "loftTopDepth", "loftBottomCorner", "loftTopCorner", "loftOffsetX", "loftOffsetZ", "loftWall", "loftTopWall", "loftBottomLip", "loftTopLip", "loftSectionHeight", "loftSectionWidth", "loftSectionDepth", "loftSectionCorner", "loftSectionOffsetX", "loftSectionOffsetZ", "gridfinityLabelBackLength", "gridfinityLabelBackOffset", "gridfinityLabelBackWidth", "gridfinityLabelCornerSize", "gridfinityLabelTextSize", "gridfinityLabelFrontLength", "gridfinityLabelFrontOffset", "gridfinityLabelFrontWidth", "gridfinityLabelLeftLength", "gridfinityLabelLeftOffset", "gridfinityLabelLeftWidth", "gridfinityLabelRightLength", "gridfinityLabelRightOffset", "gridfinityLabelRightWidth", "gridfinityScoopRadius", "gridfinityFloorHeight", "gridfinityLipChamfer", "gridfinityWallThickness", "gridfinityDrawerWidth", "gridfinityDrawerDepth", "gridfinityPaddingBack", "gridfinityPaddingFront", "gridfinityPaddingLeft", "gridfinityPaddingRight", "gridfinityOverhangBack", "gridfinityOverhangFront", "gridfinityOverhangLeft", "gridfinityOverhangRight", "gridfinityOverhangChamfer", "gridfinityCornerRadius", "gridfinityBinCornerRadius", "gridfinitySwallowtailClearance", "gridfinityDividerThickness", "gridfinityDividerHeight", "gridfinityDividerPositionX", "gridfinityDividerPositionZ", "gridfinityPartPositionX-0", "gridfinityPartPositionX-1", "gridfinityPartPositionX-2", "gridfinityPartPositionX-3", "gridfinityPartPositionX-4", "gridfinityPartPositionZ-0", "gridfinityPartPositionZ-1", "gridfinityPartPositionZ-2", "gridfinityPartPositionZ-3", "gridfinityPartPositionZ-4", "gridfinityCompartmentLabelWidth", "gridfinityOpeningCornerSize", "gridfinityOpeningDepthBack", "gridfinityOpeningDepthFront", "gridfinityOpeningDepthLeft", "gridfinityOpeningDepthRight", "gridfinityOpeningWidthBack", "gridfinityOpeningWidthFront", "gridfinityOpeningWidthLeft", "gridfinityOpeningWidthRight", "gridfinityOpeningDistanceBack", "gridfinityOpeningDistanceFront", "gridfinityOpeningDistanceLeft", "gridfinityOpeningDistanceRight", "surfaceSpacing", "surfaceDepth", "surfaceFade", "surfaceMargin", "surfaceCrackWidth", "surfaceCrackRecess", "surfaceTextSize", "surfaceCarbonCross", "surfaceBrickHeight", "surfaceBrickJoint", "surfaceBrickPlasterHole", "surfaceBrickPlasterDepth", "surfaceTimberHeight", "surfaceTimberBeam", "surfaceStoneJoint", "surfaceTileGap", "surfaceRingWidth", "surfaceTileHeight", "vase.wall", "vase.bottom", "vase.rimEdgeSize", "vase.baseEdgeSize", "vase.ribDepth", "vase.stripeDepth", "vase.voronoiCell", "vase.voronoiGap", "vase.voronoiDepth", "vase.waveAmplitude", "vaseFloor.drainDiameter", "vaseFloor.drainCenterDiameter", "vaseFloor.drainRingDiameter", "vaseFloor.floorSlope", "vasePot.drainDiameter", "vasePot.drainCenterDiameter", "vasePot.drainRingDiameter", "vasePot.floorSlope", "vasePot.saucerHeight", "vasePot.saucerRise", "vasePot.saucerGap", "vasePot.saucerWall", "vasePot.insertWall", "vasePot.insertStandoff", "vasePot.reservoirHeight", "vasePot.frogHole", "vasePot.tubeDiameter", "vaseParts.saucerRise", "vaseFloor.footHeight", "vaseFloor.rubberFootDiameter", "vaseFloor.rubberFootDepth", "vaseFloor.rubberFootRingDiameter", "vaseFloor.cutoutSize", "vaseFloor.cutoutWeb", "vaseFloor.lampHole", "vaseFloor.puckDiameter", "vaseFloor.lampNotch", "vaseFloor.lampNotchHeight", "vaseFloor.reinforceDepth", "vaseFloor.slitWidth", "vaseFloor.lineWidth", "vasePrint.lineWidth", "vaseParts.legHeight", "vaseParts.legDiameter", "vaseParts.saucerHeight", "vaseParts.saucerGap", "vaseParts.saucerWall", "vaseParts.insertWall", "vaseParts.insertStandoff", "vaseParts.reservoirHeight", "vaseParts.frogHole", "vaseParts.tubeDiameter", "vaseParts.lidClearance", "vaseParts.lidThickness", "vaseParts.lidDepth", "vaseParts.lidHeight", "vaseParts.lidJoint", "vaseParts.threadPitch", "vaseParts.fitClearance", "archPartWidth", "archPartHeight", "archPartRelief", "archPartSmokeDia", "archPartBarWidth", "archPartWall", "archPartClearance", "pictureFrame.artWidth", "pictureFrame.artHeight", "pictureFrame.overlap", "pictureFrame.artThickness", "pictureFrame.matBorder", "pictureFrame.matThickness", "pictureFrame.backerThickness", "pictureFrame.cornerRadius", "pictureFrame.profileWidth", "pictureFrame.profileHeight", "pictureFrame.relief", "pictureFrame.edgeBreak", "pictureFrame.edgeAmplitude", "pictureFrame.edgePitch", "skadisJoinerPlate", "skadisRailDepth", "skadisTClipBoard", "tClipSeatWall", "topFillet", "bottomFillet", "cornerFillet-backLeft", "cornerFillet-backRight", "cornerFillet-frontRight", "cornerFillet-frontLeft", "slopeEnd", "sideDrop", "narrowEnd", "tagBackSize", "tagBackDepth", "nameTagLogoSize", "nameTagFinishedWidth", "letterEdgeSize", "coveRadius", "coveLand", "hingeConeSize", "hingeKnuckleWidth", "latchWidth", "latchGrip", "latchSpacing", "gearRim", "screwHoleHead", "portCorner", "cornerReliefDiameter", "flareBottom", "flareTop", "skadisScrewSpacing", "skadisScrewSize", "skadisPatternRib", "skadisDividerThickness", "skadisDividerHeight", "gridfinityLabelWedgePullBack", "gridfinityLabelWedgePullFront", "gridfinityLabelWedgePullLeft", "gridfinityLabelWedgePullRight", "gridfinityLabelOutsideLengthBack", "gridfinityLabelOutsideLengthFront", "gridfinityLabelOutsideLengthLeft", "gridfinityLabelOutsideLengthRight", "gridfinityLabelOutsideWidthBack", "gridfinityLabelOutsideWidthFront", "gridfinityLabelOutsideWidthLeft", "gridfinityLabelOutsideWidthRight", "houseRoofLength", "houseRoofWidth", "houseRoofOverhang", "houseRoofEdge", "stairsRise", "stairsWidth", "stairsTread", "stairsLanding", "stairsPlank", "stairsStringer", "stairsRailHeight", "stairsRailThickness", "vase.reliefDepth", "vasePattern.reliefDepth", "vasePattern.ribDepth", "vasePattern.waveAmplitude", "vasePattern.stripeDepth", "vasePattern.voronoiDepth", "vasePattern.voronoiCell", "vasePattern.voronoiGap", "vasePatternMore.zoneFade", "vaseLamp.lampBaseHeight", "vaseLamp.lampDisc", "vaseLamp.lampDiscHeight", "vaseLamp.lampHole", "vaseLamp.lampRing", "vaseLamp.lampSpokeWidth", "vaseLamp.lampWallScrew", "vaseLamp.lampBulbDiameter", "vaseLamp.lampBulbLength", "vaseLamp.puckDiameter", "vaseLamp.lampNotch", "vaseLamp.lampNotchHeight", "vaseFloor.lampBaseHeight", "vaseFloor.lampDisc", "vaseFloor.lampDiscHeight", "vaseFloor.lampRing", "vaseFloor.lampSpokeWidth", "vaseFloor.lampWallScrew", "vaseFloor.lampBulbDiameter", "vaseFloor.lampBulbLength", "vasePot.magnetDiameter", "vasePot.magnetHeight", "vasePot.lampWallScrew", "vaseParts.magnetDiameter", "vaseParts.magnetHeight", "vaseParts.lampWallScrew", "surfaceSidingGap", "surfaceRoofWidth", "surfaceRoofGap", "arrowShaft", "arrowHead", "arrowHeadWidth", "brailleDotDiameter", "brailleDotHeight", "brailleDotSpacing", "brailleCellSpacing", "brailleLineSpacing", "braillePlateThickness", "brailleMargin", "brickPitch", "nameTagCableDiameter", "nameTagCableGrip", "marbleTrackMarble", "marbleTrackPlay", "marbleTrackWall", "marbleTrackLength", "marbleTrackRadius", "marbleTrackPinHole"]);
 
 export function propertyUsesLengthUnit(key: string) {
   return LENGTH_UNIT_PROPERTIES.has(key);
@@ -2552,8 +2583,8 @@ function skadisPartProperties(
     return [
       skadisPartChoice(shape, onUpdate, workspace),
       typeRow,
-      { id: "width", label: t("prop.width"), value: columns * OPEN_GRID_PITCH, min: OPEN_GRID_PITCH, max: MAX_OPEN_GRID_CELLS * OPEN_GRID_PITCH, step: OPEN_GRID_PITCH, hint: t("skadis.openGridLayoutHint", { columns, rows, screws: lite ? openGridScrewNodes(columns, rows).length : 0 }), onChange: (value) => setWidth(cells(value)) },
-      { id: "height", label: t("prop.height"), value: rows * OPEN_GRID_PITCH, min: OPEN_GRID_PITCH, max: MAX_OPEN_GRID_CELLS * OPEN_GRID_PITCH, step: OPEN_GRID_PITCH, onChange: (value) => setHeight(cells(value)) },
+      { id: "width", label: t("prop.width"), value: columns * OPEN_GRID_PITCH, min: OPEN_GRID_PITCH, max: MAX_OPEN_GRID_CELLS * OPEN_GRID_PITCH, step: OPEN_GRID_PITCH, stepFixed: true, hint: t("skadis.openGridLayoutHint", { columns, rows, screws: lite ? openGridScrewNodes(columns, rows).length : 0 }), onChange: (value) => setWidth(cells(value)) },
+      { id: "height", label: t("prop.height"), value: rows * OPEN_GRID_PITCH, min: OPEN_GRID_PITCH, max: MAX_OPEN_GRID_CELLS * OPEN_GRID_PITCH, step: OPEN_GRID_PITCH, stepFixed: true, onChange: (value) => setHeight(cells(value)) },
     ];
   }
 
@@ -2704,10 +2735,11 @@ function skadisPartProperties(
         min: acrossOpen ? SKADIS_OPEN_PERIOD : 30,
         max: 2000,
         step: acrossOpen ? SKADIS_OPEN_PERIOD : undefined,
+        stepFixed: acrossOpen,
         hint: t("skadis.boardLayoutHint", { slots: layout.slots.length, screws: layout.screws.length }),
         onChange: (value) => setWidth(acrossOpen ? skadisOpenBoardSize(value) : value),
       },
-      { id: "height", label: t("prop.height"), value: shape.height, min: upOpen ? SKADIS_OPEN_PERIOD : 30, max: 2000, step: upOpen ? SKADIS_OPEN_PERIOD : undefined, onChange: (value) => setHeight(upOpen ? skadisOpenBoardSize(value) : value) },
+      { id: "height", label: t("prop.height"), value: shape.height, min: upOpen ? SKADIS_OPEN_PERIOD : 30, max: 2000, step: upOpen ? SKADIS_OPEN_PERIOD : undefined, stepFixed: upOpen, onChange: (value) => setHeight(upOpen ? skadisOpenBoardSize(value) : value) },
       {
         id: "skadisBoard",
         label: t("prop.skadisBoard"),
@@ -2997,7 +3029,7 @@ function skadisHookCountRow(shape: WorkplaneShape, layout: SkadisLayout, slots: 
     id: "skadisHookCount",
     label: t("prop.skadisHookCount"),
     value: layout.columns.length,
-    min: 0,
+    min: shape.skadisHookCount === undefined ? 1 : 0,
     max: Math.min(slots, most),
     typedMax: most,
     step: 1,
@@ -4020,6 +4052,74 @@ function getShapePropertiesWithAppLimits(
     ];
   }
 
+  if (shape.kind === "latticeTower") {
+    // Discussion #3211: every measure builds the part anew and its box follows, the middle of its foot staying in place.
+    const layout = latticeTowerLayout(shape);
+    const settings = layout.settings;
+    const set = (change: LatticeTowerFields) => onUpdate(latticeTowerSettingsPatch(shape, change));
+    const range = (key: LatticeTowerNumberKey, label: MessageKey, step: number, max: number, hint?: string, showHint?: boolean): ShapePropertyConfig => ({
+      id: key,
+      label: t(label),
+      value: settings[key],
+      min: LATTICE_TOWER_LIMITS[key].min,
+      max,
+      typedMax: LATTICE_TOWER_LIMITS[key].max,
+      step,
+      hint,
+      showHint,
+      onChange: (value) => set({ [key]: normalizeLatticeTowerNumber(key, value) }),
+    });
+    const select = (key: LatticeTowerChoiceKey, label: MessageKey): ShapePropertyConfig => ({
+      type: "select",
+      id: key,
+      label: t(label),
+      value: settings[key],
+      options: LATTICE_TOWER_CHOICES[key].map((value) => ({ value, label: t(`latticeTower.${value}` as MessageKey) })),
+      onChange: (value) => set({ [key]: value }),
+    });
+    const warned = (warning: (typeof layout.warnings)[number]) => layout.warnings.includes(warning);
+    const part = settings.towerPart;
+    const lattice = part === "section" || part === "top";
+    const legHint = [
+      ...(warned("narrowed") ? [t("latticeTower.narrowed")] : []),
+      ...(warned("thin") ? [t("latticeTower.thin", { width: lenText(LATTICE_TOWER_THIN, 2) })] : []),
+    ].join(" ") || undefined;
+    return [
+      select("towerPart", "latticeTower.part"),
+      select("towerPlan", "latticeTower.plan"),
+      range("towerFace", "latticeTower.face", 0.5, 150),
+      range("towerLeg", "latticeTower.leg", 0.1, 20, legHint, Boolean(legHint)),
+      ...(lattice
+        ? [
+            select("towerBracing", "latticeTower.bracing"),
+            range("towerBrace", "latticeTower.brace", 0.1, 10),
+            range("towerHeight", "latticeTower.height", 1, 250),
+            range("towerBay", "latticeTower.bay", 1, 150, layout.bays ? t("latticeTower.summary", { bays: layout.bays, height: lenText(Math.round(layout.bayHeight * 100) / 100, 2) }) : undefined, true),
+            range("towerEnd", "latticeTower.end", 0.5, 60),
+          ]
+        : [
+            range("towerPlate", "latticeTower.plate", 0.1, 20),
+            range("towerMargin", "latticeTower.margin", 0.5, 40),
+          ]),
+      ...(part === "top" ? [range("towerTaper", "latticeTower.taper", 1, 120)] : []),
+      ...(part === "basePlate" ? [range("towerBolt", "latticeTower.bolt", 0.1, 12, warned("noBolts") ? t("latticeTower.noBolts") : undefined, warned("noBolts"))] : []),
+      ...(part === "top" || part === "topPlate"
+        ? [
+            range("towerPipe", "latticeTower.pipe", 0.1, 60),
+            range("towerPipeWall", "latticeTower.pipeWall", 0.1, 10),
+            range("towerPipeLength", "latticeTower.pipeLength", 0.5, 80),
+          ]
+        : []),
+      range("towerPin", "latticeTower.pin", 0.1, 15, warned("noPins") ? t("latticeTower.noPins") : t("latticeTower.pinHint"), true),
+      ...(settings.towerPin > 0
+        ? [
+            range("towerPinLength", "latticeTower.pinLength", 0.5, 30),
+            range("towerPlay", "latticeTower.play", 0.05, 1),
+          ]
+        : []),
+    ];
+  }
+
   if (shape.kind === "gratingPlatform") {
     // Discussion #2637: every measure builds the platform anew and its box follows, the deck's middle staying in place.
     const layout = gratingPlatformLayout(shape);
@@ -4133,9 +4233,9 @@ function getShapePropertiesWithAppLimits(
       id: key,
       label: t(label),
       value: settings[key],
-      min: key === "brickPlates" ? platesLimits.min : BRICK_LIMITS[key].min,
+      min: key === "brickPlates" ? platesLimits.min : key === "brickLength" && type === "gear" ? BRICK_GEAR_MIN_SIZE : BRICK_LIMITS[key].min,
       max,
-      typedMax: key === "brickPlates" ? platesLimits.max : BRICK_LIMITS[key].max,
+      typedMax: key === "brickArm" ? max : key === "brickPlates" ? platesLimits.max : BRICK_LIMITS[key].max,
       step,
       hint,
       showHint,
@@ -4769,6 +4869,180 @@ function getShapePropertiesWithAppLimits(
         },
       );
     }
+
+    return rows;
+  }
+
+  if (shape.kind === "pipeFitting") {
+    // Parametric pipe fitting (Discussion #3212): elbow, tee, and wye with independent socket/spigot ends.
+    const plan = pipeFittingPlan(pipeFittingFieldsOf(shape));
+    const applyPf: ShapeInspectorUpdate = (edits) => onUpdate(pipeFittingResolvedPatch(shape, edits));
+    const angleBounds = pipeFittingAngleBounds(plan.type);
+    const connOptions = PIPE_FITTING_CONNECTIONS.map((value) => ({
+      value,
+      label: t(`pipeFitting.connection.${value}` as MessageKey),
+    }));
+
+    const rows: ShapePropertyConfig[] = [
+      {
+        type: "select",
+        id: "pipeFittingType",
+        label: t("prop.pipeFittingType"),
+        value: plan.type,
+        options: PIPE_FITTING_TYPES.map((value) => ({
+          value,
+          label: t(`pipeFitting.type.${value}` as MessageKey),
+        })),
+        onChange: (value) => applyPf({ pipeFittingType: normalizePipeFittingType(value) }),
+      },
+    ];
+
+    if (plan.type !== "tee") {
+      rows.push({
+        id: "pipeFittingAngle",
+        label: t("prop.pipeFittingAngle"),
+        value: plan.angle,
+        min: angleBounds.min,
+        max: angleBounds.max,
+        typedMax: angleBounds.max,
+        step: 1,
+        onChange: (value) => applyPf({ pipeFittingAngle: value }),
+      });
+    }
+
+    if (plan.type === "elbow") {
+      rows.push({
+        id: "pipeFittingBendRadius",
+        label: t("prop.pipeFittingBendRadius"),
+        value: plan.bendRadius,
+        min: plan.limits.minBendRadius,
+        max: plan.limits.maxBendRadius,
+        typedMax: plan.limits.maxBendRadius,
+        step: 0.01,
+        onChange: (value) => applyPf({ pipeFittingBendRadius: value }),
+      });
+    }
+
+    const endDiameterRow = (end: typeof plan.ends.a, id: "pipeFittingEndADiameter" | "pipeFittingEndBDiameter" | "pipeFittingEndCDiameter", label: MessageKey): RangePropertyConfig => {
+      const isSpigot = end.connection === "spigot";
+      const minD = isSpigot ? plan.limits.minSpigotDiameter : PIPE_FITTING_MIN_DIAMETER;
+      return {
+        id,
+        label: t(label),
+        value: end.diameter,
+        min: minD,
+        max: PIPE_FITTING_MAX_DIAMETER,
+        typedMax: PIPE_FITTING_MAX_DIAMETER,
+        step: 0.01,
+        hint: isSpigot
+          ? t("prop.pipeFittingDiameterSpigotHint", { min: lenText(minD, 2) })
+          : t("prop.pipeFittingDiameterSocketHint"),
+        showHint: isSpigot && end.diameter <= minD + 0.01,
+        onChange: (value) => applyPf({ [id]: value }),
+      };
+    };
+
+    rows.push(
+      {
+        type: "select",
+        id: "pipeFittingEndAConnection",
+        label: t("prop.pipeFittingEndA"),
+        value: plan.ends.a.connection,
+        options: connOptions,
+        wide: true,
+        onChange: (value) => applyPf({ pipeFittingEndAConnection: normalizePipeFittingConnection(value) }),
+      },
+      { ...endDiameterRow(plan.ends.a, "pipeFittingEndADiameter", "prop.pipeFittingEndADiameter"), id: "pipeFittingEndADiameter" },
+      {
+        id: "pipeFittingEndALength",
+        label: t("prop.pipeFittingEndALength"),
+        value: plan.ends.a.length,
+        min: PIPE_FITTING_MIN_LENGTH,
+        max: PIPE_FITTING_MAX_LENGTH,
+        typedMax: PIPE_FITTING_MAX_LENGTH,
+        step: 0.01,
+        onChange: (value) => applyPf({ pipeFittingEndALength: value }),
+      },
+      {
+        type: "select",
+        id: "pipeFittingEndBConnection",
+        label: t(plan.type === "elbow" ? "prop.pipeFittingEndBOutlet" : "prop.pipeFittingEndBTop"),
+        value: plan.ends.b.connection,
+        options: connOptions,
+        wide: true,
+        onChange: (value) => applyPf({ pipeFittingEndBConnection: normalizePipeFittingConnection(value) }),
+      },
+      { ...endDiameterRow(plan.ends.b, "pipeFittingEndBDiameter", "prop.pipeFittingEndBDiameter"), id: "pipeFittingEndBDiameter" },
+      {
+        id: "pipeFittingEndBLength",
+        label: t("prop.pipeFittingEndBLength"),
+        value: plan.ends.b.length,
+        min: PIPE_FITTING_MIN_LENGTH,
+        max: PIPE_FITTING_MAX_LENGTH,
+        typedMax: PIPE_FITTING_MAX_LENGTH,
+        step: 0.01,
+        onChange: (value) => applyPf({ pipeFittingEndBLength: value }),
+      },
+    );
+    if (plan.type !== "elbow") {
+      rows.push(
+        {
+          type: "select",
+          id: "pipeFittingEndCConnection",
+          label: t("prop.pipeFittingEndC"),
+          value: plan.ends.c.connection,
+          options: connOptions,
+          wide: true,
+          onChange: (value) => applyPf({ pipeFittingEndCConnection: normalizePipeFittingConnection(value) }),
+        },
+        { ...endDiameterRow(plan.ends.c, "pipeFittingEndCDiameter", "prop.pipeFittingEndCDiameter"), id: "pipeFittingEndCDiameter" },
+        {
+          id: "pipeFittingEndCLength",
+          label: t("prop.pipeFittingEndCLength"),
+          value: plan.ends.c.length,
+          min: PIPE_FITTING_MIN_LENGTH,
+          max: PIPE_FITTING_MAX_LENGTH,
+          typedMax: PIPE_FITTING_MAX_LENGTH,
+          step: 0.01,
+          onChange: (value) => applyPf({ pipeFittingEndCLength: value }),
+        },
+      );
+    }
+
+    const clearanceLimited = plan.limits.hasSpigot && plan.limits.maxClearance < PIPE_FITTING_MAX_CLEARANCE;
+    const wallLimited = plan.limits.hasSpigot && plan.limits.maxWall < PIPE_FITTING_MAX_WALL;
+
+    rows.push(
+      {
+        id: "pipeFittingClearance",
+        label: t("prop.pipeFittingClearance"),
+        value: plan.clearance,
+        min: PIPE_FITTING_MIN_CLEARANCE,
+        max: plan.limits.maxClearance,
+        typedMax: plan.limits.maxClearance,
+        step: 0.01,
+        hint: clearanceLimited
+          ? t("prop.pipeFittingSpigotLimitHint", { max: lenText(plan.limits.maxClearance, 2) })
+          : t("prop.pipeFittingClearanceHint"),
+        showHint: clearanceLimited,
+        onChange: (value) => applyPf({ pipeFittingClearance: value }),
+      },
+      {
+        id: "pipeFittingWall",
+        label: t("prop.pipeFittingWall"),
+        value: plan.wall,
+        min: PIPE_FITTING_MIN_WALL,
+        max: plan.limits.maxWall,
+        typedMax: plan.limits.maxWall,
+        step: 0.01,
+        hint: wallLimited
+          ? t("prop.pipeFittingSpigotLimitHint", { max: lenText(plan.limits.maxWall, 2) })
+          : t("prop.pipeFittingWallHint"),
+        showHint: wallLimited,
+        note: t("pipeFitting.smallestPassage", { value: lenText(plan.smallestPassage, 2) }),
+        onChange: (value) => applyPf({ pipeFittingWall: value }),
+      },
+    );
 
     return rows;
   }
@@ -6750,7 +7024,7 @@ function getShapePropertiesWithAppLimits(
         const length = gridfinityLabelLength(fields, wall);
         properties.push(
           { id: keys.width, label: t("prop.gridfinityLabelWidth"), value: gridfinityLabelWidth(fields, wall), min: MIN_GRIDFINITY_LABEL_WIDTH, max: Math.max(MIN_GRIDFINITY_LABEL_WIDTH, maxWidth), step: 0.5, onChange: (value) => onUpdate({ [keys.width]: clamp(value, MIN_GRIDFINITY_LABEL_WIDTH, limits.across) }) },
-          { id: keys.length, label: t("prop.gridfinityLabelLength"), value: Math.min(length, limits.length), min: 0, max: limits.length, step: 1, hint: t("gridfinity.labelLengthHint"), onChange: (value) => onUpdate({ [keys.length]: clamp(value, 0, limits.length) }) },
+          { id: keys.length, label: t("prop.gridfinityLabelLength"), value: Math.min(length, limits.length), min: 0, max: limits.length, step: 1, gap: { from: 0, to: MIN_GRIDFINITY_LABEL_LENGTH, typedUp: true }, hint: t("gridfinity.labelLengthHint"), onChange: (value) => onUpdate({ [keys.length]: clamp(value, 0, limits.length) }) },
         );
         if (limits.offset > 0) {
           properties.push({ id: keys.offset, label: t("prop.gridfinityLabelOffset"), value: clamp(shape[keys.offset] ?? 0, -limits.offset, limits.offset), min: -limits.offset, max: limits.offset, step: 1, onChange: (value) => onUpdate({ [keys.offset]: value }) });
@@ -6858,7 +7132,7 @@ function getShapePropertiesWithAppLimits(
       const labelLetters = swapLabels.filter((label) => label.text).map((label) => ({ text: label.text, height: label.room.height }));
       const lettered = [...shelfLetters, ...labelLetters];
       if (lettered.length > 0) {
-        properties.push({ ...textFontProperty({ ...shape, font: gridfinityLabelFont(fields), text: lettered[0].text }, (patch) => onUpdate({ gridfinityLabelFont: patch.font })), id: "gridfinityLabelFont" });
+        properties.push({ ...textFontProperty({ ...shape, font: gridfinityLabelFont(fields), text: lettered[0].text }, (patch) => onUpdate({ gridfinityLabelFont: patch.font }), false, { text: lettered.map((entry) => entry.text).join("\n"), font: gridfinityLabelFont(fields), multiline: true }), id: "gridfinityLabelFont" });
         // The letters in a colour of their own, for a 3MF (#1308); picking the bin's own colour clears it. Letters that all
         // went to swappable labels show against the plate unless a colour is set for them, which may be the bin's own
         // (Discussion #2509).
@@ -6972,6 +7246,7 @@ function getShapePropertiesWithAppLimits(
         min: 0,
         max: 100,
         step: 0.5,
+        gap: { from: 0, to: 1, typedUp: true },
         hint: t("prop.hingeKnuckleWidthHint"),
         onChange: (value: number) => onUpdate({ hingeKnuckleWidth: normalizeHingeKnuckleWidth(value) }),
       }]),
@@ -7087,7 +7362,7 @@ function getShapePropertiesWithAppLimits(
           onChange: (value: number) => onUpdate({ hingeScrewAcross: value > 0 ? value : undefined }),
         },
       ] : []),
-      { id: "hingeAngle", label: t("prop.hingeAngle"), value: plan.angle, min: MIN_HINGE_ANGLE, max: MAX_HINGE_ANGLE, step: 1, onChange: (value) => onUpdate({ hingeAngle: normalizeHingeAngle(value) }) },
+      { id: "hingeAngle", label: t("prop.hingeAngle"), value: plan.angle, min: MIN_HINGE_ANGLE, max: MAX_HINGE_ANGLE, step: 1, warning: hingeLeavesCollide(plan) ? t("prop.hingeAngleCollide") : undefined, onChange: (value) => onUpdate({ hingeAngle: normalizeHingeAngle(value) }) },
       {
         id: "hingeClearance",
         label: t("prop.hingeClearance"),
@@ -7416,7 +7691,7 @@ function getShapePropertiesWithAppLimits(
     properties.push(
       { id: "snapFitRetainAngle", label: t("prop.snapFitRetainAngle"), value: plan.retain, min: 30, max: 90, step: 1, hint: t("snapFit.retainHint"), onChange: (value) => onUpdate(plan.part === "catch" ? { snapFitRetainAngle: value, ...snapFitCatchBox(plan.undercut, value) } : { snapFitRetainAngle: value }) },
     );
-    if (plan.part === "both") properties.push({ id: "snapFitClearance", label: t("prop.snapFitClearance"), value: plan.clearance, min: 0, max: 2, step: 0.05, showHint: plan.limited.clearance, hint: withLimit(plan.limited.clearance, limitedTo(plan.clearance)), onChange: (value) => onUpdate({ snapFitClearance: value }) });
+    if (plan.part === "both") properties.push({ id: "snapFitClearance", label: t("prop.snapFitClearance"), value: plan.clearance, min: 0, max: 2, step: 0.05, showHint: plan.limited.clearance, hint: withLimit(plan.limited.clearance, limitedTo(plan.clearance)), warning: snapFitDoesNotCatch(plan) ? t("snapFit.noCatch") : undefined, onChange: (value) => onUpdate({ snapFitClearance: value }) });
     if (plan.part !== "catch") properties.push({ id: "snapFitFoot", label: t("prop.snapFitFoot"), value: plan.foot, min: 0, max: Math.max(0.5, shape.height / 3), step: 0.1, hint: t("snapFit.footHint"), onChange: (value) => onUpdate({ snapFitFoot: value }) });
     return properties;
   }
@@ -7921,11 +8196,13 @@ function getShapePropertiesWithAppLimits(
         min: 0,
         max: Math.min(MAX_EGG_HOLE, plan.eggWidth * EGG_HOLE_SHARE),
         step: 0.5,
+        gap: { from: 0, to: MIN_EGG_HOLE, typedUp: true },
         hint: t("prop.eggHoleHint"),
         onChange: (value) => applyEgg({ eggHole: normalizeEggHole(value) }),
       },
       ...(inHalves ? [
         { id: "eggWall", label: t("prop.bentTubeWall"), value: plan.wall, min: Math.min(MIN_EGG_WALL, eggWallLimit(plan)), max: Math.min(MAX_EGG_WALL, eggWallLimit(plan)), step: 0.1, hint: t("prop.eggWallHint"), onChange: (value: number) => applyEgg({ eggWall: normalizeEggWall(value) }) },
+        { type: "toggle" as const, id: "eggPointedCeiling", label: t("prop.eggPointedCeiling"), value: plan.pointedCeiling, hint: t("prop.eggPointedCeilingHint"), showHint: true, onChange: (value: boolean) => applyEgg({ eggPointedCeiling: value }) },
       ] : []),
       ...(joint ? [
         // On a hinge the neck is as long as the knuckles are high.
@@ -9831,7 +10108,7 @@ function getShapePropertiesWithAppLimits(
       ? t("patties.tooManyHint")
       : result.figures === 0
         ? t(fixed ? "patties.noFiguresFixedHint" : "patties.noFiguresHint")
-        : t("patties.figuresHint", { count: String(result.figures), share: String(Math.round(result.share * 100)) });
+        : tPlural(result.figures, "patties.figuresHintOne", "patties.figuresHint", { share: String(Math.round(result.share * 100)) });
     const resultHint = settings.pattern === "pegboard" ? `${t("patties.pegboardHint")} ${countHint}` : countHint;
     const vessel = pattiesFan(settings);
     const sidesLabel: Partial<Record<PattiesSettings["pattern"], MessageKey>> = {
@@ -10552,7 +10829,7 @@ function getShapePropertiesWithAppLimits(
           onUpdate({ text: nextText, ...sized, ...(shift ? { x: shape.x + shift.x, z: shape.z + shift.z } : {}) });
         },
       },
-      textFontProperty(shape, onUpdate, true),
+      textFontProperty(shape, onUpdate, true, shape.textLogo?.draw === "only" ? false : undefined),
       // The letter size (#215): how big the letters are seen from above, as on a name tag; Height is the thickness.
       { id: "letterSize", label: t("nameTag.letterSize"), value: textLetterSize(shape), min: MIN_LETTER_SIZE, max: 60, typedMax: MAX_LETTER_SIZE, step: 0.5, hint: t("nameTag.letterSizeHint"), onChange: (size) => onUpdate(textLetterSizePatch(shape, size)) },
       { id: "height", label: t("prop.height"), value: shape.height, min: MIN_SHAPE_SIZE, max: 40, hint: t("prop.textHeightHint"), onChange: setHeight },
@@ -10674,6 +10951,7 @@ function getShapePropertiesWithAppLimits(
           id: "textInward",
           // A column of upright letters (#981) runs along the circle's left side, or its right side with this on.
           label: ownPath ? t("prop.textPathOtherSide") : shape.textVertical ? t("prop.textInwardColumn") : t("prop.textInward"),
+          hint: t(ownPath ? "prop.textPathOtherSideHint" : shape.textVertical ? "prop.textInwardColumnHint" : "prop.textInwardHint"),
           value: Boolean(shape.textInward),
           onChange: (textInward: boolean) => onUpdate({ textInward }),
         } satisfies ShapePropertyConfig]),
@@ -10932,12 +11210,31 @@ function sketchFillProperties(profile: SketchProfile, onUpdate: ShapeInspectorUp
   ];
 }
 
+/** A hint naming characters the font lacks and draws "?" for, or undefined when all are there. */
+function missingFontHint(
+  text: string,
+  fontName: string | undefined,
+  options?: { vertical?: boolean; multiline?: boolean },
+): string | undefined {
+  if (!text.trim()) return undefined;
+  ensureJapaneseGlyphs(text);
+  const { characters, more } = missingFontCharacters(text, fontName, options);
+  if (!characters.length) return undefined;
+  const chars = `${characters.join(", ")}${more ? ", …" : ""}`;
+  return tPlural(more ? characters.length + 1 : characters.length, "prop.textMissingChar", "prop.textMissingChars", { chars });
+}
+
 /**
  * The text's font: the built-in ones, then the fonts of one's own this browser keeps or the open
  * design brought along, and "Your own fonts …" to add one. A font the design names but nobody
  * has here shows as missing; its text is drawn in Multilanguage meanwhile.
  */
-function textFontProperty(shape: WorkplaneShape, onUpdate: ShapeInspectorUpdate, previewFont = false): ShapePropertyConfig {
+function textFontProperty(
+  shape: WorkplaneShape,
+  onUpdate: ShapeInspectorUpdate,
+  previewFont = false,
+  missing?: { text?: string; font?: string; vertical?: boolean; multiline?: boolean } | false,
+): ShapePropertyConfig {
   const current = shape.font ?? "Multilanguage";
   // The words of the text itself, so the list shows how they will look.
   const sample = typeof shape.text === "string" ? shape.text : "";
@@ -10949,6 +11246,13 @@ function textFontProperty(shape: WorkplaneShape, onUpdate: ShapeInspectorUpdate,
   ];
   if (!options.some((option) => option.value === current)) options.push({ value: current, label: textFontLabel(current) ?? t("font.missing"), group: own });
   options.push({ value: FONT_MANAGER_OPTION, label: t("font.manage"), group: own });
+  const missingWarning = missing === false
+    ? undefined
+    : missingFontHint(
+        missing?.text ?? sample,
+        missing?.font ?? current,
+        { vertical: missing?.vertical ?? Boolean(shape.textVertical), multiline: missing?.multiline },
+      );
   return {
     type: "select",
     id: "font",
@@ -10957,6 +11261,7 @@ function textFontProperty(shape: WorkplaneShape, onUpdate: ShapeInspectorUpdate,
     options,
     fontSample: sample,
     previewFont,
+    ...(missingWarning ? { warning: missingWarning } : {}),
     onChange: (font) => {
       if (font === FONT_MANAGER_OPTION) requestFontManager();
       else onUpdate({ font });
@@ -10997,7 +11302,7 @@ function surfaceTextFontOptions(current: string): SelectPropertyOption[] {
 /** The wording of the three plain measures, in the language shown now. */
 const MEASURE_LABELS = () => ({ width: t("prop.width"), height: t("prop.height"), length: t("prop.length") });
 
-function getShapeProperties(shape: WorkplaneShape, onUpdate: ShapeInspectorUpdate, workspace: WorkplaneWorkspaceSettings, view: ShapePropertyView = NO_PROPERTY_VIEW): ShapePropertyConfig[] {
+export function getShapeProperties(shape: WorkplaneShape, onUpdate: ShapeInspectorUpdate, workspace: WorkplaneWorkspaceSettings, view: ShapePropertyView = NO_PROPERTY_VIEW): ShapePropertyConfig[] {
   const customLimit = workspace.shapeCustomizations[shape.kind]?.maxDimension;
   // A body turned by right angles names its measures by the way they run now (#230).
   const oriented = orientedMeasures(shape);
@@ -11132,6 +11437,8 @@ export function ShapeInspector({
   sbcBoard,
   fan,
   stepperMotor,
+  linearRail,
+  linearCarriage,
   foldingHandle,
   frenchCleat,
   energyChain,
@@ -11270,6 +11577,8 @@ export function ShapeInspector({
   fan?: FanControls | null;
   /** The stepper motor card's wiring, for a stepper motor; null for anything else. */
   stepperMotor?: StepperMotorControls | null;
+  linearRail?: LinearRailControls | null;
+  linearCarriage?: LinearCarriageControls | null;
   /** The folding handle card's wiring (Discussion #1897), for a folding handle; null for anything else. */
   foldingHandle?: FoldingHandleControls | null;
   frenchCleat?: FrenchCleatControls | null;
@@ -11311,7 +11620,7 @@ export function ShapeInspector({
   // here (a cut group shows one mesh, so only groups whose parts stay apart). Up to a dozen, so the card stays short.
   // A name tag's or an icon tag's layers have their colours in the tag's own card (#215): not shown twice. A fan's
   // parts are its openings and screw holes drawn on it, coloured to show them: nothing to pick there (Discussion #1962).
-  const partColors = !shape.hole && !shape.layeredText && !shape.layeredIcon && !shape.fan && !shape.stepperMotor && !shape.foldingHandle && !shape.frenchCleat && !shape.energyChain && groupShowsPartColors(shape) && (shape.groupOperation === "bundle" || !shape.importedMesh)
+  const partColors = !shape.hole && !shape.layeredText && !shape.layeredIcon && !shape.fan && !shape.stepperMotor && !shape.linearRail && !shape.linearCarriage && !shape.foldingHandle && !shape.frenchCleat && !shape.energyChain && groupShowsPartColors(shape) && (shape.groupOperation === "bundle" || !shape.importedMesh)
     ? (shape.groupedShapes ?? [])
         .filter((part) => !part.hole && !isNonSolidShape(part))
         .slice(0, PART_COLOR_LIMIT + 1)
@@ -11880,15 +12189,21 @@ export function ShapeInspector({
   // The body's turn about X, Y and Z, as it is drawn. A new angle turns it
   // about its centre, or about its own pivot if it has one.
   const turnTo = (patch: Pick<Partial<WorkplaneShape>, "rotation" | "rotationX" | "rotationZ">) => {
+    // Clean the typed angles first so the pivot compensation matches the exact angles stored by cleanShapePatch.
+    const cleaned: Pick<Partial<WorkplaneShape>, "rotation" | "rotationX" | "rotationZ"> = {
+      ...(patch.rotation !== undefined ? { rotation: cleanRotationDegrees(patch.rotation) } : {}),
+      ...(patch.rotationX !== undefined ? { rotationX: cleanRotationDegrees(patch.rotationX) } : {}),
+      ...(patch.rotationZ !== undefined ? { rotationZ: cleanRotationDegrees(patch.rotationZ) } : {}),
+    };
     const before = shapePivotWorld(shape);
-    const turned = { ...shape, ...patch };
+    const turned = { ...shape, ...cleaned };
     const after = shapePivotWorld(turned);
     if (!before || !after) {
-      onUpdate(patch);
+      onUpdate(cleaned);
       return;
     }
     onUpdate({
-      ...patch,
+      ...cleaned,
       x: shape.x + before.x - after.x,
       z: shape.z + before.z - after.z,
       elevation: (shape.elevation ?? 0) + before.y - after.y,
@@ -11986,6 +12301,17 @@ export function ShapeInspector({
     if (name !== undefined) onUpdate(typedNamePatch(shape, name));
     setNameDraft(null);
   };
+  const flushNameDraftRef = useRef(() => {});
+  flushNameDraftRef.current = () => {
+    if (activeNameDraft === null) return;
+    const name = renamedShapeName(shape, activeNameDraft);
+    if (name !== undefined) onUpdate(typedNamePatch(shape, name));
+  };
+  useEffect(() => {
+    const onFlush = () => flushNameDraftRef.current();
+    window.addEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+    return () => window.removeEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+  }, []);
 
   useEffect(() => () => onInteractionActiveChange?.(false), [onInteractionActiveChange]);
   // The snap grid control belongs to the inspector only while it is docked and open.
@@ -12124,6 +12450,8 @@ export function ShapeInspector({
       {shape.kind === "archPart" ? <ArchPartCard key={`arch-part-${shape.id}`} shape={shape} disabled={frozen} onUpdate={onUpdate} onAddCutout={onArchPartCutout} /> : null}
       {fan ? <FanCard key={`fan-${shape.id}`} shapeId={shape.id} controls={fan} workspace={workspace} disabled={frozen} onInteractionActiveChange={onInteractionActiveChange} /> : null}
       {stepperMotor ? <StepperMotorCard key={`stepper-motor-${shape.id}`} shapeId={shape.id} controls={stepperMotor} workspace={workspace} disabled={frozen} onInteractionActiveChange={onInteractionActiveChange} /> : null}
+      {linearRail ? <LinearRailCard key={`linear-rail-${shape.id}`} shapeId={shape.id} controls={linearRail} workspace={workspace} disabled={frozen} onInteractionActiveChange={onInteractionActiveChange} /> : null}
+      {linearCarriage ? <LinearCarriageCard key={`linear-carriage-${shape.id}`} shapeId={shape.id} controls={linearCarriage} workspace={workspace} disabled={frozen} onInteractionActiveChange={onInteractionActiveChange} /> : null}
       {sbcBoard ? <SbcBoardCard key={`sbc-board-${shape.id}`} shapeId={shape.id} controls={sbcBoard} workspace={workspace} disabled={frozen} onInteractionActiveChange={onInteractionActiveChange} /> : null}
       {referenceImage ? <ReferenceImageCard key={`reference-image-${shape.id}`} shapeId={shape.id} controls={referenceImage} workspace={workspace} locked={frozen} onInteractionActiveChange={onInteractionActiveChange} /> : null}
       {iconTag?.isTag ? (
@@ -12443,7 +12771,7 @@ export function ShapeInspector({
       ) : null}
 
       {onTextBlock ? (
-        <TextBlockCard key={`lines-${shape.id}`} shapeId={shape.id} text={shape.text ?? ""} workspace={workspace} disabled={frozen} onTextBlock={onTextBlock} onInteractionActiveChange={onInteractionActiveChange} />
+        <TextBlockCard key={`lines-${shape.id}`} shapeId={shape.id} text={shape.text ?? ""} font={shape.font} workspace={workspace} disabled={frozen} onTextBlock={onTextBlock} onInteractionActiveChange={onInteractionActiveChange} />
       ) : null}
 
       {cylinderToEllipsePatch(shape) ? (
@@ -12462,7 +12790,8 @@ export function ShapeInspector({
       ) : null}
 
       {/* Every part of a plain shape's properties leads to the guide's section about them; the special shapes keep the answers of their own (#424). */}
-      <div className={`property-card ${propertiesOpen ? "" : "collapsed"}`} data-help-section-all={guideSectionForShape(shape) === "shapeSettings" ? "shapeSettings" : undefined}>
+      {/* A linear rail and its carriage are true to size: their own card holds all there is to set. */}
+      {linearRail || linearCarriage ? null : <div className={`property-card ${propertiesOpen ? "" : "collapsed"}`} data-help-section-all={guideSectionForShape(shape) === "shapeSettings" ? "shapeSettings" : undefined}>
         <button
           className="property-card-header"
           type="button"
@@ -12781,10 +13110,12 @@ export function ShapeInspector({
             ) : null}
           </div>
         ) : null}
-      </div>
+      </div>}
       {shape.kind === "gridfinity" ? (
         <GridfinityCompartmentsCard shape={shape} workspace={workspace} locked={frozen} defaults={propertyDefaults?.compartments} onUpdate={onUpdate} onInteractionActiveChange={onInteractionActiveChange} />
       ) : null}
+      {/* A carriage on its rail stands and turns as the rail does; where on it is in its own card. */}
+      {linearCarriage?.slide ? null : <>
       <div className={`property-card ${positionOpen ? "" : "collapsed"}`}>
         <button
           className="property-card-header"
@@ -12854,6 +13185,7 @@ export function ShapeInspector({
           </div>
         ) : null}
       </div>
+      </>}
       {shape.kind === "bentTube" && !shape.bentTubeLid ? (
         <BentTubeSegmentsCard
           key={`bent-tube-segments-${shape.id}`}
@@ -13281,6 +13613,8 @@ export function CompactMeasureField({ label, value, min, max, workspace, disable
   const inputRef = useRef<HTMLInputElement>(null);
   const editingTargetRef = useRef<string | null>(null);
   const holdInteraction = useInteractionHold(onInteractionActiveChange, disabled);
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Math.max(safeMin, Number.isFinite(max) ? max : safeMin);
   const step = displayStepFromMillimeters(0.1, workspace);
   const shown = formatPropertyNumber(millimetersToDisplay(value, workspace), workspace.accuracy, step);
   const [draft, setDraftState] = useState<string | null>(null);
@@ -13291,8 +13625,16 @@ export function CompactMeasureField({ label, value, min, max, workspace, disable
     setDraftState(next);
   };
   const openedWithRef = useRef<string | null>(null);
+  const prevValueRef = useRef(value);
   // Escape leaves the field: its blur runs at once, with the text typed still in this render's draft, and must not hand it on.
   const cancelledRef = useRef(false);
+  useEffect(() => {
+    const changed = !Object.is(prevValueRef.current, value);
+    prevValueRef.current = value;
+    if (!changed || draftRef.current === null || draftRef.current !== openedWithRef.current) return;
+    openedWithRef.current = shown;
+    setDraft(shown);
+  }, [value, shown]);
   useEffect(() => {
     if (editingTargetRef.current === null || editingTargetRef.current === targetId) return;
     editingTargetRef.current = null;
@@ -13309,7 +13651,7 @@ export function CompactMeasureField({ label, value, min, max, workspace, disable
     openedWithRef.current = null;
     setDraft(null);
   }, [disabled]);
-  const set = (display: number) => onChange(clamp(displayToMillimeters(display, workspace), min, max));
+  const set = (display: number) => onChange(clamp(displayToMillimeters(display, workspace), safeMin, safeMax));
   const commit = () => {
     editingTargetRef.current = null;
     holdInteraction(false);
@@ -13327,6 +13669,22 @@ export function CompactMeasureField({ label, value, min, max, workspace, disable
     const parsed = parseLengthInput(currentDraft, workspace);
     if (currentDraft !== baseline && Number.isFinite(parsed)) set(parsed);
   };
+  const flushCompactDraftRef = useRef(() => {});
+  flushCompactDraftRef.current = () => {
+    if (disabled || cancelledRef.current || draftRef.current === null) return;
+    const currentDraft = draftRef.current;
+    const baseline = openedWithRef.current ?? shown;
+    if (currentDraft === baseline) return;
+    const parsed = parseLengthInput(currentDraft, workspace);
+    if (!Number.isFinite(parsed)) return;
+    set(parsed);
+    openedWithRef.current = currentDraft;
+  };
+  useEffect(() => {
+    const onFlush = () => flushCompactDraftRef.current();
+    window.addEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+    return () => window.removeEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+  }, []);
   return (
     <input
       ref={inputRef}
@@ -13367,7 +13725,7 @@ export function CompactMeasureField({ label, value, min, max, workspace, disable
           const current = Number.isFinite(parsed) ? parsed : millimetersToDisplay(value, workspace);
           const next = Math.round((current + (event.key === "ArrowUp" ? step : -step)) * 1e6) / 1e6;
           set(next);
-          const nextShown = formatPropertyNumber(millimetersToDisplay(clamp(displayToMillimeters(next, workspace), min, max), workspace), workspace.accuracy, step);
+          const nextShown = formatPropertyNumber(millimetersToDisplay(clamp(displayToMillimeters(next, workspace), safeMin, safeMax), workspace), workspace.accuracy, step);
           openedWithRef.current = nextShown;
           setDraft(nextShown);
         }
@@ -13416,9 +13774,10 @@ export function NameListFields({ disabled, onTextTags, onInteractionActiveChange
  * lined up on the left, the middle or the right, each line the same size or smaller than the last. The field starts
  * with the text's own words as the first line.
  */
-export function TextBlockCard({ shapeId, text, workspace, disabled, onTextBlock, onInteractionActiveChange }: {
+export function TextBlockCard({ shapeId, text, font, workspace, disabled, onTextBlock, onInteractionActiveChange }: {
   shapeId: string;
   text: string;
+  font?: string;
   workspace: WorkplaneWorkspaceSettings;
   disabled: boolean;
   onTextBlock: (lines: string[], options: TextBlockOptions) => void;
@@ -13434,6 +13793,7 @@ export function TextBlockCard({ shapeId, text, workspace, disabled, onTextBlock,
   const [gap, setGap] = useState(DEFAULT_TEXT_BLOCK_GAP);
   const [step, setStep] = useState(100);
   const lines = textBlockLines(value);
+  const missingHint = open ? missingFontHint(value, font, { multiline: true }) : undefined;
   const properties: ShapePropertyConfig[] = [
     {
       type: "select",
@@ -13467,6 +13827,7 @@ export function TextBlockCard({ shapeId, text, workspace, disabled, onTextBlock,
             />
             <small>{t("textBlock.linesHint", { max: MAX_TEXT_BLOCK_LINES })}</small>
           </label>
+          {missingHint ? <p className="property-hint property-warning" role="status">{missingHint}</p> : null}
           <ShapePropertyRows properties={properties} workspace={workspace} disabled={disabled} onInteractionActiveChange={onInteractionActiveChange} />
           <button className="inspector-action-button" type="button" disabled={disabled || lines.length < 2} onClick={() => onTextBlock(lines, { align, gap, step })}>
             <AlignCenter size={17} strokeWidth={2.5} />
@@ -13657,13 +14018,18 @@ export function TagBackFields({ shapeId, back, layers, flush, font, followsTag, 
   const writeRef = useRef(write);
   writeRef.current = write;
   // The tag is built again a moment after typing stops, and at once when the box is left.
-  const typed = (text: string) => {
-    setDraft(text);
+  const waitingWriteRef = useRef(() => {});
+  const writeLater = (run: () => void, ms: number) => {
+    waitingWriteRef.current = run;
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       timer.current = null;
-      writeRef.current(text);
-    }, 350);
+      run();
+    }, ms);
+  };
+  const typed = (text: string) => {
+    setDraft(text);
+    writeLater(() => writeRef.current(text), 350);
   };
   const settle = () => {
     if (timer.current !== null) {
@@ -13672,21 +14038,35 @@ export function TagBackFields({ shapeId, back, layers, flush, font, followsTag, 
     }
     write(draft);
   };
+  const flushTagBackRef = useRef(() => {});
+  flushTagBackRef.current = () => {
+    if (disabled || timer.current === null) return;
+    // What waits, not the render's own values: a size typed is handed on by its field a moment before, in this same round.
+    window.clearTimeout(timer.current);
+    timer.current = null;
+    waitingWriteRef.current();
+  };
+  useEffect(() => {
+    const onFlush = () => flushTagBackRef.current();
+    window.addEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+    return () => window.removeEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+  }, []);
   // A slider shows its value at once; the tag is built again once it rests a moment, not at every step of a drag.
   const change = (patch: Partial<typeof kept>) => {
     const settings = { ...kept, ...patch };
     setKept(settings);
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      timer.current = null;
-      writeRef.current(draft, settings);
-    }, 250);
+    writeLater(() => writeRef.current(draft, settings), 250);
   };
   const empty = !tagBackLines(draft).length;
   // The font of the back: the tag's own unless another is picked here ("" in the list), shown in the words of the text.
-  const fontProperty = textFontProperty({ font: kept.ownFont ?? (followsTag ? "" : undefined), text: tagBackLines(draft)[0] ?? "" } as WorkplaneShape, (patch) => {
-    if (typeof patch.font === "string") change({ ownFont: patch.font || undefined });
-  });
+  const fontProperty = textFontProperty(
+    { font: kept.ownFont ?? (followsTag ? "" : undefined), text: tagBackLines(draft)[0] ?? "" } as WorkplaneShape,
+    (patch) => {
+      if (typeof patch.font === "string") change({ ownFont: patch.font || undefined });
+    },
+    false,
+    empty ? false : { text: draft, font: kept.ownFont ?? font ?? "Multilanguage", multiline: true },
+  );
   if (followsTag && fontProperty.type === "select") fontProperty.options = [{ value: "", label: t("tagBack.fontSame") }, ...fontProperty.options.filter((option) => option.value !== "")];
   return (
     <div className="tag-back">
@@ -14126,7 +14506,7 @@ function NameTagCard({
     ?? spreadSameSideKeyrings(first, second, alongLimit(first), alongLimit(second));
   const properties: ShapePropertyConfig[] = [
     { type: "text", id: "nameTagText", label: t("prop.text"), value: source.text ?? "TEXT", maxLength: MAX_TEXT_LENGTH, onChange: (text) => onLayerText({ text: limitedText(text) }) },
-    textFontProperty(source, (patch) => { if (typeof patch.font === "string") onLayerText({ font: patch.font }); }),
+    textFontProperty(source, (patch) => { if (typeof patch.font === "string") onLayerText({ font: patch.font }); }, false, source.textLogo?.draw === "only" ? false : undefined),
     { id: "letterSize", label: t("nameTag.letterSize"), value: textLetterSize(source), min: MIN_LETTER_SIZE, max: 60, typedMax: MAX_LETTER_SIZE, step: 0.5, hint: t("nameTag.letterSizeHint"), onChange: (letterSize) => onLayerText({ letterSize }) },
     ...(finishedNow !== null ? [{ id: "nameTagFinishedWidth", label: t("iconTag.iconWidth"), value: finishedNow, min: finishedAt(MIN_LETTER_SIZE)!, max: finishedAt(60)!, typedMax: finishedAt(MAX_LETTER_SIZE)!, step: 0.5, hint: t("nameTag.finishedWidthHint"), onChange: (finished: number) => { const letterSize = nameTagLetterSizeFor(source, layers, finished, MIN_LETTER_SIZE, MAX_LETTER_SIZE); if (letterSize !== null) onLayerText({ letterSize }); } } satisfies ShapePropertyConfig] : []),
     ...(source.textCurved ? [] : [{ type: "toggle", id: "nameTagVertical", label: t("prop.textVertical"), value: Boolean(source.textVertical), onChange: (vertical: boolean) => onLayerText({ vertical }) } satisfies ShapePropertyConfig]),
@@ -14575,16 +14955,18 @@ function SbcBoardCard({ shapeId, controls, workspace, disabled, onInteractionAct
 }
 
 /** The folding handle card's wiring (Discussion #1897): the mount and measures it was made with, and making it again with others. */
-/** The pictures the marked words of the energy chain's print hint show in a bubble. */
-const ENERGY_CHAIN_TIPS: Record<string, { label: MessageKey; pictures: string[] }> = {
+/** The pictures the marked words of a print hint show in a bubble: the energy chain's and the linear carriage's. */
+const ENERGY_CHAIN_TIPS: Record<string, { label: MessageKey; pictures: string[]; hungarian?: true }> = {
   // Where to paint the support, and the piece sliced with it.
   wall: { label: "energyChain.tip.wall", pictures: ["assets/editor/energy-chain/support-end-piece.webp", "assets/editor/energy-chain/sliced-end-piece.webp"] },
   pin: { label: "energyChain.tip.pin", pictures: ["assets/editor/energy-chain/support-last-link.webp", "assets/editor/energy-chain/sliced-last-link.webp"] },
-  settings: { label: "energyChain.tip.settings", pictures: ["assets/editor/energy-chain/support-settings-hu.webp"] },
+  settings: { label: "energyChain.tip.settings", pictures: ["assets/editor/energy-chain/support-settings-hu.webp"], hungarian: true },
+  standing: { label: "linearCarriage.tip.standing", pictures: ["assets/editor/linear-rail/standing.webp"] },
+  bridge: { label: "linearCarriage.tip.bridge", pictures: ["assets/editor/linear-rail/bridge-flow-hu.webp", "assets/editor/linear-rail/bridge-speed-hu.webp"], hungarian: true },
 };
 
 /**
- * A print hint whose {wall}, {pin} and {settings} stand for words drawn in another colour, underlined with dots: pointed
+ * A print hint whose {wall}, {pin}, {settings} and so on stand for words drawn in another colour, underlined with dots: pointed
  * at, or tapped, they show their picture in a bubble. A language whose text leaves one out shows no picture for it.
  */
 function openTipFor(word: HTMLElement, pictures: number) {
@@ -14634,14 +15016,14 @@ function EnergyChainTipText({ text }: { text: string }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [openKey]);
-  const parts = text.split(/\{(wall|pin|settings)\}/);
+  const parts = text.split(/\{(wall|pin|settings|standing|bridge)\}/);
   return (
     <span ref={rootRef}>
       {parts.map((part, index) => {
         if (index % 2 === 0) return part;
         const tip = ENERGY_CHAIN_TIPS[part];
-        // The settings picture shows Bambu Studio in Hungarian: other languages get the plain word.
-        if (part === "settings" && getLanguage() !== "hu") return <span key={index}>{t(tip.label)}</span>;
+        // The settings pictures show Bambu Studio in Hungarian: other languages get the plain word.
+        if (tip.hungarian && getLanguage() !== "hu") return <span key={index}>{t(tip.label)}</span>;
         return (
           <span
             key={index}
@@ -14795,6 +15177,7 @@ function EnergyChainCard({ shapeId, controls, workspace, disabled, onInteraction
             min={minLength}
             max={maxLength}
             step={spec.P}
+            stepFixed
             workspace={workspace}
             disabled={disabled}
             onChange={(value) => regenerate({ links: linksForLength(settings.size, settings.ends, value) })}
@@ -15244,6 +15627,125 @@ function StepperMotorCard({ shapeId, controls, workspace, disabled, onInteractio
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The linear rail card's wiring; `carriages` is how many sit on it. */
+export type LinearRailControls = {
+  settings: LinearRailSettings;
+  hole: boolean;
+  carriages: number;
+  onChange: (settings: LinearRailSettings) => void;
+  onCarriage: (on: boolean) => void;
+};
+
+/** The carriage card's wiring; `slide` is where it can go on its rail, `fits` whether there is a rail to put it on. */
+export type LinearCarriageControls = {
+  settings: LinearCarriageSettings;
+  hole: boolean;
+  slide: { min: number; max: number; at: number } | null;
+  fits: boolean;
+  onChange: (settings: LinearCarriageSettings) => void;
+  onRail: (on: boolean) => void;
+};
+
+type LinearCardProps<Controls> = {
+  shapeId: string;
+  controls: Controls;
+  workspace: WorkplaneWorkspaceSettings;
+  disabled: boolean;
+  onInteractionActiveChange?: (active: boolean) => void;
+};
+
+/** The frame both cards stand in: their name, what they are, and the rows. */
+function LinearPartCard({ id, title, hint, testId, children }: { id: string; title: string; hint: string; testId: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className={`property-card name-tag-card ${open ? "" : "collapsed"}`}>
+      <button className="property-card-header" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((current) => !current)}>
+        <span>{title}</span>
+        <ChevronUp className={open ? "" : "collapsed"} size={25} strokeWidth={2.8} />
+      </button>
+      {open ? <p className="name-tag-hint">{hint}</p> : null}
+      {open ? <div className="property-list name-tag-body" id={id} data-testid={testId}>{children}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * The linear rail card: size, length, where the first hole is, its carriage, then for cutting the room round it and how
+ * far its screw holes reach on behind it. The room only counts once it is a hole; until then it is greyed out.
+ */
+function LinearRailCard({ shapeId, controls, workspace, disabled, onInteractionActiveChange }: LinearCardProps<LinearRailControls>) {
+  const { settings, hole } = controls;
+  const change = (patch: Partial<LinearRailSettings>) => {
+    const next = normalizeLinearRailSettings({ ...settings, ...patch });
+    if (next && JSON.stringify(next) !== JSON.stringify(settings)) controls.onChange(next);
+  };
+  const row = { workspace, disabled, onInteractionActiveChange };
+  const holes = linearRailHoles(settings);
+  const first = linearFirstHoleRange(settings.size);
+  return (
+    <LinearPartCard id={`linear-rail-${shapeId}`} title={t("shape.linearRail")} hint={t("linearRail.cardHint")} testId="linear-rail-card">
+      <SelectProperty
+        type="select"
+        label={t("linearRail.size")}
+        value={settings.size}
+        options={LINEAR_RAIL_ORDER.map((size) => ({ value: size, label: LINEAR_RAIL_LABELS[size] }))}
+        disabled={disabled}
+        onChange={(value) => change({ size: value as LinearRailSize })}
+      />
+      <RangeProperty id="linearRailLength" label={t("prop.length")} value={settings.length} min={MIN_LINEAR_RAIL_LENGTH} max={SLIDER_LINEAR_RAIL_LENGTH} typedMax={MAX_LINEAR_RAIL_LENGTH} step={LINEAR_RAIL_LENGTH_STEP} {...row} onChange={(length) => change({ length })} />
+      <ToggleProperty label={t("linearRail.centred")} value={settings.firstHole === undefined} disabled={disabled} onChange={(on) => change({ firstHole: on ? undefined : Math.min(first.max, Math.max(first.min, holes[0])) })} />
+      {settings.firstHole !== undefined ? (
+        <RangeProperty id="linearRailFirstHole" label={t("linearRail.firstHole")} value={settings.firstHole} min={first.min} max={first.max} step={0.1} {...row} onChange={(firstHole) => change({ firstHole })} />
+      ) : null}
+      <p className="name-tag-hint">{t("linearRail.holesHint", { count: holes.length, first: formatInspectorLength(holes[0], workspace, 2), last: formatInspectorLength(settings.length - holes[holes.length - 1], workspace, 2) })}</p>
+      <ToggleProperty label={t("linearRail.carriage")} value={controls.carriages > 0} disabled={disabled} onChange={controls.onCarriage} />
+      <p className="name-tag-hint">{t(controls.carriages > 0 ? "linearRail.carriageOnHint" : "linearRail.carriageOffHint")}</p>
+      <RangeProperty id="linearClearance" label={t("stepperMotor.clearance")} value={settings.clearance} min={0} max={MAX_LINEAR_CLEARANCE} step={0.05} {...row} disabled={disabled || !hole} onChange={(clearance) => change({ clearance })} />
+      <p className="name-tag-hint">{t(hole ? "linearRail.clearanceHint" : "linearRail.clearanceSolid")}</p>
+      <RangeProperty id="linearReach" label={t("stepperMotor.screwReach")} value={settings.holeReach ?? 0} min={0} max={MAX_LINEAR_REACH} step={0.5} {...row} onChange={(holeReach) => change({ holeReach })} />
+      <p className="name-tag-hint">{t("linearRail.reachHint")}</p>
+    </LinearPartCard>
+  );
+}
+
+/** The carriage card: which one, whether it sits on a rail and where on it, then the same two for cutting. */
+function LinearCarriageCard({ shapeId, controls, workspace, disabled, onInteractionActiveChange }: LinearCardProps<LinearCarriageControls>) {
+  const { settings, slide, hole } = controls;
+  const change = (patch: Partial<LinearCarriageSettings>) => {
+    const next = normalizeLinearCarriageSettings({ ...settings, ...patch });
+    if (next && JSON.stringify(next) !== JSON.stringify(settings)) controls.onChange(next);
+  };
+  const row = { workspace, disabled, onInteractionActiveChange };
+  const sizes = slide ? [settings.size] : LINEAR_RAIL_ORDER;
+  return (
+    <LinearPartCard id={`linear-carriage-${shapeId}`} title={t("shape.linearCarriage")} hint={t("linearCarriage.cardHint")} testId="linear-carriage-card">
+      <SelectProperty
+        type="select"
+        label={t("linearRail.size")}
+        value={`${settings.size}-${settings.type}`}
+        options={sizes.flatMap((size) => LINEAR_CARRIAGE_TYPES.map((type) => ({ value: `${size}-${type}`, label: linearCarriageLabel(size, type) })))}
+        disabled={disabled}
+        onChange={(value) => {
+          const [size, type] = value.split("-") as [LinearRailSize, LinearCarriageType];
+          change({ size, type });
+        }}
+      />
+      <ToggleProperty label={t("linearCarriage.onRail")} value={slide !== null} disabled={disabled || (!slide && !controls.fits)} onChange={controls.onRail} />
+      <p className="name-tag-hint">{t(slide ? "linearCarriage.onRailHint" : controls.fits ? "linearCarriage.offRailHint" : "linearCarriage.noRailHint")}</p>
+      {slide ? (
+        <RangeProperty id="linearCarriageAt" label={t("linearCarriage.at")} value={slide.at} min={slide.min} max={slide.max} step={0.1} {...row} disabled={disabled || slide.max - slide.min < 0.05} onChange={(at) => change({ rail: { ...settings.rail!, at } })} />
+      ) : null}
+      <RangeProperty id="linearSlotGap" label={t("linearCarriage.slotGap")} value={settings.slotGap ?? LINEAR_SLOT_GAP} min={MIN_LINEAR_SLOT_GAP} max={MAX_LINEAR_SLOT_GAP} step={0.05} {...row} disabled={disabled || hole} onChange={(slotGap) => change({ slotGap })} />
+      <p className="name-tag-hint">{t(hole ? "linearCarriage.slotGapHole" : "linearCarriage.slotGapHint")}</p>
+      <RangeProperty id="linearClearance" label={t("stepperMotor.clearance")} value={settings.clearance} min={0} max={MAX_LINEAR_CLEARANCE} step={0.05} {...row} disabled={disabled || !hole} onChange={(clearance) => change({ clearance })} />
+      <p className="name-tag-hint">{t(hole ? "linearCarriage.clearanceHint" : "linearCarriage.clearanceSolid")}</p>
+      <RangeProperty id="linearReach" label={t("stepperMotor.screwReach")} value={settings.holeReach ?? 0} min={0} max={MAX_LINEAR_REACH} step={0.5} {...row} onChange={(holeReach) => change({ holeReach })} />
+      <p className="name-tag-hint">{t("linearCarriage.reachHint")}</p>
+      {hole ? null : <p className="name-tag-hint energy-chain-print-hint"><EnergyChainTipText text={t("linearCarriage.printHint")} /></p>}
+    </LinearPartCard>
   );
 }
 
@@ -16456,6 +16958,7 @@ export function SurfaceTextureCard({
                     label={t("prop.font")}
                     value={settings.textFont}
                     options={surfaceTextFontOptions(settings.textFont)}
+                    warning={missingFontHint(settings.textContent, settings.textFont, { vertical: settings.textVertical })}
                     disabled={disabled || busy}
                     onChange={(textFont) => set({ textFont })}
                   />
@@ -17774,22 +18277,24 @@ function ShapePropertyRows({
     );
   }
   const rows = properties.map((property) => {
+    const fallbackHintKey = property.hint ? undefined : defaultPropertyHintKey(property.id);
+    const resolvedHint = property.hint ?? (fallbackHintKey ? t(fallbackHintKey) : undefined);
     if (property.type === "text") {
-      return <TextProperty {...property} key={property.id} disabled={disabled} onInteractionActiveChange={onInteractionActiveChange} />;
+      return <TextProperty {...property} hint={resolvedHint} key={property.id} disabled={disabled} onInteractionActiveChange={onInteractionActiveChange} />;
     }
     if (property.type === "color") {
-      return <ColorProperty {...property} key={property.id} disabled={disabled} onReset={disabled ? undefined : property.onReset} onInteractionActiveChange={onInteractionActiveChange} />;
+      return <ColorProperty {...property} hint={resolvedHint} key={property.id} disabled={disabled} onReset={disabled ? undefined : property.onReset} onInteractionActiveChange={onInteractionActiveChange} />;
     }
     const fallback = disabled || NO_RESET_PROPERTY_IDS.has(property.id) ? undefined : propertyFallback(property, defaults);
     if (property.type === "select") {
       const onReset = typeof fallback === "string" && fallback !== property.value ? () => property.onChange(fallback) : undefined;
-      const select = <SelectProperty {...property} key={property.id} disabled={disabled || property.disabled} onReset={property.disabled ? undefined : onReset} />;
+      const select = <SelectProperty {...property} hint={resolvedHint} key={property.id} disabled={disabled || property.disabled} onReset={property.disabled ? undefined : onReset} />;
       return property.after ? <Fragment key={property.id}>{select}{property.after(Boolean(disabled))}</Fragment> : select;
     }
     if (property.type === "toggle") {
       // A switch greyed out on its own offers no reset either.
       const onReset = !property.disabled && typeof fallback === "boolean" && fallback !== property.value ? () => property.onChange(fallback) : undefined;
-      const toggle = <ToggleProperty {...property} key={property.id} disabled={disabled || property.disabled} onReset={onReset} />;
+      const toggle = <ToggleProperty {...property} hint={resolvedHint} key={property.id} disabled={disabled || property.disabled} onReset={onReset} />;
       return property.after ? <Fragment key={property.id}>{toggle}{property.after(Boolean(disabled || property.disabled))}</Fragment> : toggle;
     }
     const differs = typeof fallback === "number" && Math.abs(fallback - property.value) > Math.max(1e-6, (property.step ?? 0.01) / 10);
@@ -17797,7 +18302,7 @@ function ShapePropertyRows({
     const onReset = ownReset ?? (differs ? () => property.onChange(fallback as number) : undefined);
     // A double click on the slider goes back to the default, also when the first click of it has just moved the value.
     const onDefault = ownReset ?? (typeof fallback === "number" ? () => property.onChange(fallback) : undefined);
-    const range = <RangeProperty {...property} key={property.id} workspace={workspace} disabled={disabled || property.disabled} onReset={onReset} onDefault={onDefault} formula={formulas?.[property.id]} onFormula={onFormula ? (text) => onFormula(property.id, text) : undefined} onInteractionActiveChange={onInteractionActiveChange} />;
+    const range = <RangeProperty {...property} hint={resolvedHint} key={property.id} workspace={workspace} disabled={disabled || property.disabled} onReset={onReset} onDefault={onDefault} formula={formulas?.[property.id]} onFormula={onFormula ? (text) => onFormula(property.id, text) : undefined} onInteractionActiveChange={onInteractionActiveChange} />;
     return property.after ? <Fragment key={property.id}>{range}{property.after(Boolean(disabled))}</Fragment> : range;
   });
   // Toggles with a layout are pushed together, back to back, and drawn in one box of it.
@@ -17981,6 +18486,17 @@ function HexColorField({ color, placeholder, disabled, onCommit, onInteractionAc
     const next = normalizeHexColor(typed);
     if (next && next !== color?.toLowerCase()) onCommit(next);
   };
+  const flushHexDraftRef = useRef(() => {});
+  flushHexDraftRef.current = () => {
+    if (disabled || draftRef.current === null) return;
+    const next = normalizeHexColor(draftRef.current);
+    if (next && next !== color?.toLowerCase()) onCommit(next);
+  };
+  useEffect(() => {
+    const onFlush = () => flushHexDraftRef.current();
+    window.addEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+    return () => window.removeEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+  }, []);
   return (
     <input
       ref={inputRef}
@@ -18079,6 +18595,7 @@ export function BlendCard({ shape, workspace, disabled, onChange, onInteractionA
       setDraft(null);
     }
   };
+  useSendOnFlush(send);
   const longest = Math.max(shape.width ?? shape.size, shape.depth ?? shape.size, shape.height);
   // More than the parts have use for is brought down to that anyway: offered, it sprang back after a build for nothing.
   // Only its parts and its size count: with every step of a drag the parts would be measured again.
@@ -18126,6 +18643,17 @@ export function BlendCard({ shape, workspace, disabled, onChange, onInteractionA
   );
 }
 
+/** Hands on what a card holds back while its field has the focus, when the design is saved on the way out: after the field itself, whose effect ran first. */
+function useSendOnFlush(send: () => void) {
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    const onFlush = () => sendRef.current();
+    window.addEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+    return () => window.removeEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+  }, []);
+}
+
 export function GroupHolesCard({
   shape,
   workspace,
@@ -18166,6 +18694,7 @@ export function GroupHolesCard({
     pendingRef.current = { shapeId: shape.id, change };
     if (!draggingRef.current) send();
   };
+  useSendOnFlush(send);
   useEffect(() => {
     if (draggingRef.current) return;
     setDraftAll(null);
@@ -18249,11 +18778,14 @@ export function GroupHolesCard({
             );
           })
           : null}
-        <p className="cylinder-wrap-hint">{t("inspector.groupHolesHint", { count: holes.length })}</p>
+        <p className="cylinder-wrap-hint">{tPlural(holes.length, "inspector.groupHolesHintOne", "inspector.groupHolesHint")}</p>
       </div>
     </div>
   );
 }
+
+// Only one step-button hold runs at a time across the panel, so a second finger on another row cannot release the shared interaction hold early.
+let activeStepHoldStop: (() => void) | null = null;
 
 export function RangeProperty({
   id,
@@ -18262,7 +18794,8 @@ export function RangeProperty({
   min,
   max,
   typedMax,
-  step = 0.01,
+  step: explicitStep,
+  stepFixed,
   hint, showHint,
   note,
   warning,
@@ -18287,6 +18820,9 @@ export function RangeProperty({
   onPercent?: (percent: number) => void;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const step = explicitStep ?? 0.01;
+  const simple = useSimpleMode();
+  const showStepButtons = simple || workspace.showFieldStepButtons;
   const targetId = useRowTarget(target);
   const editingTargetRef = useRef<string | null>(null);
   const holdInteraction = useInteractionHold(onInteractionActiveChange, disabled);
@@ -18305,19 +18841,21 @@ export function RangeProperty({
     window.clearTimeout(sliderReleaseTimerRef.current);
     sliderReleaseTimerRef.current = window.setTimeout(() => { draggingSliderRef.current = false; }, 120);
   };
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Math.max(safeMin, Number.isFinite(max) ? max : safeMin);
   // A cylinder's diameter and a cone's radii too (drucktipps3d forum: a cylinder of 198 mm was cut to 160).
   const allowsAboveSliderMax = allowsTypedAboveSliderMax(id);
-  const maxTyped = typedMax !== undefined ? Math.max(max, typedMax) : allowsAboveSliderMax ? Math.max(max, POSITION_TYPED_LIMIT) : max;
+  const maxTyped = typedMax !== undefined ? Math.max(safeMax, typedMax) : allowsAboveSliderMax ? Math.max(safeMax, POSITION_TYPED_LIMIT) : safeMax;
   const isLength = propertyUsesLengthUnit(id);
   const accuracy = workspace.accuracy;
   // A position can be typed beyond the slider, on both sides (#425).
   const freePosition = id === "positionX" || id === "positionY" || id === "positionZ" || id === "pivotX" || id === "pivotY" || id === "pivotZ";
   // A turn goes round: 216 typed is the same turn as -144, and the wheel carries on past 180 (Discussion #1842).
   const fullTurn = id === "rotateX" || id === "rotateY" || id === "rotateZ";
-  const actualValue = freePosition && Number.isFinite(value) ? value : Math.max(min, Number.isFinite(value) ? value : min);
+  const actualValue = freePosition && Number.isFinite(value) ? value : Math.max(safeMin, Number.isFinite(value) ? value : safeMin);
   const controlValue = isLength ? millimetersToDisplay(actualValue, workspace) : actualValue;
-  const controlMin = isLength ? millimetersToDisplay(min, workspace) : min;
-  const controlMax = isLength ? millimetersToDisplay(max, workspace) : max;
+  const controlMin = isLength ? millimetersToDisplay(safeMin, workspace) : safeMin;
+  const controlMax = isLength ? millimetersToDisplay(safeMax, workspace) : safeMax;
   const controlStep = isLength ? displayStepFromMillimeters(step, workspace) : step;
   const sliderValue = clamp(controlValue, controlMin, controlMax);
   // A value inside the gap goes on to its end on the side it is moving towards, seen from where it started, or up when typed with typedUp.
@@ -18328,7 +18866,7 @@ export function RangeProperty({
   };
   const position = ((sliderValue - controlMin) / Math.max(Number.EPSILON, controlMax - controlMin)) * 100;
   const [editing, setEditing] = useState(false);
-  const [draft, setDraftState] = useState(ROTATION_PROPERTY_IDS.has(id) ? String(Number(controlValue.toFixed(2))) : formatPropertyNumber(controlValue, accuracy, controlStep));
+  const [draft, setDraftState] = useState(ROTATION_PROPERTY_IDS.has(id) ? String(Number(controlValue.toFixed(2))) : formatPropertyNumber(controlValue, accuracy, controlStep, isLength));
   // Kept in step with `draft` synchronously so rapid wheel/arrow steps and batched blur commits never read a stale render value.
   const draftRef = useRef(draft);
   const setDraft = (next: string) => {
@@ -18340,7 +18878,7 @@ export function RangeProperty({
   // An angle keeps two decimals (11.25 stays 11.25, #552); the other whole-step fields show whole numbers.
   const formatShown = (shown: number) => (unit === "in" && showsInchFractions(workspace)
     ? formatFractionalInches(shown)
-    : ROTATION_PROPERTY_IDS.has(id) ? String(Number(shown.toFixed(2))) : formatPropertyNumber(shown, accuracy, controlStep));
+    : ROTATION_PROPERTY_IDS.has(id) ? String(Number(shown.toFixed(2))) : formatPropertyNumber(shown, accuracy, controlStep, isLength));
   // A unit typed behind a number ("1 in") is read in the fields that hold a length.
   const readable = (text: string) => isLength ? lengthInputText(text, workspace) : text;
   const toModelValue = (nextValue: number) => isLength ? displayToMillimeters(nextValue, workspace) : nextValue;
@@ -18351,22 +18889,22 @@ export function RangeProperty({
   const openedWithRef = useRef<string | null>(null);
   // Escape leaves the field: its blur runs at once, with the text typed still in this render's draft, and must not hand it on.
   const cancelledRef = useRef(false);
-  const commitDraft = () => {
+  const commitDraftValue = () => {
     const currentDraft = draftRef.current;
     // Leaving the field untouched keeps the exact value, not its rounded reading - and its formula.
     if (currentDraft === (openedWithRef.current ?? formatShown(controlValue))) {
-      setEditing(false);
-      holdInteraction(false);
-      return;
+      return false;
     }
     // Only the sizes card of several parts hands `onPercent`; there every size field takes a share (Antigravity, round 31:
     // "150%" in the wall of several tubes did nothing).
     if (onPercent && endsInPercent(currentDraft)) {
       const percent = percentInput(currentDraft);
-      if (Number.isFinite(percent) && percent > 0) onPercent(percent);
-      setEditing(false);
-      holdInteraction(false);
-      return;
+      if (Number.isFinite(percent) && percent > 0) {
+        onPercent(percent);
+        openedWithRef.current = currentDraft;
+        return true;
+      }
+      return false;
     }
     const next = RELATIVE_SIZE_PROPERTY_IDS.has(id)
       ? resolveMeasurementInput(readable(currentDraft), controlValue)
@@ -18375,18 +18913,31 @@ export function RangeProperty({
     // it set the shown value again and cleared the formula. With different values the shown one is only the first part's.
     const nextModelValue = Number.isFinite(next) ? toModelValue(acrossGap(next, controlValue, true)) : Number.NaN;
     if (!Number.isFinite(nextModelValue)) {
-      setEditing(false);
-      holdInteraction(false);
-      return;
+      return false;
     }
     // The formula rides along with the value it set, in the same change; a plain number clears it.
     onFormula?.(formulaToRemember(currentDraft));
     // A size typed beyond the slider stops where a typed position does (100 m, #425): only a guard against a typo such as 1e9.
-    onChange(fullTurn ? signedDegrees(nextModelValue) : freePosition ? clamp(nextModelValue, -POSITION_TYPED_LIMIT, POSITION_TYPED_LIMIT) : clamp(nextModelValue, min, maxTyped));
+    onChange(fullTurn ? signedDegrees(nextModelValue) : freePosition ? clamp(nextModelValue, -POSITION_TYPED_LIMIT, POSITION_TYPED_LIMIT) : clamp(nextModelValue, safeMin, maxTyped));
     onFormula?.(undefined);
+    openedWithRef.current = currentDraft;
+    return true;
+  };
+  const commitDraft = () => {
+    commitDraftValue();
     setEditing(false);
     holdInteraction(false);
   };
+  const flushDraftRef = useRef(() => {});
+  flushDraftRef.current = () => {
+    if (!editing || disabled || cancelledRef.current) return;
+    commitDraftValue();
+  };
+  useEffect(() => {
+    const onFlush = () => flushDraftRef.current();
+    window.addEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+    return () => window.removeEventListener(FLUSH_INPUT_DRAFTS_EVENT, onFlush);
+  }, []);
   // The mouse wheel in a field that has the focus changes its value (#226). Only a field that was clicked, so the
   // panel still scrolls under a pointer that merely passes over one. A listener of its own, as the browser treats a wheel
   // listener of React as one that may not stop the scroll.
@@ -18400,9 +18951,242 @@ export function RangeProperty({
   const setSteppedValue = (turned: number, from: number) => {
     const next = fullTurn ? signedDegrees(turned) : freePosition ? turned : Math.max(acrossGap(turned, from), controlMin);
     const nextModelValue = toModelValue(next);
-    onChange(freePosition ? clamp(nextModelValue, -POSITION_TYPED_LIMIT, POSITION_TYPED_LIMIT) : clamp(nextModelValue, min, maxTyped));
-    const controlTypedMax = isLength ? millimetersToDisplay(maxTyped, workspace) : maxTyped;
-    return formatShown(freePosition ? next : clamp(next, controlMin, controlTypedMax));
+    const clampedModel = freePosition ? clamp(nextModelValue, -POSITION_TYPED_LIMIT, POSITION_TYPED_LIMIT) : clamp(nextModelValue, safeMin, maxTyped);
+    onChange(clampedModel);
+    const clampedControl = isLength ? millimetersToDisplay(clampedModel, workspace) : clampedModel;
+    return formatShown(clampedControl);
+  };
+  // Step buttons (− and +, Discussion #3209): repeat while held (400 ms pause, then steady, faster after 10 repeats),
+  // at most one step per animation frame so slow rebuilds never pile up, and one undo step for the whole press.
+  const STEP_REPEAT_DELAY_MS = 400;
+  const STEP_REPEAT_INTERVAL_MS = 110;
+  const STEP_REPEAT_FAST_INTERVAL_MS = 50;
+  const STEP_REPEAT_FAST_AFTER = 10;
+  const STEP_LIMIT_EPS = 1e-6;
+  const stepHoldRef = useRef<{
+    pointerId: number;
+    button: HTMLButtonElement;
+    targetId: string | null;
+    direction: 1 | -1;
+    modifiers: { shift: boolean; ctrl: boolean; alt: boolean };
+    value: number;
+    prevPropValue: number;
+    expectedModel: number;
+    steps: number;
+    startX: number;
+    startY: number;
+    timerId: number | null;
+    frameId: number | null;
+    cleanup: () => void;
+  } | null>(null);
+  const stopStepHold = useCallback(() => {
+    const hold = stepHoldRef.current;
+    if (!hold) return;
+    stepHoldRef.current = null;
+    if (activeStepHoldStop === stopStepHold) activeStepHoldStop = null;
+    if (hold.timerId !== null) window.clearTimeout(hold.timerId);
+    if (hold.frameId !== null && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(hold.frameId);
+    hold.cleanup();
+    if (hold.button.hasPointerCapture?.(hold.pointerId)) {
+      try { hold.button.releasePointerCapture(hold.pointerId); } catch {}
+    }
+    holdInteraction(false, "stepButton");
+  }, [holdInteraction]);
+  const controlTypedMax = isLength ? millimetersToDisplay(maxTyped, workspace) : maxTyped;
+  const controlPosLimit = isLength ? millimetersToDisplay(POSITION_TYPED_LIMIT, workspace) : POSITION_TYPED_LIMIT;
+  const stepLowerLimit = fullTurn ? -Infinity : freePosition ? -controlPosLimit : controlMin;
+  const stepUpperLimit = fullTurn ? Infinity : freePosition ? controlPosLimit : controlTypedMax;
+  const readStepStart = () => {
+    if (disabled) return { ok: false as const, value: Number.NaN, canDecrease: false, canIncrease: false };
+    let current = controlValue;
+    if (editing) {
+      const parsed = RELATIVE_SIZE_PROPERTY_IDS.has(id)
+        ? resolveMeasurementInput(readable(draftRef.current), controlValue)
+        : parseMeasurementInput(readable(draftRef.current));
+      if (Number.isFinite(parsed)) current = parsed;
+      else if (mixed) return { ok: false as const, value: Number.NaN, canDecrease: false, canIncrease: false };
+    } else if (mixed) {
+      return { ok: false as const, value: Number.NaN, canDecrease: false, canIncrease: false };
+    }
+    if (!Number.isFinite(current)) return { ok: false as const, value: Number.NaN, canDecrease: false, canIncrease: false };
+    return {
+      ok: true as const,
+      value: current,
+      canDecrease: fullTurn || current > stepLowerLimit + STEP_LIMIT_EPS,
+      canIncrease: fullTurn || current < stepUpperLimit - STEP_LIMIT_EPS,
+    };
+  };
+  const stepButtonState = showStepButtons ? readStepStart() : null;
+  const stepActionRef = useRef<{
+    readStart: typeof readStepStart;
+    readValue: () => number;
+    perform: (direction: 1 | -1, modifiers: { shift: boolean; ctrl: boolean; alt: boolean }, from: number, expectedTarget?: string | null) => { nextDisplay: number; nextModel: number; atLimit: boolean } | null;
+  }>({ readStart: readStepStart, readValue: () => value, perform: () => null });
+  if (showStepButtons) {
+    stepActionRef.current = {
+      readStart: readStepStart,
+      readValue: () => value,
+      perform: (direction, modifiers, from, expectedTarget) => {
+        if (disabled || !Number.isFinite(from)) return null;
+        if (expectedTarget !== undefined && expectedTarget !== targetId) return null;
+        const base = stepButtonBaseStep({
+          isLength,
+          min: controlMin,
+          max: controlMax,
+          controlStep,
+          explicitStep,
+          stepFixed,
+          unit,
+          inchFractions: showsInchFractions(workspace),
+          accuracy,
+        });
+        const shiftStep = isLength && !stepFixed && snapStepMm > 0 ? millimetersToDisplay(snapStepMm, workspace) : undefined;
+        const effectiveModifiers = stepFixed ? { shift: modifiers.shift, ctrl: false, alt: false } : modifiers;
+        const turned = wheelNextValue(from, direction, base, effectiveModifiers, shiftStep);
+        const shown = setSteppedValue(turned, from);
+        if (editing) {
+          openedWithRef.current = shown;
+          setDraft(shown);
+        }
+        const nextDisplay = fullTurn
+          ? signedDegrees(turned)
+          : freePosition
+            ? clamp(turned, -controlPosLimit, controlPosLimit)
+            : clamp(Math.max(acrossGap(turned, from), controlMin), controlMin, controlTypedMax);
+        const nextModel = fullTurn
+          ? signedDegrees(turned)
+          : freePosition
+            ? clamp(toModelValue(turned), -POSITION_TYPED_LIMIT, POSITION_TYPED_LIMIT)
+            : clamp(toModelValue(Math.max(acrossGap(turned, from), controlMin)), safeMin, maxTyped);
+        const atLimit = !fullTurn && (direction < 0 ? nextDisplay <= stepLowerLimit + STEP_LIMIT_EPS : nextDisplay >= stepUpperLimit - STEP_LIMIT_EPS);
+        return { nextDisplay, nextModel, atLimit };
+      },
+    };
+  }
+  const startStepHold = (direction: 1 | -1, event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (stepHoldRef.current || activeStepHoldStop) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const button = event.currentTarget;
+    // Commit any other row's focused field first as its own undo step; leave this row's own field focused if it is.
+    leaveFieldForDrag(button.closest(".range-property"));
+    if (!button.isConnected || numberInputRef.current?.disabled) return;
+    const start = stepActionRef.current.readStart();
+    if (!start.ok || (direction < 0 ? !start.canDecrease : !start.canIncrease)) return;
+    const modifiers = { shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey, alt: event.altKey };
+    const holdTargetId = targetId;
+    const initialPropValue = stepActionRef.current.readValue();
+    holdInteraction(true, "stepButton");
+    const first = stepActionRef.current.perform(direction, modifiers, start.value, holdTargetId);
+    if (!first || first.atLimit) {
+      holdInteraction(false, "stepButton");
+      return;
+    }
+    const pointerId = event.pointerId;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const isTouch = event.pointerType === "touch";
+    if (!isTouch) capturePointer(button, pointerId);
+    const onPointerEnd = (released: PointerEvent) => {
+      if (released.pointerId === pointerId) stopStepHold();
+    };
+    const onPointerMove = (moved: PointerEvent) => {
+      if (moved.pointerId === pointerId && Math.hypot(moved.clientX - startX, moved.clientY - startY) > 10) stopStepHold();
+    };
+    const onScroll = (scrollEvent: Event) => {
+      const scrollTarget = scrollEvent.target;
+      if (scrollTarget === document || (scrollTarget instanceof Node && scrollTarget.contains(button))) stopStepHold();
+    };
+    const onKeyDown = (keyEvent: KeyboardEvent) => {
+      const key = keyEvent.key.toLowerCase();
+      if (keyEvent.key === "Escape" || ((keyEvent.ctrlKey || keyEvent.metaKey) && (key === "z" || key === "y"))) stopStepHold();
+    };
+    const onVisibility = () => {
+      if (document.hidden) stopStepHold();
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointerup", onPointerEnd, true);
+      window.removeEventListener("pointercancel", onPointerEnd, true);
+      if (isTouch) window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("blur", stopStepHold);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+    window.addEventListener("pointerup", onPointerEnd, true);
+    window.addEventListener("pointercancel", onPointerEnd, true);
+    if (isTouch) window.addEventListener("pointermove", onPointerMove, true);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("blur", stopStepHold);
+    document.addEventListener("visibilitychange", onVisibility);
+    activeStepHoldStop = stopStepHold;
+    stepHoldRef.current = {
+      pointerId,
+      button,
+      targetId: holdTargetId,
+      direction,
+      modifiers,
+      value: first.nextDisplay,
+      prevPropValue: initialPropValue,
+      expectedModel: first.nextModel,
+      steps: 0,
+      startX,
+      startY,
+      timerId: null,
+      frameId: null,
+      cleanup,
+    };
+    const scheduleNext = (delay: number) => {
+      const current = stepHoldRef.current;
+      if (!current) return;
+      current.timerId = window.setTimeout(() => {
+        const active = stepHoldRef.current;
+        if (!active) return;
+        active.timerId = null;
+        const tick = () => {
+          const h = stepHoldRef.current;
+          if (!h) return;
+          h.frameId = null;
+          const result = stepActionRef.current.perform(h.direction, h.modifiers, h.value, h.targetId);
+          if (!result) {
+            stopStepHold();
+            return;
+          }
+          h.value = result.nextDisplay;
+          h.expectedModel = result.nextModel;
+          h.steps += 1;
+          if (result.atLimit) {
+            stopStepHold();
+            return;
+          }
+          scheduleNext(h.steps >= STEP_REPEAT_FAST_AFTER ? STEP_REPEAT_FAST_INTERVAL_MS : STEP_REPEAT_INTERVAL_MS);
+        };
+        if (typeof window.requestAnimationFrame === "function") {
+          active.frameId = window.requestAnimationFrame(tick);
+        } else {
+          tick();
+        }
+      }, delay);
+    };
+    scheduleNext(STEP_REPEAT_DELAY_MS);
+  };
+  const handleStepClick = (direction: 1 | -1, event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    // Pointer presses already stepped in pointerdown (their browser click has detail >= 1); only detail === 0
+    // (assistive technology, keyboard activation, or programmatic button.click()) steps here.
+    if (event.detail !== 0) return;
+    const button = event.currentTarget;
+    leaveFieldForDrag(button.closest(".range-property"));
+    if (!button.isConnected || numberInputRef.current?.disabled) return;
+    const start = stepActionRef.current.readStart();
+    if (!start.ok || (direction < 0 ? !start.canDecrease : !start.canIncrease)) return;
+    const modifiers = { shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey, alt: event.altKey };
+    holdInteraction(true, "stepButton");
+    stepActionRef.current.perform(direction, modifiers, start.value);
+    holdInteraction(false, "stepButton");
   };
   // Dragging the field's name to the left or right changes the value, as in Blender or Figma: a wheel notch for every few pixels,
   // with the same keys as the wheel. A drag that moved does not then put the cursor into the field, as a click on the name does.
@@ -18497,7 +19281,24 @@ export function RangeProperty({
     window.clearTimeout(sliderReleaseTimerRef.current);
     sliderReleaseListenerRef.current?.();
     wheelFollowCleanupRef.current?.();
-  }, []);
+    stopStepHold();
+  }, [stopStepHold]);
+  useLayoutEffect(() => {
+    if (disabled || !showStepButtons) stopStepHold();
+  }, [disabled, showStepButtons, stopStepHold]);
+  useLayoutEffect(() => {
+    if (stepHoldRef.current && stepHoldRef.current.targetId !== targetId) stopStepHold();
+  }, [targetId, stopStepHold]);
+  useLayoutEffect(() => {
+    const hold = stepHoldRef.current;
+    if (!hold || Object.is(hold.prevPropValue, value)) return;
+    const prev = hold.prevPropValue;
+    hold.prevPropValue = value;
+    // External undo or jump away from what the hold sent: stop immediately so the next repeat never overwrites it.
+    if (!fullTurn && (value - prev) * hold.direction < -1e-5) {
+      stopStepHold();
+    }
+  }, [value, fullTurn, stopStepHold]);
   useEffect(() => {
     if (editingTargetRef.current === null || editingTargetRef.current === targetId) return;
     editingTargetRef.current = null;
@@ -18516,6 +19317,16 @@ export function RangeProperty({
     openedWithRef.current = null;
     setEditing(false);
   }, [disabled, editing]);
+  // Undo or another external change while the field is open without uncommitted edits: keep showing what the body really has.
+  const prevValueRef = useRef(value);
+  useEffect(() => {
+    const changed = !Object.is(prevValueRef.current, value);
+    prevValueRef.current = value;
+    if (!changed || !editing || draftRef.current !== openedWithRef.current) return;
+    const nextOpening = openingDraft();
+    openedWithRef.current = nextOpening;
+    setDraft(nextOpening);
+  });
   useLayoutEffect(() => {
     const input = numberInputRef.current;
     if (keepSelectedRef.current && input && document.activeElement === input) selectWholeValue(input);
@@ -18531,20 +19342,112 @@ export function RangeProperty({
   const handleSliderChange = (nextValue: number) => {
     let next = clamp(Number.isFinite(nextValue) ? nextValue : controlMin, controlMin, controlMax);
     // Dragged with the mouse on a long slider: onto the snap grid (not for a short one, which the grid would only make coarse).
-    if (draggingSliderRef.current && isLength && snapStepMm > 0 && max - min >= snapStepMm * 20) {
+    if (draggingSliderRef.current && isLength && snapStepMm > 0 && safeMax - safeMin >= snapStepMm * 20) {
       const snappedMm = Math.round(toModelValue(next) / snapStepMm) * snapStepMm;
-      next = clamp(millimetersToDisplay(clamp(snappedMm, min, max), workspace), controlMin, controlMax);
+      next = clamp(millimetersToDisplay(clamp(snappedMm, safeMin, safeMax), workspace), controlMin, controlMax);
     }
     next = acrossGap(next, draggingSliderRef.current ? sliderFromRef.current : controlValue);
-    onChange(clamp(toModelValue(next), min, max));
+    onChange(clamp(toModelValue(next), safeMin, safeMax));
     setDraft(formatShown(next));
   };
+  const valueControl = (
+    <span className="range-value-control">
+      <input
+        id={numberInputId}
+        ref={numberInputRef}
+        type="text"
+        value={editing ? draft : mixed ? "" : formatShown(controlValue)}
+        placeholder={mixed ? t("inspector.selectionMixedColors") : undefined}
+        disabled={disabled}
+        // The decimal pad of an iPhone or iPad has no minus key (#686): a field that takes negative values asks for the keyboard with signs.
+        inputMode={unit === "in" || freePosition || controlMin < 0 ? "text" : "decimal"}
+        title={shownFormula ? `= ${shownFormula}` : undefined}
+        data-formula={shownFormula ? "" : undefined}
+        onFocus={(event) => {
+          cancelledRef.current = false;
+          editingTargetRef.current = targetId;
+          holdInteraction(true);
+          const opening = openingDraft();
+          openedWithRef.current = opening;
+          setDraft(opening);
+          setEditing(true);
+          selectWholeValue(event.currentTarget);
+        }}
+        onChange={(event) => {
+          keepSelectedRef.current = false;
+          setDraft(event.currentTarget.value);
+        }}
+        onBlur={() => {
+          editingTargetRef.current = null;
+          keepSelectedRef.current = false;
+          if (cancelledRef.current) {
+            cancelledRef.current = false;
+            return;
+          }
+          commitDraft();
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+          if (event.key === "Enter") {
+            // Leaving the field hands the value on. With Shift held, a size takes the other two along (#1872);
+            // with Alt held, it grows round its middle in all three directions (Discussion #2000).
+            const input = event.currentTarget;
+            const leave = () => (event.shiftKey ? withProportionsKeptOnce(() => input.blur()) : input.blur());
+            if (event.altKey) withCenterKeptOnce(leave);
+            else leave();
+          } else if (event.key === "Escape") {
+            // Escape leaves the field with its value as it was: it stayed in the field, still taking keys, which changed
+            // the hidden draft and were handed on when it was left later (Antigravity, round 21).
+            event.preventDefault();
+            event.stopPropagation();
+            markEscapeHandled(event.nativeEvent);
+            editingTargetRef.current = null;
+            cancelledRef.current = true;
+            setDraft(openingDraft());
+            setEditing(false);
+            holdInteraction(false);
+            event.currentTarget.blur();
+          } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !disabled && editing && !event.metaKey) {
+            event.preventDefault();
+            stepFieldValue(event.key === "ArrowUp" ? 1 : -1, { shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey, alt: event.altKey });
+          }
+        }}
+      />
+      {unit ? <span className={`range-value-unit${unit === "°" ? " degree" : ""}`}>{unit}</span> : null}
+    </span>
+  );
+  const stepButtonProps = (direction: 1 | -1) => ({
+    type: "button" as const,
+    tabIndex: -1,
+    className: `range-step-button ${direction < 0 ? "range-step-decrease" : "range-step-increase"}`,
+    "aria-label": t(direction < 0 ? "aria.stepDecrease" : "aria.stepIncrease", { name: label }),
+    disabled: direction < 0 ? !stepButtonState?.canDecrease : !stepButtonState?.canIncrease,
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => startStepHold(direction, event),
+    onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      const hold = stepHoldRef.current;
+      if (!hold || hold.pointerId !== event.pointerId || event.pointerType !== "touch") return;
+      if (Math.hypot(event.clientX - hold.startX, event.clientY - hold.startY) > 10) stopStepHold();
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (stepHoldRef.current?.pointerId === event.pointerId) stopStepHold();
+    },
+    onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (stepHoldRef.current?.pointerId === event.pointerId) stopStepHold();
+    },
+    onLostPointerCapture: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (stepHoldRef.current?.pointerId === event.pointerId) stopStepHold();
+    },
+    onMouseDown: (event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault(),
+    onClick: (event: ReactMouseEvent<HTMLButtonElement>) => handleStepClick(direction, event),
+    onContextMenu: (event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault(),
+  });
   const row = (
     <label className="range-property" data-property={id} data-runs={runs} htmlFor={numberInputId} style={{ "--slider-pos": `${position}%` } as CSSProperties}>
-      <span className="range-property-header">
+      <span className={showStepButtons ? "range-property-header has-step-buttons" : "range-property-header"}>
         <span
           className={`range-property-name${scrubbable ? " scrubbable" : ""}`}
           title={scrubbable ? t("editor.property.dragToChange") : undefined}
+          {...settingHintProps(label, hint, settingPictureFor(id))}
           onPointerDown={(event) => {
             if (!scrubbable || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
             if (dragHeldByAnotherPointer(scrubRef.current, event.pointerId)) return;
@@ -18588,70 +19491,13 @@ export function RangeProperty({
             event.preventDefault();
           }}
         >{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
-        <span className="range-value-control">
-          <input
-            id={numberInputId}
-            ref={numberInputRef}
-            type="text"
-            value={editing ? draft : mixed ? "" : formatShown(controlValue)}
-            placeholder={mixed ? t("inspector.selectionMixedColors") : undefined}
-            disabled={disabled}
-            // The decimal pad of an iPhone or iPad has no minus key (#686): a field that takes negative values asks for the keyboard with signs.
-            inputMode={unit === "in" || freePosition || controlMin < 0 ? "text" : "decimal"}
-            title={shownFormula ? `= ${shownFormula}` : undefined}
-            data-formula={shownFormula ? "" : undefined}
-            onFocus={(event) => {
-              cancelledRef.current = false;
-              editingTargetRef.current = targetId;
-              holdInteraction(true);
-              const opening = openingDraft();
-              openedWithRef.current = opening;
-              setDraft(opening);
-              setEditing(true);
-              selectWholeValue(event.currentTarget);
-            }}
-            onChange={(event) => {
-              keepSelectedRef.current = false;
-              setDraft(event.currentTarget.value);
-            }}
-            onBlur={() => {
-              editingTargetRef.current = null;
-              keepSelectedRef.current = false;
-              if (cancelledRef.current) {
-                cancelledRef.current = false;
-                return;
-              }
-              commitDraft();
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-              if (event.key === "Enter") {
-                // Leaving the field hands the value on. With Shift held, a size takes the other two along (#1872);
-                // with Alt held, it grows round its middle in all three directions (Discussion #2000).
-                const input = event.currentTarget;
-                const leave = () => (event.shiftKey ? withProportionsKeptOnce(() => input.blur()) : input.blur());
-                if (event.altKey) withCenterKeptOnce(leave);
-                else leave();
-              } else if (event.key === "Escape") {
-                // Escape leaves the field with its value as it was: it stayed in the field, still taking keys, which changed
-                // the hidden draft and were handed on when it was left later (Antigravity, round 21).
-                event.preventDefault();
-                event.stopPropagation();
-                markEscapeHandled(event.nativeEvent);
-                editingTargetRef.current = null;
-                cancelledRef.current = true;
-                setDraft(openingDraft());
-                setEditing(false);
-                holdInteraction(false);
-                event.currentTarget.blur();
-              } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !disabled && editing && !event.metaKey) {
-                event.preventDefault();
-                stepFieldValue(event.key === "ArrowUp" ? 1 : -1, { shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey, alt: event.altKey });
-              }
-            }}
-          />
-          {unit ? <span className={`range-value-unit${unit === "°" ? " degree" : ""}`}>{unit}</span> : null}
-        </span>
+        {showStepButtons ? (
+          <span className="range-value-stepper">
+            <button {...stepButtonProps(-1)}><span aria-hidden="true">−</span></button>
+            {valueControl}
+            <button {...stepButtonProps(1)}><span aria-hidden="true">+</span></button>
+          </span>
+        ) : valueControl}
       </span>
       <div className="range-control">
         <input
@@ -18742,7 +19588,7 @@ export function RangeProperty({
  * field is uncontrolled: the shape's text is written into it only while it is not being edited,
  * and a word being composed (Japanese, Chinese, Korean) is committed once, when it is done.
  */
-function TextProperty({ label, value, hint, showHint, warning, multiline, rows = 3, disabled, maxLength = 24, target, onChange, onInteractionActiveChange }: Omit<TextPropertyConfig, "id"> & { id?: string } & { disabled?: boolean; maxLength?: number; onInteractionActiveChange?: (active: boolean) => void }) {
+export function TextProperty({ id, label, value, hint, showHint, warning, multiline, rows = 3, disabled, maxLength = 24, target, onChange, onInteractionActiveChange }: Omit<TextPropertyConfig, "id"> & { id?: string } & { disabled?: boolean; maxLength?: number; onInteractionActiveChange?: (active: boolean) => void }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const targetId = useRowTarget(target);
   const editingTargetRef = useRef<string | null>(null);
@@ -18750,11 +19596,14 @@ function TextProperty({ label, value, hint, showHint, warning, multiline, rows =
   const field = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const editing = useRef(false);
   const composing = useRef(false);
+  const openingValueRef = useRef(value);
+  const cancelledRef = useRef(false);
   useEffect(() => {
     if (editingTargetRef.current !== null && editingTargetRef.current !== targetId) {
       editingTargetRef.current = null;
       editing.current = false;
       composing.current = false;
+      cancelledRef.current = false;
       holdInteraction(false);
       field.current?.blur();
     }
@@ -18766,6 +19615,8 @@ function TextProperty({ label, value, hint, showHint, warning, multiline, rows =
     maxLength,
     spellCheck: false,
     onFocus: () => {
+      cancelledRef.current = false;
+      openingValueRef.current = value;
       editingTargetRef.current = targetId;
       editing.current = true;
       holdInteraction(true);
@@ -18774,9 +19625,34 @@ function TextProperty({ label, value, hint, showHint, warning, multiline, rows =
       editingTargetRef.current = null;
       editing.current = false;
       composing.current = false;
+      if (cancelledRef.current) {
+        cancelledRef.current = false;
+        return;
+      }
       holdInteraction(false);
       // What the shape kept of the text (trimmed, cut to length), now that the editing is over.
       if (event.currentTarget.value !== value) event.currentTarget.value = value;
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+      if (event.key === "Enter" && !multiline) {
+        event.preventDefault();
+        event.currentTarget.blur();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        markEscapeHandled(event.nativeEvent);
+        editingTargetRef.current = null;
+        editing.current = false;
+        composing.current = false;
+        cancelledRef.current = true;
+        if (event.currentTarget.value !== openingValueRef.current) {
+          event.currentTarget.value = openingValueRef.current;
+          onChange(openingValueRef.current);
+        }
+        holdInteraction(false);
+        event.currentTarget.blur();
+      }
     },
     onCompositionStart: () => {
       composing.current = true;
@@ -18791,7 +19667,7 @@ function TextProperty({ label, value, hint, showHint, warning, multiline, rows =
   };
   const row = (
     <label className="text-property">
-      <span>{label}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
+      <span {...settingHintProps(label, hint, settingPictureFor(id))}>{label}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
       {multiline ? (
         <textarea ref={field as React.RefObject<HTMLTextAreaElement | null>} rows={rows} {...sharedHandlers} />
       ) : (
@@ -18808,11 +19684,20 @@ function TextProperty({ label, value, hint, showHint, warning, multiline, rows =
   ) : row;
 }
 
-function SelectProperty({ label, value, options, wide, hint, showHint, note, warning, fontSample, previewFont, disabled, onChange, onReset }: Omit<SelectPropertyConfig, "id"> & { id?: string } & { disabled?: boolean; onReset?: () => void }) {
+function SelectProperty({ id, label, value, options, wide, hint, showHint, note, warning, fontSample, previewFont, disabled, onChange, onReset }: Omit<SelectPropertyConfig, "id"> & { id?: string } & { disabled?: boolean; onReset?: () => void }) {
   // As for a number: a click on the label goes to the list and does not press the reset arrow.
   const selectId = useId();
   const [infoOpen, setInfoOpen] = useState(false);
-  if (fontSample !== undefined) return <FontPicker label={label} value={value} options={options} sample={fontSample} disabled={disabled} onPreview={previewFont ? previewTextFont : undefined} onChange={onChange} />;
+  if (fontSample !== undefined) {
+    const picker = <FontPicker label={label} value={value} options={options} sample={fontSample} disabled={disabled} onPreview={previewFont ? previewTextFont : undefined} onChange={onChange} />;
+    return warning || note ? (
+      <>
+        {picker}
+        {warning ? <p className="property-hint property-warning" role="status">{warning}</p> : null}
+        {note ? <p className="property-hint">{note}</p> : null}
+      </>
+    ) : picker;
+  }
   const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
   // Aufeinanderfolgende Eintraege mit derselben Ueberschrift werden zu einem
   // Block; ohne Ueberschrift stehen sie fuer sich.
@@ -18824,7 +19709,7 @@ function SelectProperty({ label, value, options, wide, hint, showHint, note, war
   });
   const row = (
     <label className={wide ? "select-property select-property-wide" : "select-property"} htmlFor={selectId}>
-      <span>{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
+      <span {...settingHintProps(label, hint, settingPictureFor(id))}>{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
       <select id={selectId} value={value} title={selectedLabel || undefined} disabled={disabled} onChange={(event) => onChange(event.currentTarget.value)}>
         {blocks.map((block) => (
           block.group ? (
@@ -18854,11 +19739,11 @@ function SelectProperty({ label, value, options, wide, hint, showHint, note, war
   ) : row;
 }
 
-function ColorProperty({ label, value, hint, showHint, disabled, onChange, onReset, onInteractionActiveChange }: Omit<ColorPropertyConfig, "id" | "type"> & { disabled?: boolean; onInteractionActiveChange?: (active: boolean) => void }) {
+function ColorProperty({ id, label, value, hint, showHint, disabled, onChange, onReset, onInteractionActiveChange }: Omit<ColorPropertyConfig, "id" | "type"> & { id?: string; disabled?: boolean; onInteractionActiveChange?: (active: boolean) => void }) {
   const [infoOpen, setInfoOpen] = useState(false);
   return (
     <div className="select-property">
-      <span>{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
+      <span {...settingHintProps(label, hint, settingPictureFor(id))}>{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
       <label className="name-tag-swatch" style={{ "--swatch": value } as CSSProperties} title={label}>
         <CustomColorInput color={value} ariaLabel={label} disabled={disabled} onCommit={onChange} onInteractionActiveChange={onInteractionActiveChange} />
       </label>
@@ -18867,12 +19752,12 @@ function ColorProperty({ label, value, hint, showHint, disabled, onChange, onRes
   );
 }
 
-function ToggleProperty({ label, value, area, sub, hint, showHint, disabled, onChange, onReset }: Omit<TogglePropertyConfig, "id" | "type"> & { disabled?: boolean; onReset?: () => void }) {
+function ToggleProperty({ id, label, value, area, sub, hint, showHint, disabled, onChange, onReset }: Omit<TogglePropertyConfig, "id" | "type"> & { id?: string; disabled?: boolean; onReset?: () => void }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const row = (
     <label className={`${area ? `check-property check-property-${area}` : "check-property"}${sub ? " check-property-sub" : ""}`}>
       <input type="checkbox" role="switch" checked={value} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} />
-      <span>{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
+      <span {...settingHintProps(label, hint, settingPictureFor(id))}>{label}{onReset ? <PropertyResetButton onClick={onReset} /> : null}{hint && !showHint ? <PropertyInfoButton open={infoOpen} onToggle={() => setInfoOpen((current) => !current)} /> : null}</span>
     </label>
   );
   return hint ? <>{row}<p className="property-hint" hidden={!infoOpen && !showHint}>{hint}</p></> : row;
@@ -19098,6 +19983,8 @@ function SelectionSizesCard({
             max={field.max}
             typedMax={field.typedMax}
             step={field.step}
+            stepFixed={field.stepFixed}
+            gap={field.gap}
             workspace={workspace}
             disabled={disabled}
             onInteractionActiveChange={onInteractionActiveChange}
@@ -19434,7 +20321,9 @@ export function SelectionInspector({
                 ? t("inspector.gearPairWormHandMismatch")
                 : gearPair.wormMismatch === "diameterFactor"
                   ? t("inspector.gearPairWormFactorMismatch")
-                  : gearPair.pairMismatch === "helix"
+                  : gearPair.wormMismatch === "pressureAngle" || gearPair.pairMismatch === "pressureAngle"
+                    ? t("inspector.gearPairPressureAngleMismatch")
+                    : gearPair.pairMismatch === "helix"
                     ? t("inspector.gearPairHelixMismatch")
                     : gearPair.pairMismatch === "internalTeeth"
                       ? t("inspector.gearPairInternalTeeth")

@@ -5,6 +5,7 @@ import { MovableToolPanel } from "@/components/workplane/MovableToolPanel";
 import { Check, X } from "lucide-react";
 import { EdgeModifierSlider } from "@/components/workplane/EdgeModifierPanel";
 import { getLanguage, t } from "@/lib/i18n";
+import { settingHintProps } from "@/lib/settingHelpCard";
 import { formatLengthWithUnit } from "@/lib/measurementUnits";
 import { useLanguage } from "@/lib/useLanguage";
 import { ARRAY_MAX_COUNT, ARRAY_MIN_COUNT, arrayGridSize, arrayGroupsCopies, arrayLayerCount, arrayPieceCount, arrayRings, clampArrayCount, type ArrayMode, type ArraySettings } from "@/lib/shapeArray";
@@ -142,7 +143,7 @@ export function ArrayPanel({
       </div>
 
       <div className="edge-modifier-field shell-openings" role="radiogroup" aria-label={t("array.mode")}>
-        <span>{t("array.mode")}</span>
+        <span {...settingHintProps(t("array.mode"), settings.mode === "row" ? t(help) : `${t(help)} ${t("array.helpLayers")}`, "array-circle")}>{t("array.mode")}</span>
         <div className="shell-opening-options">
           {ARRAY_MODES.map((option) => (
             <button
@@ -161,13 +162,13 @@ export function ArrayPanel({
 
       <label className="edge-modifier-check">
         <input type="checkbox" checked={arrayGroupsCopies(settings)} onChange={(event) => onChange({ groupCopies: event.currentTarget.checked })} />
-        <span>{t("array.groupCopies")}</span>
+        <span {...settingHintProps(t("array.groupCopies"), t("array.groupCopiesHint"))}>{t("array.groupCopies")}</span>
       </label>
 
       {(settings.mode === "circle" && layers <= 1) || (settings.mode === "row" && settings.fit && fitBody) ? null : (
         <label className="edge-modifier-check">
           <input type="checkbox" checked={Boolean(settings.gap)} onChange={(event) => onChange({ gap: event.currentTarget.checked })} />
-          <span>{t("array.gap")}</span>
+          <span {...settingHintProps(t("array.gap"), t("array.gapHint"))}>{t("array.gap")}</span>
         </label>
       )}
 
@@ -248,7 +249,7 @@ export function ArrayPanel({
             />
           ))}
           <div className="edge-modifier-field shell-openings" role="radiogroup" aria-label={t("array.fit")}>
-            <span>{t("array.fit")}</span>
+            <span {...settingHintProps(t("array.fit"), fitBody ? t("array.fitHint", { name: fitBody.name }) : t("array.fitNone"))}>{t("array.fit")}</span>
             <div className="shell-opening-options">
               {FIT_OPTIONS.map((option) => {
                 const active = (fitBody ? (settings.fit?.axis ?? null) : null) === option;

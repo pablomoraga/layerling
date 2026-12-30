@@ -12,6 +12,7 @@ import { eggFootprint, eggHasHalves, eggSize, isParametricEgg, normalizeEggSides
 import { pulleyFootprint } from "@/lib/pulleyGeometry";
 import { turningKnobFieldsOf, turningKnobPlan } from "@/lib/turningKnob";
 import { shelfConnectorFieldsOf, shelfConnectorPlan } from "@/lib/shelfConnector";
+import { pipeFittingFieldsOf, pipeFittingPlan } from "@/lib/pipeFittingPlan";
 import { GRIDFINITY_LABEL_OUTSIDE_LENGTH_KEYS, GRIDFINITY_LABEL_OUTSIDE_WIDTH_KEYS, GRIDFINITY_LABEL_WEDGE_PULL_KEYS, GRIDFINITY_OVERHANG_KEYS, GRIDFINITY_PADDING_KEYS, normalizeGridfinityOverhang, normalizeGridfinityLabelOutsideLength, normalizeGridfinityLabelOutsideWidth, normalizeGridfinityLabelWedgeAngle, normalizeGridfinityLabelWedgePull, gridfinityCompartmentLabelsEqual, gridfinityCompartmentSplitsEqual, gridfinityDividerPositionsEqual, gridfinityFootprintPatch, gridfinityOpeningsEqual, gridfinityOutlinesEqual, gridfinityPuzzleFit, gridfinityStripsEqual, normalizeGridfinityPadding, normalizeGridfinityPuzzleSides, normalizeGridfinityStrip, normalizeGridfinityType } from "@/lib/gridfinityGeometry";
 import { MCP_SHAPE_SETTING_KEYS } from "@/lib/mcpShapeSettings";
 import { bentTubeSegmentsEqual, normalizeBentTubeInnerProfile } from "@/lib/bentTubeGeometry";
@@ -23,6 +24,7 @@ import { shapeHasAlongDeform } from "@/lib/slopeAlong";
 import { shapeCylinderSlice } from "@/lib/cylinderAngle";
 import { pictureFrameSettingsEqual } from "@/lib/pictureFrame/frameSettings";
 import { resourceSignatureCache } from "@/lib/resourceSignature";
+import { effectiveEdgeChamferAngle } from "@/lib/cadOutwardEdge";
 import { shellOutwardGrowth } from "@/lib/shellLimits";
 import { sameTextPath } from "@/lib/textPath";
 import type { EdgeTreatmentHistoryEntry, GroupResizeMode, SketchStroke, WorkplaneShape } from "@/types/layerling";
@@ -228,6 +230,12 @@ export function cloneWorkplaneShapesWithFreshIds(shapes: readonly WorkplaneShape
       const bar = of ? copyByBase(of) : undefined;
       next.profileBarFill = { ...(bar ? { of: bar } : {}), ...fill };
     }
+    // A linear carriage copied without its rail is a body of its own.
+    if (shape.linearCarriage?.rail) {
+      const { rail, ...carriage } = shape.linearCarriage;
+      const of = copyByBase(rail.of);
+      next.linearCarriage = { ...carriage, ...(of ? { rail: { ...rail, of } } : {}) };
+    }
     if (shape.insertFor) {
       const body = copyByBase(shape.insertFor.body);
       if (body) next.insertFor = { ...shape.insertFor, body };
@@ -280,7 +288,7 @@ const SINGLE_OWNER_LINK_KEYS = ["vasePartOf", "surfaceFillOf", "gridfinityKeyOf"
 
 function hasCrossBodyLink(shape: WorkplaneShape) {
   return Boolean(
-    shape.lidFor || shape.insertFor || shape.moldOf || shape.bentTubeLid?.of || shape.profileBarFill?.of
+    shape.lidFor || shape.insertFor || shape.moldOf || shape.bentTubeLid?.of || shape.profileBarFill?.of || shape.linearCarriage?.rail
     || shape.vasePartOf || shape.surfaceFillOf || shape.gridfinityKeyOf || shape.gridfinityClipOf || shape.gridfinityLabelOf,
   );
 }
@@ -324,7 +332,7 @@ export function relinkCrossBodyLinks(shapes: WorkplaneShape[], renamed?: Readonl
         const partBase = localIdBase(partId);
         const sameBaseAsBody = partBase === localIdBase(shape.lidFor!.body);
         const matches = (byBase.get(partBase) ?? []).filter(
-          (candidate) => candidate.id !== shape.id && candidate.id !== body && (!sameBaseAsBody || !isRenamedOwner(candidate.id, shape.lidFor!.body)),
+          (candidate) => candidate.id !== shape.id && candidate.id !== body && (sameBaseAsBody ? !isRenamedOwner(candidate.id, shape.lidFor!.body) : isSameBodyRegrouped(candidate.id, partId)),
         );
         return matches.length === 1 ? matches[0].id : partId;
       });
@@ -354,6 +362,11 @@ export function relinkCrossBodyLinks(shapes: WorkplaneShape[], renamed?: Readonl
     if (shape.profileBarFill?.of) {
       const bar = resolveOwner(shape.profileBarFill.of, (candidate) => candidate.id !== shape.id && !candidate.profileBarFill);
       if (bar !== shape.profileBarFill.of) touch({ profileBarFill: { ...shape.profileBarFill, of: bar } });
+    }
+    if (shape.linearCarriage?.rail) {
+      const { rail } = shape.linearCarriage;
+      const of = resolveOwner(rail.of, (candidate) => Boolean(candidate.linearRail));
+      if (of !== rail.of) touch({ linearCarriage: { ...shape.linearCarriage, rail: { ...rail, of } } });
     }
     return updated;
   });
@@ -404,7 +417,7 @@ export function shapeTaperDimensions(shape: WorkplaneShape) {
  * in festen Massen. Die Liste steht hier, damit das Merkmalsfeld, die
  * Vorschau und die MCP-Bruecke nicht je ihre eigene fuehren.
  */
-const SHAPES_WITHOUT_TAPER = new Set<WorkplaneShape["kind"]>(["shapedCylinder", "turningKnob", "shelfConnector", "egg", "gear", "hirth", "pulley", "bearing", "thread", "spring", "pyramid", "trapezohedron", "gemstone", "ruler", "hinge", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "keyhole", "arrow", "port", "bentTube", "loft", "vase", "gridfinity", "screwBoss", "snapFit", "latch", "rib", "pipeClamp", "patties", "skadis", "vesaPlate", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "brick", "braille", "profileBar", "corrugatedSheet"]);
+const SHAPES_WITHOUT_TAPER = new Set<WorkplaneShape["kind"]>(["shapedCylinder", "turningKnob", "shelfConnector", "pipeFitting", "egg", "gear", "hirth", "pulley", "bearing", "thread", "spring", "pyramid", "trapezohedron", "gemstone", "ruler", "hinge", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "keyhole", "arrow", "port", "bentTube", "loft", "vase", "gridfinity", "screwBoss", "snapFit", "latch", "rib", "pipeClamp", "patties", "skadis", "vesaPlate", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "latticeTower", "brick", "braille", "profileBar", "corrugatedSheet"]);
 
 export function shapeSupportsTaper(kind: WorkplaneShape["kind"]) {
   return !SHAPES_WITHOUT_TAPER.has(kind);
@@ -613,7 +626,12 @@ export function meshYawDegrees(shape: WorkplaneShape) {
 }
 
 function edgeTreatmentPreserveZone(shape: WorkplaneShape): number {
-  const own = Math.max(...(shape.edgeTreatments ?? []).map((feature) => Math.max(feature.amount, feature.endAmount ?? 0, feature.sideAmount ?? 0)), 0);
+  const own = Math.max(...(shape.edgeTreatments ?? []).map((feature) => {
+    const outwardReach = feature.kind === "chamfer" && feature.outward && feature.outwardAngle
+      ? feature.amount * Math.tan((effectiveEdgeChamferAngle(feature) * Math.PI) / 180)
+      : 0;
+    return Math.max(feature.amount, feature.endAmount ?? 0, feature.sideAmount ?? 0, outwardReach);
+  }), 0);
   const child = Math.max(...(shape.groupedShapes ?? []).map(edgeTreatmentPreserveZone), 0);
   return Math.max(own, child);
 }
@@ -964,8 +982,14 @@ export function isOvalFootprint(shape: Pick<WorkplaneShape, "width" | "depth" | 
   return Math.abs((shape.width ?? shape.size) - (shape.depth ?? shape.size)) > 1e-6;
 }
 
+/** Whether all that was done to a body is fillets and chamfers on its edges. */
+export const onlyEdgesWorked = (shape: Pick<Partial<WorkplaneShape>, "edgeTreatments">) =>
+  Boolean(shape.edgeTreatments?.length) && shape.edgeTreatments!.every(({ kind }) => kind === "fillet" || kind === "chamfer" || kind === "chamfillet");
+
 /** A part whose size its geometry sets alone: no size handles, and another size does not stick. */
-export function hasFixedSize(shape: Pick<WorkplaneShape, "kind" | "skadisPart" | "braillePlate" | "importedMesh" | "cadBrep" | "groupedShapes"> | null | undefined) {
+export function hasFixedSize(shape: (Pick<WorkplaneShape, "kind" | "skadisPart" | "braillePlate" | "importedMesh" | "cadBrep" | "groupedShapes"> & Partial<WorkplaneShape>) | null | undefined) {
+  // A linear rail and its carriage are true to size; the rail's length is set in its panel. Bent, wrapped or textured they are none any more.
+  if ((shape?.linearRail || shape?.linearCarriage) && !shapeHasShapeDeform(shape as WorkplaneShape) && !shape.cylinderWrap && !shape.surfaceTexture && (shape.edgeTreatments?.length ? onlyEdgesWorked(shape) : shape.groupedShapes?.length)) return true;
   if (shape?.kind === "braille" && shape.braillePlate === false && !shape.importedMesh && !shape.cadBrep && !shape.groupedShapes?.length) return true;
   return shape?.kind === "skadis" && (shape.skadisPart === "railPeg" || shape.skadisPart === "openGridSnap" || shape.skadisPart === "openGridConnector" || shape.skadisPart === "tClip" || shape.skadisPart === "tClipSeat" || shape.skadisPart === "snapPeg");
 }
@@ -1132,6 +1156,14 @@ export function canonicalizeShape(unrepaired: WorkplaneShape): WorkplaneShape {
     next.depth = sc.depth;
     next.height = sc.totalHeight;
     next.size = resizedShapeSize(sc.width, sc.depth);
+  }
+  // A pipe fitting (Discussion #3212): its box always matches its resolved ends, bend/junction, and outer radii.
+  if (shape.kind === "pipeFitting" && !shape.importedMesh && !shape.cadBrep && !shape.groupedShapes?.length) {
+    const pf = pipeFittingPlan(pipeFittingFieldsOf(next));
+    next.width = pf.width;
+    next.depth = pf.depth;
+    next.height = pf.height;
+    next.size = resizedShapeSize(pf.width, pf.depth);
   }
   // A cylinder's cross-section must always stay circular - width is
   // authoritative, depth follows. This is the single enforcement point: every
@@ -1329,6 +1361,20 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.shelfConnectorScrewHole === b.shelfConnectorScrewHole &&
     a.shelfConnectorScrewHead === b.shelfConnectorScrewHead &&
     a.shelfConnectorStandOnCorner === b.shelfConnectorStandOnCorner &&
+    a.pipeFittingType === b.pipeFittingType &&
+    a.pipeFittingAngle === b.pipeFittingAngle &&
+    a.pipeFittingBendRadius === b.pipeFittingBendRadius &&
+    a.pipeFittingWall === b.pipeFittingWall &&
+    a.pipeFittingClearance === b.pipeFittingClearance &&
+    a.pipeFittingEndAConnection === b.pipeFittingEndAConnection &&
+    a.pipeFittingEndADiameter === b.pipeFittingEndADiameter &&
+    a.pipeFittingEndALength === b.pipeFittingEndALength &&
+    a.pipeFittingEndBConnection === b.pipeFittingEndBConnection &&
+    a.pipeFittingEndBDiameter === b.pipeFittingEndBDiameter &&
+    a.pipeFittingEndBLength === b.pipeFittingEndBLength &&
+    a.pipeFittingEndCConnection === b.pipeFittingEndCConnection &&
+    a.pipeFittingEndCDiameter === b.pipeFittingEndCDiameter &&
+    a.pipeFittingEndCLength === b.pipeFittingEndCLength &&
     a.arrowStyle === b.arrowStyle &&
     a.arrowShaft === b.arrowShaft &&
     a.arrowHead === b.arrowHead &&
@@ -1350,6 +1396,7 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.eggBase === b.eggBase &&
     a.eggHole === b.eggHole &&
     a.eggWall === b.eggWall &&
+    a.eggPointedCeiling === b.eggPointedCeiling &&
     a.eggGap === b.eggGap &&
     a.eggNeck === b.eggNeck &&
     a.eggPitch === b.eggPitch &&
@@ -1825,6 +1872,25 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.marbleTrackSlope === b.marbleTrackSlope &&
     a.marbleTrackSolid === b.marbleTrackSolid &&
     a.marbleTrackPinHole === b.marbleTrackPinHole &&
+    a.towerPart === b.towerPart &&
+    a.towerPlan === b.towerPlan &&
+    a.towerBracing === b.towerBracing &&
+    a.towerFace === b.towerFace &&
+    a.towerLeg === b.towerLeg &&
+    a.towerBrace === b.towerBrace &&
+    a.towerHeight === b.towerHeight &&
+    a.towerBay === b.towerBay &&
+    a.towerEnd === b.towerEnd &&
+    a.towerTaper === b.towerTaper &&
+    a.towerPlate === b.towerPlate &&
+    a.towerMargin === b.towerMargin &&
+    a.towerBolt === b.towerBolt &&
+    a.towerPipe === b.towerPipe &&
+    a.towerPipeWall === b.towerPipeWall &&
+    a.towerPipeLength === b.towerPipeLength &&
+    a.towerPin === b.towerPin &&
+    a.towerPinLength === b.towerPinLength &&
+    a.towerPlay === b.towerPlay &&
     a.platformLength === b.platformLength &&
     a.platformWidth === b.platformWidth &&
     a.platformThickness === b.platformThickness &&
@@ -1986,6 +2052,8 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     (a.sbcBoard?.buttonReach ?? 0) === (b.sbcBoard?.buttonReach ?? 0) &&
     JSON.stringify(a.fan ?? null) === JSON.stringify(b.fan ?? null) &&
     JSON.stringify(a.stepperMotor ?? null) === JSON.stringify(b.stepperMotor ?? null) &&
+    JSON.stringify(a.linearRail ?? null) === JSON.stringify(b.linearRail ?? null) &&
+    JSON.stringify(a.linearCarriage ?? null) === JSON.stringify(b.linearCarriage ?? null) &&
     JSON.stringify(a.foldingHandle ?? null) === JSON.stringify(b.foldingHandle ?? null) &&
     JSON.stringify(a.frenchCleat ?? null) === JSON.stringify(b.frenchCleat ?? null) &&
     JSON.stringify(a.energyChain ?? null) === JSON.stringify(b.energyChain ?? null) &&

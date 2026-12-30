@@ -99,7 +99,7 @@ Tannformen {{ui:gear.profileRound}} gir runde tenner laget av buer, som Tinkerca
 
 Tannformen {{ui:gear.profileSimple}} er de rette tennene alle tannhjul hadde tidligere. Der stiller du inn {{ui:prop.toothSize}} og {{ui:prop.toothWidth}} for hånd. Eldre design beholder dem inntil du endrer tannformen. Alle tre tannformene har innstillingen {{ui:prop.centerHole}}.
 
-En {{ui:gear.internal}} har tennene pekende innover: en ring som et mindre tannhjul går inni, som det ytre hjulet i et planetgir. Du stiller den inn på samme måte som et evolvent- eller rundt tannhjul med {{ui:prop.teeth}}, {{ui:prop.gearModule}} og {{ui:prop.gearBacklash}}, i tillegg til {{ui:prop.gearRim}}, som er ringen utenfor tennene. Ytre diameter er modul × (tenner + 2,5) pluss to ganger kransen, eller modul × (tenner + 1,7) med runde tenner. Et tannhjul med samme modul går i den når senteret står med avstanden (tenner i tannkransen − egne tenner) × modul / 2 fra sentrum av kransen; velg begge, så viser egenskapspanelet denne avstanden. For et planetgir gjelder tenner i tannkransen = tenner på solhjulet + 2 × tenner på planethjulet, for eksempel 30 = 12 + 2 × 9. En tannkrans har ikke noe senterhull; den er selve ringen. Mellom 25 og 33 tenner er tanntoppene opptil en kvart modul kortere, fordi det ellers ville dannes en bitteliten kant ved grunnsirkelen; inngrepet påvirkes ikke. Med evolventtenner bør pinjongen ha minst 9 tenner og tannkransen minst 8 tenner flere enn pinjongen, ellers kan tanntoppene kile seg.
+En {{ui:gear.internal}} har tennene pekende innover: en ring som et mindre tannhjul går inni, som det ytre hjulet i et planetgir. Du stiller den inn på samme måte som et evolvent- eller rundt tannhjul med {{ui:prop.teeth}}, {{ui:prop.gearModule}} og {{ui:prop.gearBacklash}}, i tillegg til {{ui:prop.gearRim}}, som er ringen utenfor tennene. Ytre diameter er modul × (tenner + 2,5) pluss to ganger kransen, eller modul × (tenner + 1,7) med runde tenner. Et tannhjul med samme modul går i den når senteret står med avstanden (tenner i tannkransen − egne tenner) × modul / 2 fra sentrum av kransen; velg begge, så viser egenskapspanelet denne avstanden. For et planetgir gjelder tenner i tannkransen = tenner på solhjulet + 2 × tenner på planethjulet, for eksempel 30 = 12 + 2 × 9. En tannkrans har ikke noe senterhull; den er selve ringen. Mellom 25 og 33 tenner er tanntoppene opptil en kvart modul kortere, fordi det ellers ville dannes en bitteliten kant ved grunnsirkelen; inngrepet påvirkes ikke. Med evolventtenner sjekker layerling ut fra begge tanntallene, inngrepsvinkelen og slarken om tennene støter sammen, og varsler når overlappingen overstiger en tjuendedel av modulen.
 
 En {{ui:gear.rack}} er et tannhjul med uendelig radius: en stang med tenner langs den ene siden, der flankene er rette linjer i inngrepsvinkelen når den har evolventtenner. Bredden (langs X) er tenner × deling, der delingen er π × modul, slik at tannstenger med samme modul kan legges ende mot ende og hver ende faller i et mellomrom. Lengden (langs Y) er tykkelsen på stangen og er valgfri, så lenge tennene og en halv millimeter stang får plass. Tennene peker fremover, mot deg i startvisningen; drei tannstangen slik du trenger den. Et tannhjul med samme modul ruller på den når senteret står antall tenner × modul / 2 foran delelinjen; delelinjen ligger én modul bak tanntoppene, eller 0,6 modul med runde tenner. Tannkrans og tannstang finnes med evolventtenner og runde tenner, ikke enkle; bytter du tannhjultype, beholdes modulen.
 
@@ -146,6 +146,16 @@ Profilen {{ui:bentTube.profileRectangle}} er en flat spalte: {{ui:prop.height}} 
 Profilen {{ui:bentTube.profileUChannel}} er en åpen kanal for en LED-stripe, LED-slange eller kabler (Discussion #2929): {{ui:prop.height}} og {{ui:prop.width}} er de utvendige målene uten ryggene, {{ui:prop.bentTubeWall}} er bunn og sider, og en 45°-rygg går langs utsiden av hver side. {{ui:prop.uChannelLid}} legger et lokk foran den, opp ned slik det printes: en plate med et skjørt ned langs hver side der 45°-kroken klikker under ryggen, med printerens klaring. Lokket følger kanalen gjennom hver bøy og endring, så det har ingen egne størrelseshåndtak, og begge printes liggende uten støtte. For hver profil sier linjen under målet hva som er igjen innvendig.
 
 ![En U-kanal rundt en sving og foran den lokket, opp ned slik det printes. Bryteren Klikklokk i innstillingene er på.](shot:u-channel-lid)
+
+## Rørdeler
+
+En {{ui:shape.pipeFitting}} kobler sammen rør og slanger for avsug og ventilasjon. Under {{ui:prop.pipeFittingType}} velger du {{ui:pipeFitting.type.elbow}} (15° til 90°), {{ui:pipeFitting.type.tee}} (90° gren) eller {{ui:pipeFitting.type.wye}} (30° til 60° gren).
+
+![Et bend med to størrelser og et Y-rør med tre størrelser på byggeplaten.](shot:pipe-fitting)
+
+Ende A står nederst på byggeplaten, ende B er utløpet eller toppen og ende C er grenen. For {{ui:pipeFitting.connection.socket}} oppgir du rørets **utvendige diameter**; for {{ui:pipeFitting.connection.spigot}} oppgir du **innvendig diameter** på røret eller delen. Én av hver på et bend gir et innstikksbend. {{ui:prop.pipeFittingClearance}} gir klaring for sammenføyningen på hver side (starter med den målte klaringen til skriveren din), og {{ui:prop.pipeFittingWall}} setter samme veggtykkelse overalt.
+
+Skriv ut stående på ende A. En 45° Y-gren skrives ut uten støtte, mens T-grenen og utsiden av et 90° bend trenger støtte. Testskriv ut én ende først for å sjekke passformen. PLA mykner nær varm avtrekksluft, og trykte skjøter er ikke garantert luft- eller røyktette — kontroller alltid skjøtene og tett med tape ved behov.
 
 ## Loft
 
@@ -405,6 +415,7 @@ Under {{ui:prop.hingeLeafStyle}} gir {{ui:hinge.leafFingers}} hvert hengselledd 
 
 {{ui:hinge.styleSnap}} lager et hengsel der de to halvdelene skrives ut hver for seg og klikkes sammen. Hengselleddene på det bakre bladet bærer pinnen som vanlig; leddene på det fremre bladet er klips, åpne på toppen, på den siden som vender mot det andre bladet når hengslet er lukket. Åpningen er smalere enn pinnen med {{ui:prop.hingeSnapGrip}}, 0,3 mm som standard, og en 45° innføring ved munningen styrer pinnen inn. Skill hengslet fra hverandre med {{ui:inspector.separateParts}} og skriv ut begge halvdelene liggende flatt slik de er, uten støtte: klipsene er åpne der en boring ville krevd en bro, og pinnen spenner bare over de korte mellomrommene mellom hengselleddene sine. For å sette det sammen legger du klipshalvdelen oppå pinnen som om hengslet var lukket og trykker til det klikker; deretter dreier det fritt, med klaringen ({{ui:prop.hingeClearance}}) rundt pinnen. Et større grep holder strammere, men krever mer kraft: hvis et klips sprekker, senker du det; hvis halvdelene går for lett fra hverandre, øker du det. Med {{ui:hinge.leafRaised}} er det fremre bladet hevet bare så langt at det fortsatt møter klipset sitt under åpningen.
 
+Når {{ui:prop.hingeAngle}} bretter bladene inn i hverandre ved gjeldende mål, vises en advarsel under feltet uten å endre hengslet.
 Som i lokkets hengsel gir {{ui:prop.hingeTeardrop}} hullene en spiss på 45° øverst, så de ikke henger ned når hengselet skrives ut liggende. Spissen peker alltid opp, også når det fremre bladet er brettet med {{ui:prop.hingeAngle}}, og lar minst 0,8 mm av leddet stå over seg; med en tykk pinne i et lite ledd begynner den litt lavere. Det virker med alle typer unntatt {{ui:hinge.styleCone}}, som ikke har hull, og {{ui:hinge.styleSnap}}, der klipsene er åpne oppe. For en bit filament som pinne velger du {{ui:prop.hingePinless}}, setter {{ui:prop.hingePinDiameter}} til filamentet ditt (1,75 mm) og slår på {{ui:prop.hingePinTight}}: hullene i det bakre bladet er da bare halve klaringen (minst 0,05 mm) per side større enn pinnen, så den sitter fast der og glir ikke ut, og det fremre bladet dreier på den med hele klaringen, etter samme regel som i lokkets hengsel. Går ikke filamentet inn, øk {{ui:prop.hingeClearance}}.
 
 Skalerer du et hengsel med {{ui:inspector.keepProportions}}, skaleres også pinnen, bladtykkelsen, kjeglen, hjørneavrundingen og knokebredden med, mens klaringen beholdes.
@@ -412,6 +423,8 @@ Skalerer du et hengsel med {{ui:inspector.keepProportions}}, skaleres også pinn
 ## Foldehåndtak
 
 Formen {{ui:shape.foldingHandle}} i {{ui:library.section.connections}} er et bærehåndtak som felles flatt ned, skrevet ut ferdig montert i én omgang: en stang med en arm i hver ende, der hver arm ender i et rundt øye som dreier på en pinne som stikker ut av et festeøre ved siden av. Det lages nedfelt. Festeører og pinner står på flaten, og håndtaket ligger {{ui:foldingHandle.play}} over den, det samme mellomrommet en slicer legger mellom en del og støtten sin: etter utskrift trykker du det opp én gang, så løsner det og dreier. Kortet til formen stiller inn {{ui:foldingHandle.span}} (rommet mellom armene), {{ui:foldingHandle.reach}} (fra pinnene til den fjerne siden av stangen), {{ui:foldingHandle.grip}}, {{ui:foldingHandle.armWidth}}, {{ui:foldingHandle.thickness}} og {{ui:foldingHandle.pin}}; pinnen holdes tynn nok til at øyet beholder en ring på 1,2 mm, men blir aldri tynnere enn 1,5 mm. {{ui:foldingHandle.play}} er spalten rundt hver pinne, ved siden av hvert øye og under det nedfelte håndtaket, 0,3 mm fra starten av; hvis du har målt skriverens spillerom, starter håndtaket med det.
+
+![{{ui:shape.foldingHandle}}](shot:tool-shape-folding-handle)
 
 Under {{ui:foldingHandle.mount}} setter {{ui:foldingHandle.mount.external}} festeørene på flaten håndtaket slippes ned på: grupper det med legemet, så føyes festeørene sammen med det, mens håndtaket forblir fritt. {{ui:foldingHandle.mount.recessed}} legger håndtaket inn i et eget trau, en bunn og en kant rundt en lomme som det nedfelte håndtaket ligger i, med toppen i flukt med kanten og med plass til fingrene foran stangen. Kortet viser størrelsen på trauet: senk det inn i en vegg som er like tykk, eller skjær ut en åpning i den størrelsen med et bokshull og sett trauet inn. Hver endring lager håndtaket på nytt rundt pinnene sine, så det blir stående der det er.
 
@@ -499,6 +512,20 @@ På Raspberry Pi-kortene er sporet for microSD-kort også en kontakt på venstre
 
 Gjør den til et hull og grupper den med delen din, så skjærer den ut sin egen plass. {{ui:stepperMotor.clearance}} gir plass hele veien rundt, 0,2 til 0,5 mm for en utskrevet del. Akselen er da rund, uten den flate siden, slik at den kan dreie i hullet sitt. {{ui:stepperMotor.pilotReach}} og {{ui:stepperMotor.screwReach}} fører kragen og skruehullene gjennom veggen motoren skrus fast i, og {{ui:stepperMotor.connectorReach}} fører åpningen til kontakten ut til siden gjennom kabinettveggen: hver gang litt mer enn veggtykkelsen. Skruehullene blir stående der de er, uansett hva du endrer.
 
+### Lineærskinner
+
+{{ui:shape.linearRail}} er en miniatyrskinne i virkelig størrelse, MGN9 eller MGN12, og kommer med vognen sin, til å bygge skriver- og maskindeler rundt. På kortet står {{ui:linearRail.size}} og {{ui:prop.length}}, 50 til 1500 mm. Med {{ui:linearRail.centred}} blir det like mye igjen i begge ender etter skruehullene; sitter hullene et annet sted på skinnen din, slår du det av og stiller inn {{ui:linearRail.firstHole}}. Målene kommer fra publiserte tegninger, så mål din egen skinne før du skriver ut.
+
+![En lineærskinne med vognen sin i formbiblioteket.](shot:linear-rail)
+
+Dra vognen langs skinnen; den følger med når du flytter eller dreier skinnen. Slå av {{ui:linearRail.carriage}}, så ligger den ved siden av skinnen som en egen kropp, som du også kan bruke uten skinne. C er den korte vognen, H den lange.
+
+Gjør skinnen eller vognen til et hull og grupper den med delen din, så skjærer den ut sin egen plass. {{ui:stepperMotor.clearance}} gir ekstra plass, og {{ui:stepperMotor.screwReach}} fører skruehullene videre gjennom delen din: skinnens bakover, vognens oppover.
+
+Utskrevet glir vognen på en utskrevet skinne: to kiler i sporet sitter i kulesporene. {{ui:linearCarriage.slotGap}} er plassen mellom dem, 0,2 mm til å begynne med: velg mer hvis den går tregt, mindre hvis den er løs. Skriv ut vognen stående som den er, uten støtte. For en pen bro over sporet setter du broflyten til 1,6 og brohastigheten til 10 mm/s i Bambu Studio. Verdiene er prøvd med PETG og en 0,4 mm-dyse på en Bambu Lab P2S.
+
+![Vognen står på platen slik den skrives ut, med sporet nederst.](still:linear-carriage-print)
+
 ## Plansenking og konisk senking
 
 Et skruehoved bør ofte ikke stikke opp. {{ui:shape.counterbore}} skjærer ut en rund lomme for en sylinderhodeskrue (DIN 912), og {{ui:shape.countersink}} skjærer ut en kon for en senkeskrue (DIN 7991). Begge står med hodeenden opp: {{ui:prop.screwHoleHead}} er diameteren på lommen eller konen, {{ui:prop.screwHoleShaft}} er boringen under den, og {{ui:prop.screwHoleLength}} er hele lengden. På plansenkingen stiller du inn {{ui:prop.screwHoleHeadDepth}}, og på den koniske senkingen {{ui:prop.screwHoleAngle}} (90° passer til senkeskruer). Standardverdiene passer til en M3-skrue.
@@ -525,6 +552,8 @@ Sylinderhodeskruer selges etter lengden under hodet, mens senkeskruer selges ett
 
 Formen {{ui:shape.screwBoss}} er stolpen som et lokk eller et kretskort skrus fast i inne i et kabinett: en rund stolpe med et hull ovenfra. Under {{ui:prop.screwBossFastener}} velger du hva som skal inn i den. En {{ui:screwBoss.insert}} er en messinginnsats som presses inn med en loddebolt: {{ui:prop.screwBossSize}} tilbyr M2 til M5 og #2-56 til 1/4-20, med hullet slik vanlige innsatser krever det (M3: 4,0 mm for en 5,7 mm lang innsats), én millimeter dypere enn innsatsen slik at plasten den skyver unna har plass, og stolpen omtrent dobbelt så tykk som hullet. En {{ui:screwBoss.selfTapping}} skjærer sin egen gjenge: ST2.2 til ST4.2 (DIN 7981), plastskruer på 2,5 til 5 mm (K25–K50) eller #2 til #10, med et forboringshull på omtrent 0,8 ganger skruen, stolpen 2,5 ganger skruen og hullet én millimeter dypere enn 2,5 skruediametere. {{ui:screwBoss.custom}} tar den diameteren og dybden du skriver inn.
 
+![{{ui:shape.screwBoss}}](shot:tool-shape-screw-boss)
+
 {{ui:prop.screwBossHole}}, {{ui:prop.screwBossHoleDepth}} og {{ui:prop.screwBossDiameter}} kan endres for hånd; under diameteren viser panelet hvor tykk veggen rundt hullet er, og advarer når den er tynnere enn festeelementet krever. Et hull som er like dypt som stolpen går rett gjennom. Munningen på hullet har en liten fas, slik at innsatsen eller skruen finner veien inn. {{ui:prop.screwBossGussets}} legger til én til seks tynne ribber fra stolpen ned til bunnen; {{ui:prop.screwBossReach}}, {{ui:prop.screwBossGussetHeight}} og {{ui:prop.screwBossGussetThickness}} bestemmer hvor langt ut, hvor høye og hvor tykke de er.
 
 Sett sokkelen på bunnen av en uthulet boks og grupper den med boksen; i lokket tar en {{ui:shape.counterbore}} som hull over den imot skruehodet. Satt som hull og gruppert med en massiv del skjærer sokkelen bare ut hullet sitt – lommen for innsatsen eller skruen, med fasen sin – slik at en blokk eller en egen stolpe får et blindhull til en innsats; hullet åpner seg der toppen av sokkelen er. Utskrevne hull blir litt mindre enn tegnet: skriv ut én sokkel først og juster {{ui:prop.screwBossHole}} med en tidel eller to.
@@ -532,6 +561,7 @@ Sett sokkelen på bunnen av en uthulet boks og grupper den med boksen; i lokket 
 ## Snapp-feste
 
 Et lokk som klikker igjen trenger ingen skruer. {{ui:shape.snapFit}} er en krok på en fot med motparten sin. Med {{ui:prop.snapFitPart}} satt til {{ui:snapFit.both}} står de to slik de sitter når de er klikket sammen, så du plasserer dem på lokk og boks samtidig; {{ui:snapFit.hook}} eller {{ui:snapFit.catch}} lager én av dem. Mothaken har en skråning under som lar den gli inn, {{ui:prop.snapFitLeadAngle}} (30° går lett inn), og over den flaten som holder: ved en {{ui:prop.snapFitRetainAngle}} på 90° holder den permanent, ved 45° kan den trekkes fra hverandre igjen. {{ui:prop.snapFitUndercut}} er hvor langt mothaken stikker inn under motparten, og {{ui:prop.snapFitClearance}} er klaringen mellom de to.
+Hvis {{ui:prop.snapFitClearance}} er like stort som eller større enn {{ui:prop.snapFitUndercut}}, advarer en merknad om at haken ikke tar tak.
 
 ![Kroken og motparten til et snapp-feste, slik de sitter når de er klikket sammen.](shot:snap-fit)
 
@@ -550,6 +580,8 @@ En klipslås som på batteriluken på et kamera, til å sette på en hvilken som
 ## Ribber
 
 Formen {{ui:shape.rib}} stiver av en bunn eller en vegg. Som {{ui:rib.straight}} er den så lang, høy og tykk som du stiller inn, med {{ui:prop.ribTop}} flat, rund eller faset. Som {{ui:rib.gusset}} er den en trekant som støtter opp en vegg mot bunnen: {{ui:prop.ribGussetFoot}} langs bunnen og {{ui:prop.ribGussetLeg}} oppover veggen, begge ender skåret kort av slik at de skrives ut rent.
+
+![{{ui:shape.rib}}](shot:tool-shape-rib)
 
 Med {{ui:prop.ribFoot}} slått på står ribben på en tynn plate langs hele lengden sin, sentrert under den og bredere enn den (foten på en forsterkningskile ligger under siden langs bunnen), som holder den fast på utskriftsplaten eller bunnen slik at også en tynnere ribbe står støtt. Foten starter tre ganger så bred som ribben og 0,8 mm tykk; {{ui:prop.ribFootWidth}} måles helt på tvers, så formen er så bred som foten, og {{ui:prop.ribFootThickness}} måles nedenfra og opp.
 

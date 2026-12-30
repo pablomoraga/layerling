@@ -132,7 +132,7 @@ Sürüklerken fare tekerleğini çevirerek sürüklediğinizi sürükleme yönü
 ::: Seçimin etrafındaki çerçeve
 Genişliği ve yüksekliği birlikte değiştirmek için bir köşe tutamacını sürükleyin; oranları korumak için [[Shift]], merkeze göre ölçeklemek için [[Alt]] tuşunu basılı tutun ([[Shift]] ile birlikte kullanılabilir).
 Yalnızca tek bir yönü değiştirmek için bir kenar tutamacını sürükleyin ([[Alt]] ile merkeze göre simetrik).
-Yeni bir boyut yazmak için genişlik veya yükseklik kutucuğuna tıklayın; toplam ("60+12.5") veya yüzde ("150%") olarak da yazabilirsiniz.
+Yeni bir boyut yazmak için genişlik veya yükseklik kutucuğuna tıklayın; toplam ("60+12,5") veya yüzde ("150%") olarak da yazabilirsiniz.
 Seçimin tamamını kendi merkezi etrafında döndürmek için köşelerin ötesindeki kıvrımlı okları sürükleyin.
 => İşaretçinin üzerindeki sayı açıyı gösterir; [[Shift]] basılı tutulduğunda 15° adımlarla döner.
 => Döndürürken bir halka görünür: işaretçi halkanın içindeyken dönüş 22,5° adımlara oturur, dışındayken ızgaradan bağımsız olarak tam derecelerle ilerler.
@@ -241,7 +241,7 @@ Düz bir çizginin ölçü kutucuğuna tıklayın ve uzunluğu yazın.
 
 {{ui:sketch.line}} veya {{ui:sketch.smooth}} ile ilk noktayı belirledikten sonra sadece bir sayı yazın: çizginin yanında çalışma alanının birimi cinsinden {{ui:sketch.typedLength}} ve derece cinsinden {{ui:sketch.typedAngle}} olmak üzere iki alan açılır. [[<]] veya [[Tab]] açı alanına geçer; böylece AutoCAD'de olduğu gibi "50<30" yazmak 30° açıyla 50 mm uzunluğunda bir çizgi verir. [[Enter]] noktayı yerleştirir ve hemen bir sonraki çizgiyi yazabilirsiniz; [[Esc]] çizgi zincirini sonlandırmadan alanları kapatır.
 
-Açı sağdan başlayarak saat yönünün tersine sayılır: sağa 0°, yukarı 90°, sola 180°, aşağı 270°. Bu alanı boş bırakırsanız çizgi işaretçiyi takip eder; böylece yalnızca uzunluğu verir ve yönü fareyle gösterirsiniz. "40+12.5" gibi toplamlar her iki alanda da çalışır. Nokta tablanın çok dışına düşecek olursa alan bunu bildirir ve başka bir değer bekler.
+Açı sağdan başlayarak saat yönünün tersine sayılır: sağa 0°, yukarı 90°, sola 180°, aşağı 270°. Bu alanı boş bırakırsanız çizgi işaretçiyi takip eder; böylece yalnızca uzunluğu verir ve yönü fareyle gösterirsiniz. "40+12,5" gibi toplamlar her iki alanda da çalışır. Nokta tablanın çok dışına düşecek olursa alan bunu bildirir ve başka bir değer bekler.
 
 ## Düz bir kenarı eğriltme
 
@@ -265,7 +265,7 @@ Değerler de yazılabilir. Seçili bir nokta çubukta {{ui:sketch.selectionX}} v
 
 Kilitli bir nokta yerinde kalır ve yazılan bir değer bunun etrafında çalışır: bir uzunluk çizginin serbest ucunu hareket ettirir, bir açı ise uzak ucu serbest olan çizgiyi döndürür. Tek bir nokta da kilitlenebilir: seçin ve [[Ctrl]]+[[L]] tuşlarına basın. Bu şekilde bir dış hattı bir köşeden diğerine hassas biçimde oluşturabilirsiniz: bir köşeyi kilitleyin, sonraki çizginin uzunluğunu ve açısını yazın, ucunu kilitleyin ve devam edin.
 
-Bir noktayı taşımak üç açıyı değiştirir: noktanın kendisindeki ve çizgilerinin uzak uçlarındaki iki komşu köşedeki açıları. Bu yüzden layerling o ikisini de gösterir ve her birine tıklanıp değer yazılabilir. Böylece örneğin sol üst nokta seçiliyken (bunun için hareket eden nokta odur) sol alt köşeyi 75,5° olarak ayarlayabilirsiniz. Burada da hesaplama yapabilirsiniz, örn. "90-14.5".
+Bir noktayı taşımak üç açıyı değiştirir: noktanın kendisindeki ve çizgilerinin uzak uçlarındaki iki komşu köşedeki açıları. Bu yüzden layerling o ikisini de gösterir ve her birine tıklanıp değer yazılabilir. Böylece örneğin sol üst nokta seçiliyken (bunun için hareket eden nokta odur) sol alt köşeyi 75,5° olarak ayarlayabilirsiniz. Burada da hesaplama yapabilirsiniz, örn. "90-14,5".
 
 Bir eğrinin birleştiği veya ikiden fazla çizginin buluştuğu bir köşede açı gösterilmez. Soldaki görünüm çubuğundaki {{ui:sketch.showMeasurements}} düğmesi açıyı uzunluklarla birlikte gizler.
 
@@ -302,6 +302,8 @@ Yardımcı çizgi, gövdenin bir parçası olmadan noktaları yerleştirmenize y
 
 Ekstrüzyonda üst çubuktan {{ui:sketch.extrudeHeight}} değerini önceden ayarlayabilirsiniz (varsayılan 10 mm; mevcut bir gövdeyi düzenlerken geçerli yüksekliği gösterilir). {{ui:sketch.finishSketch}} düğmesine tıklayın. Dış hat, çalışma düzlemi üzerinde bir gövde olarak yükselir. Ayarlarından yüksekliğini, rengini ve diğer tüm özelliklerini başka herhangi bir şekilde olduğu gibi değiştirebilirsiniz. Gövdeyi yeniden boyutlandırdığınızda layerling bir an sonra onu eskizden yeniden oluşturur ve eskiz de onunla birlikte büyür. Böylece pah ve yuvarlatma kabul eden kesin bir gövde olarak kalır ve bir sonraki düzenlemenizde eskiz, gövdenin güncel boyutuna sahip olur.
 İçinde hiçbir şey olmayan bir eskiz, tıpkı {{ui:sketch.cancel}} ile olduğu gibi {{ui:sketch.finishSketch}} ile doğrudan kapatılır. Bir gövdenin eskizini açıp içindeki her şeyi sildiyseniz, {{ui:sketch.finishSketch}} gövdeyi kaldırır; Geri Al işlemi gövdeyi geri getirir. Dış hat kapalı değilse, mesaj bunu bildirir ve siz eskizi değiştirene kadar açık uçlar kırmızı halkayla işaretlenir.
+
+Tek bir eskizdeki birden fazla dış hat tek bir gövde oluşturur; {{ui:editor.tool.ungroup}} veya {{ui:inspector.separateParts}} her dış hattan ayrı bir gövde yapar. Her parçanın kendi eskizini koruması için bunu kenarları yuvarlamadan önce yapmak en iyisidir.
 
 Her kapalı dış hat açıkça ayırt edilebilir olmalıdır. Örneğin bir dikdörtgenin iki köşesinin ikinci bir yolla birbirine bağlanması gibi üç veya daha fazla çizginin kesişip belirsizlik oluşturduğu yerlerde {{ui:sketch.finishSketch}} hiçbir şey oluşturmaz: Oradaki gereksiz çizgileri silene kadar söz konusu noktalar kırmızı halkayla gösterilir. Yalnızca tek bir noktayı paylaşan iki dış hat sorun oluşturmaz. Dışarı taşan bir uç gibi hiçbir kapalı dış hatta ait olmayan çizgiler gövdeye dahil edilmez ve mesajda bunlardan kaç tane olduğu belirtilir. Bir noktanın komşusunun üzerine sürüklenmesiyle uzunluğu sıfıra düşen kenarlar otomatik olarak kapatılıp kaldırılır.
 
@@ -362,6 +364,8 @@ Döndürmede kontur ince bir duvar oluşturur: Bir vazonun veya kupanın duvarı
 ## Dolgu ve siluet
 
 Konturu eskizi açmadan da ayarlayabilirsiniz: Bir eskiz gövdesinin özelliklerinde {{ui:prop.sketchFill}} altından {{ui:prop.sketchFill.area}}, {{ui:prop.sketchFill.outside}}, {{ui:prop.sketchFill.inside}} veya {{ui:prop.sketchFill.center}} seçeneğini {{ui:prop.sketchLineWidth}} ve {{ui:sketch.strokeJoin}} ile birlikte seçin. Gövde bulunduğu yerde hemen yeniden oluşturulur. Bunlar Tinkercad'in SVG içe aktarma dolgu modlarıyla eşleşir: varsayılan, dış çizgi ve iç çizgi. {{ui:prop.sketchFill.grow}} alanı dolu tutar ve sivri, yuvarlak veya pahlı köşelerle her yandan çizgi genişliği kadar büyütür: Çok renkli bir baskıda bir logonun altına taban katmanı yapmak için idealdir; tek başına dış kontur yalnızca bir halka verirdi. {{ui:prop.sketchFill.shrink}} bunun tam tersini yapar: Alan dolu kalır ve kenarı delikler dahil (delikler büyür) her yandan çizgi genişliği kadar içeri çekilir. Geçmeli bir uyum için aynı eskizin kopyalarında ikisini birden kullanın: Delik çizildiği boyutta kalsın, içinden geçecek parça {{ui:prop.sketchFill.shrink}} ile 0,5 mm küçültülsün ya da aynı dış hattan kesilen bir şeklin içinde bir duvar oluşturulsun. Dış hattın izin verdiğinden büyük bir genişlik geriye hiçbir şey bırakmaz. Eskizin kontur penceresinde aynı iki seçenek {{ui:sketch.strokeAlign}} altında bulunur. Dışta, içte veya ortalanmış bir çizgiyle {{ui:prop.sketchCuttingEdge}} duvarın üstünü keskinleştirir: Üst kısmı, bir kurabiye kalıbında olduğu gibi her iki yandan 45° pah ile bu genişliğe doğru incelir. 0 değeri üstü düz bırakır; çizgi genişliğini değiştirdiğinizde keskin kenar korunur.
+
+![{{ui:prop.sketchFill}}](shot:tool-sketch-fill)
 
 {{ui:prop.sketchSilhouette}}, başka bir dış hattın içinde kalan her dış hattı (delikleri ve içlerindeki her şeyi) dışarıda bırakır. Yalnızca en dıştaki dış hat kalır. {{ui:prop.sketchFill.outside}} ile birlikte bir kurabiye kalıbı oluşturur: Bir SVG'yi iki kez içe aktarın; bir kez taban için alan olarak siluetle, bir kez de duvar için siluet ve dışa doğru 1 ila 2 mm kontur ile. Bu anahtar eskiz modundaki {{ui:sketch.stroke}} penceresinde de bulunur.
 

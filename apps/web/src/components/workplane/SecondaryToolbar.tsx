@@ -245,6 +245,8 @@ export type SelectionFacts = {
   locked: boolean;
   /** Something selected is a group, or was one before its edges were treated. */
   hasGroup: boolean;
+  /** One extruded sketch body with several outlines that Ungroup can take apart (Discussion #3219). */
+  hasSeparableSketch?: boolean;
   /** Something selected holds nested groups that Ungroup all levels would open. */
   hasNestedGroups?: boolean;
   /** One imported mesh with enough triangles to simplify. */
@@ -268,10 +270,15 @@ function onlyLockMissing(key: ToolNeed, facts: SelectionFacts) {
     case "loft": return facts.loftable;
     // An adapter leaves its two bodies as they are: a lock is never in its way.
     case "adapter": return false;
-    case "group": return facts.hasGroup;
+    case "group": return facts.hasGroup || Boolean(facts.hasSeparableSketch);
     default: return facts.count >= 1;
   }
 }
+
+/** Read-only analysis tools that run on locked and shape-locked bodies alike. */
+const LOCK_FREE_TOOLS = new Set(["clearance-check", "print-check", "layer-check"]);
+/** Tools that do not refuse shape-locked bodies, so unlocking the shape would not enable them. */
+const SHAPE_LOCK_FREE_TOOLS = new Set(["paint", "lid", "mold", "group", "bundle", "align", "pivot", "array", "snap", "drop", "layFlat", "mateFaces", "center", "copy", "duplicate", ...LOCK_FREE_TOOLS]);
 
 /**
  * Why a greyed-out tool sleeps, for its tooltip ("Select one body"), as the sketch's corner tools say it,
@@ -282,11 +289,11 @@ export function missingForTool(tool: { id: string; enabled: boolean; needs?: Too
   if (tool.enabled) return null;
   if (historyViewActive && tool.id !== "history") return t("editor.needs.historyView");
   if (!tool.needs) return null;
-  if (facts.locked && onlyLockMissing(tool.needs, facts)) return t("editor.needs.locked");
+  if (facts.locked && !LOCK_FREE_TOOLS.has(tool.id) && onlyLockMissing(tool.needs, facts)) return t("editor.needs.locked");
   // One group of separate parts is no "hole": Paint says it takes single bodies and where the parts are (Discussion #1198).
   if (tool.id === "paint" && facts.count === 1 && facts.hasGroup) return t("status.paintNeedsSolid");
-  // Paint takes shape-locked bodies, so unlocking the shape would not enable it.
-  if (facts.bodyLocked && tool.id !== "paint" && onlyLockMissing(tool.needs, facts)) return t("status.shapeLockRefused");
+  // Tools that accept shape-locked bodies: unlocking the shape would not enable them.
+  if (facts.bodyLocked && !SHAPE_LOCK_FREE_TOOLS.has(tool.id) && onlyLockMissing(tool.needs, facts)) return t("status.shapeLockRefused");
   return needText(tool.needs);
 }
 
@@ -1502,8 +1509,8 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
         }}
       >
         <span
-          className="shape-menu-thumb"
-          style={{ "--shape-icon": `url(/${shape.menuIcon.replace(/^\/+/, "")})` } as CSSProperties}
+          className={shape.colorIcon ? "shape-menu-thumb own-colors" : "shape-menu-thumb"}
+          style={{ "--shape-icon": `url(/${(shape.colorIcon ?? shape.menuIcon).replace(/^\/+/, "")})` } as CSSProperties}
         >
           <img src={shape.menuIcon} alt="" draggable={false} />
           {partCount > 0 ? <span className="shape-menu-count" aria-hidden="true">{partCount}</span> : null}

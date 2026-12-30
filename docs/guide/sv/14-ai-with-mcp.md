@@ -141,8 +141,8 @@ AI:n arbetar med samma funktioner som du, via samma väg som din användning i r
 | `layerling_change_edge_treatment` | ger en befintlig fasning eller avrundning ett annat mått; de nyare läggs på igen |
 | `layerling_add_moulding` | lägger en taklist, golvsockel eller ram längs valda kanter, som en egen kropp |
 | `layerling_hollow_object` | gröper ur en kropp med jämntjock vägg |
-| `layerling_cut_out` | skär ut en eller flera solider ur en annan så att de passar: delarna blir kvar (`partId` eller `partIds`), kopior utökade med spelrummet dras ifrån den andra kroppen; med `keepBoth` (för en del) är delen en skärform och kroppen skärs i två delar på plats |
-| `layerling_punch` | stansar konturen av en solid, sedd längs x, y eller z, rakt igenom en annan eller till djupet `depth` mm; stansen ligger kvar och behöver inte röra vid den |
+| `layerling_cut_out` | skär ut en eller flera solider ur en annan så att de passar: delarna blir kvar (`partId` eller `partIds`), kopior utökade med spelrummet dras ifrån den andra kroppen; med `keepBoth` (för en del) är delen en skärform och kroppen skärs i två delar på plats; `removeLoose` tar även bort lösa delar som lämnas kvar inuti en ihålig skärform |
+| `layerling_punch` | stansar konturen av en solid, sedd längs x, y eller z, rakt igenom en annan eller till djupet `depth` mm; stansen ligger kvar och behöver inte röra vid den; vid genomgående stansning tar `removeLoose` bort lösa kärnor inuti en ihålig kontur |
 | `layerling_break_bricks` | bryter ner en mur av lösa stenar där en annan kropp täcker den, till en ruin |
 | `layerling_offset_object` | bygger spelrummet för en presspassning: förstorar eller krymper en solid, lägger till den förstorade kopian som ett hål, eller flyttar bara sidorna |
 | `layerling_list_faces` | listar ytorna på en exakt kropp |
@@ -157,6 +157,8 @@ AI:n arbetar med samma funktioner som du, via samma väg som din användning i r
 | `layerling_create_sbc_board` | placerar ett SBC-kort i verklig storlek, som {{ui:shape.sbcBoard}} i formbiblioteket – 27 kort inklusive Raspberry Pi, Pico, Arduino, ESP32 och BIGTREETECH Pi, med sina hål och kontakter, spelrummet runt kantkontakterna, positionen och som hål för att skära ut ett chassi |
 | `layerling_create_fan` | placerar en fläkt i verklig storlek, som {{ui:shape.fan}} i formbiblioteket – 16 radialfläktar och axialfläktar (som 5015 radialfläkten eller 30 x 10 axialfläkten); inlopp, utlopp och skruvhål kan nå ut för att skära genom en vägg |
 | `layerling_create_stepper_motor` | placerar en stegmotor i verklig storlek, som {{ui:shape.stepperMotor}} i formbiblioteket – NEMA 17 med en kropp på 20, 34, 40, 48 eller 60 mm; styrkragen, skruvhålen och kontakten kan nå ut för att skära genom en vägg |
+| `layerling_create_linear_rail` | placerar en linjärskena i verklig storlek, som {{ui:shape.linearRail}} i formbiblioteket - MGN9 eller MGN12, 50 till 1500 mm lång; som hål skär den ut sin plats och sina skruvhål |
+| `layerling_create_linear_carriage` | placerar vagnen till en sådan skena - MGN9C, MGN9H, MGN12C eller MGN12H; med `rail` sitter den på skenan och glider längs den |
 | `layerling_create_folding_handle` | placerar ett fällbart bärhandtag, som {{ui:shape.foldingHandle}} i formbiblioteket: färdigmonterat utskrivet med fästen och tappar, på en yta eller försänkt i ett eget tråg |
 | `layerling_create_french_cleat` | placerar en French cleat, som {{ui:shape.frenchCleat}} i formbiblioteket: en list för väggen, en för föremålet eller båda, med sned kant och försänkta skruvhål |
 | `layerling_create_energy_chain` | placerar en kabelkedja, som {{ui:shape.energyChain}} i formbiblioteket: länkarna i en spiral utskrivna i ett stycke, 10 × 15 eller 15 × 20, med ändstycken och luckor om man vill |

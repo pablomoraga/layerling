@@ -73,6 +73,12 @@ export function navlibMotionFactors(motion: NavlibMotion | null | undefined) {
   };
 }
 
+/**
+ * 3DxWare's pan and zoom steps are roughly an order of magnitude larger than the direct WebHID path's (#2257),
+ * so cap-driven pan and zoom are damped to 1/5 on top of the speed slider.
+ */
+export const NAVLIB_PAN_ZOOM_SCALE = 1 / 5;
+
 const IDENTITY = Object.freeze([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const PLANE_UP = Object.freeze([0, 1, 0, 0]);
 
@@ -152,10 +158,17 @@ export function turntableTurn(
   // Measure tilt and twist in 3DxWare's own camera frame (`from`), then apply them to the page's (`before`).
   const refRight = from === before ? right : new THREE.Vector3(1, 0, 0).applyQuaternion(from);
   const refUp = new THREE.Vector3(0, 1, 0).applyQuaternion(from);
+  const refBack = from === before ? back : new THREE.Vector3(0, 0, 1).applyQuaternion(from);
   const flip = from === before ? (elevation < 0 ? -1 : 1) : (refUp.y < 0 ? -1 : 1);
-  // In the plane of the screen's up and the world's, the one direction that reads a twist about either as itself.
-  // Upside down the screen's up points the other way round the vertical, so it counts the other way.
-  const around = scale.twist * axis.dot(refUp.clone().multiplyScalar(flip).add(WORLD_UP)) / (1 + Math.abs(refUp.y));
+  const upTurn = axis.dot(refUp);
+  const rollTurn = axis.dot(refBack);
+  // A twist about the world's vertical (3DxWare with horizon locked) keeps the camera's right level before and after.
+  // Otherwise use only the screen-up component so a roll about the line of sight does not spin the view; upside down
+  // the screen's up points the other way round the vertical, so it counts the other way.
+  const afterRight = refRight.clone().applyQuaternion(sent);
+  const levelTol = 0.01 * Math.hypot(upTurn, rollTurn);
+  const worldTwist = Math.abs(refRight.y) <= levelTol && Math.abs(afterRight.y) <= levelTol;
+  const around = scale.twist * (worldTwist ? axis.dot(WORLD_UP) : flip * upTurn);
   const tilt = scale.tilt * axis.dot(refRight);
   let next = elevation + tilt;
   next = Math.atan2(Math.sin(next), Math.cos(next));
@@ -334,7 +347,8 @@ export function createNavlibCameraModel(host: NavlibCameraHost): NavlibModel {
     // 3DxWare's step from the camera it sent last, not from the page's (which diverges whenever speed != 1, a
     // direction is reversed, a limit holds it back, or turntable drops roll).
     const trailing = !inMotion && performance.now() - motionEnded <= 300;
-    const continuing = (inMotion || trailing) && !readFirst && sentBefore !== null;
+    const capMotion = inMotion || trailing;
+    const continuing = capMotion && !readFirst && sentBefore !== null;
     let refPosition = camera.position.clone();
     let refRotation = before.clone();
     if (continuing) {
@@ -368,19 +382,22 @@ export function createNavlibCameraModel(host: NavlibCameraHost): NavlibModel {
           start: camera.position.clone(),
         }
       : null;
-    if ((inMotion || trailing) && !pivot && !motionPivot) motionPivot = target.clone();
-    const driverAbout = (pivot ?? (inMotion || trailing ? motionPivot : null) ?? target).clone();
+    if (capMotion && !pivot && !motionPivot) motionPivot = target.clone();
+    const driverAbout = (pivot ?? (capMotion ? motionPivot : null) ?? target).clone();
     const pageAbout = (pivot ?? target).clone();
     const turnedOnly = refPosition.clone().sub(driverAbout).applyQuaternion(sent).add(driverAbout);
     const moved = sentPosition.clone().sub(turnedOnly);
     const factors = navlibMotionFactors(host.motion?.());
+    const panZoomScale = capMotion ? NAVLIB_PAN_ZOOM_SCALE : 1;
+    const zoomScale = factors.zoom * panZoomScale;
     const turned = host.locked?.() ? null : turntableTurn(before, sent, factors, refRotation);
     const orientation = turned ? turned.orientation : before.clone();
     const turn = orientation.clone().multiply(before.clone().invert());
     // The move goes the same way on the screen: to the right is to the right of the view as it is turned now. On the
-    // screen it is a shift sideways, a shift up or down and a zoom, each scaled and turned round as the settings say.
+    // screen it is a shift sideways, a shift up or down and a zoom, each scaled and turned round as the settings say
+    // (and damped during cap motion, where 3DxWare's translation steps are much larger than WebHID's).
     moved.applyQuaternion(rotation.clone().invert());
-    moved.set(moved.x * factors.shift, moved.y * factors.lift, moved.z * factors.zoom).applyQuaternion(orientation);
+    moved.set(moved.x * factors.shift * panZoomScale, moved.y * factors.lift * panZoomScale, moved.z * zoomScale).applyQuaternion(orientation);
     const position = camera.position.clone().sub(pageAbout).applyQuaternion(turn).add(pageAbout).add(moved);
     // A matrix of numbers may still give no camera (a side squeezed to nothing, a place past every number): the view
     // stays, or it would show nothing until the page is loaded again.
@@ -388,9 +405,9 @@ export function createNavlibCameraModel(host: NavlibCameraHost): NavlibModel {
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(orientation).normalize();
     const depthOf = (point: THREE.Vector3) => point.clone().sub(position).dot(forward);
     const closest = host.minDistance();
-    // `pendingTarget` is in 3DxWare's own unscaled frame: only adopt its absolute depth when zoom is unscaled.
+    // `pendingTarget` is in 3DxWare's own unscaled frame: only adopt its absolute depth on a non-motion jump when zoom is unscaled.
     const sentForward = new THREE.Vector3(0, 0, -1).applyQuaternion(rotation).normalize();
-    const named = pendingTarget && factors.zoom === 1 && !continuing ? pendingTarget.clone().sub(sentPosition).dot(sentForward) : 0;
+    const named = pendingTarget && !capMotion && zoomScale === 1 ? pendingTarget.clone().sub(sentPosition).dot(sentForward) : 0;
     let depth = named > 1e-6 && named < NAVLIB_REACH ? named : depthOf(target);
     if (!(depth > closest * 1.5)) {
       // Nearly at the target, or past it: aim at what lies further ahead. Right at a surface the camera stops
@@ -441,11 +458,13 @@ export function createNavlibCameraModel(host: NavlibCameraHost): NavlibModel {
               const range = host.zoomRange();
               // The zoom 3DxWare asks for, as a step from its last extents (within a motion or trailing frame) or from the zoom now.
               const trailing = !inMotion && performance.now() - motionEnded <= 300;
+              const capMotion = inMotion || trailing;
               const step =
-                (inMotion || trailing) && !readFirst && sentBefore !== null
+                capMotion && !readFirst && sentBefore !== null
                   ? sentBefore / halfHeight
                   : (camera.top - camera.bottom) / (2 * halfHeight) / camera.zoom;
-              camera.zoom = THREE.MathUtils.clamp(camera.zoom * step ** navlibMotionFactors(host.motion?.()).zoom, range.min, range.max);
+              const zoomScale = navlibMotionFactors(host.motion?.()).zoom * (capMotion ? NAVLIB_PAN_ZOOM_SCALE : 1);
+              camera.zoom = THREE.MathUtils.clamp(camera.zoom * step ** zoomScale, range.min, range.max);
               camera.updateProjectionMatrix();
               host.changed();
             }

@@ -132,7 +132,7 @@ Gira a roda do rato enquanto arrastas para levar o elemento um passo mais longe 
 ::: A moldura em torno da seleção
 Arrasta uma pega de canto para alterar a largura e a altura em conjunto; mantém [[Shift]] premida para manter as proporções e [[Alt]] para redimensionar em torno do centro (combinável com [[Shift]]).
 Arrasta uma pega lateral para alterar apenas numa direção (com [[Alt]], simetricamente em torno do centro).
-Clica na etiqueta da largura ou da altura para escrever um novo tamanho, também como soma ("60+12.5") ou em percentagem ("150%").
+Clica na etiqueta da largura ou da altura para escrever um novo tamanho, também como soma ("60+12,5") ou em percentagem ("150%").
 Arrasta as setas curvas para além dos cantos para rodar toda a seleção em torno do seu centro.
 => O valor sobre o ponteiro mostra o ângulo; com [[Shift]] premida, move-se em passos de 15°.
 => Enquanto rodas, aparece um anel: com o ponteiro dentro dele, a rotação encaixa de 22,5° em 22,5°; fora dele, avança em graus inteiros, seja qual for a grelha.
@@ -241,7 +241,7 @@ Clica na etiqueta da dimensão de uma linha reta e escreve o comprimento.
 
 Depois de marcares o primeiro ponto com {{ui:sketch.line}} ou {{ui:sketch.smooth}}, basta escreveres um número: abrem-se dois campos junto à linha, {{ui:sketch.typedLength}} na unidade da área de trabalho e {{ui:sketch.typedAngle}} em graus. [[<]] ou [[Tab]] muda para o ângulo, pelo que "50<30" cria uma linha com 50 mm de comprimento a 30°, como no AutoCAD. [[Enter]] fixa o ponto e podes escrever logo a linha seguinte; [[Esc]] fecha os campos sem terminar a cadeia de linhas.
 
-O ângulo conta no sentido contrário ao dos ponteiros do relógio a partir da direita: 0° para a direita, 90° para cima, 180° para a esquerda, 270° para baixo. Se o deixares vazio, a linha segue o ponteiro, pelo que indicas apenas o comprimento e mostras a direção com o rato. Somas como "40+12.5" funcionam em ambos os campos. Se o ponto ficar demasiado longe da placa, o campo avisa e aguarda outro valor.
+O ângulo conta no sentido contrário ao dos ponteiros do relógio a partir da direita: 0° para a direita, 90° para cima, 180° para a esquerda, 270° para baixo. Se o deixares vazio, a linha segue o ponteiro, pelo que indicas apenas o comprimento e mostras a direção com o rato. Somas como "40+12,5" funcionam em ambos os campos. Se o ponto ficar demasiado longe da placa, o campo avisa e aguarda outro valor.
 
 ## Curvar um lado reto
 
@@ -265,7 +265,7 @@ Clica num ponto de canto onde se encontram **duas linhas retas**: junto aos comp
 
 Um ponto bloqueado fica onde está e um valor escrito trabalha em torno dele: um comprimento move a extremidade livre da linha e um ângulo roda a linha cuja extremidade distante está livre. Também é possível bloquear um único ponto: seleciona-o e prime [[Ctrl]]+[[L]]. Desta forma, podes tornar um contorno exato canto após canto: bloqueia um canto, escreve o comprimento e o ângulo da linha seguinte, bloqueia a sua extremidade e continua.
 
-Mover um ponto altera três ângulos: no próprio ponto e nos dois cantos vizinhos nas extremidades distantes das suas linhas. Por isso, o layerling mostra também esses dois, e cada um pode ser clicado e editado. Assim, podes definir, por exemplo, o canto inferior esquerdo para 75,5° enquanto o ponto superior esquerdo, que se move para o efeito, está selecionado. Também podes fazer cálculos aqui, p. ex. "90-14.5".
+Mover um ponto altera três ângulos: no próprio ponto e nos dois cantos vizinhos nas extremidades distantes das suas linhas. Por isso, o layerling mostra também esses dois, e cada um pode ser clicado e editado. Assim, podes definir, por exemplo, o canto inferior esquerdo para 75,5° enquanto o ponto superior esquerdo, que se move para o efeito, está selecionado. Também podes fazer cálculos aqui, p. ex. "90-14,5".
 
 Um canto não mostra nenhum ângulo quando uma curva se encontra com ele ou quando se encontram mais de duas linhas. O botão {{ui:sketch.showMeasurements}} na barra de vistas à esquerda oculta o ângulo juntamente com os comprimentos.
 
@@ -302,6 +302,8 @@ Uma linha de construção ajuda-te a colocar pontos sem fazer parte do corpo. É
 
 Numa extrusão, podes definir antes {{ui:sketch.extrudeHeight}} na barra superior (10 mm por predefinição; ao editar um corpo existente mostra a sua altura atual). Clica em {{ui:sketch.finishSketch}}. O contorno fica como um corpo no plano de trabalho. Nas suas definições alteras a altura, a cor e tudo o resto como em qualquer outra forma. Quando o redimensionas, o layerling volta a construí-lo a partir do esboço um instante depois, e o esboço cresce com ele. Assim mantém-se um corpo exato que aceita chanfros e arredondamentos e, da próxima vez que o editares, o esboço tem o tamanho do corpo.
 Um esboço sem nada é simplesmente fechado por {{ui:sketch.finishSketch}}, tal como por {{ui:sketch.cancel}}. Se abriste o esboço de um corpo e apagaste tudo o que lá estava, {{ui:sketch.finishSketch}} remove o corpo; Anular traz o corpo de volta. Se o contorno não estiver fechado, a mensagem indica-o e as extremidades abertas ficam rodeadas a vermelho até alterares o esboço.
+
+Vários contornos num único esboço formam um só corpo; {{ui:editor.tool.ungroup}} ou {{ui:inspector.separateParts}} transforma cada contorno num corpo próprio. Convém fazê-lo antes de arredondar arestas, para que cada peça mantenha o seu próprio esboço.
 
 Cada contorno fechado tem de ser inequívoco. Onde três ou mais linhas se encontram de forma ambígua — por exemplo, dois cantos de um retângulo ligados por um segundo caminho —, {{ui:sketch.finishSketch}} não constrói nada: esses pontos ficam rodeados a vermelho até apagares as linhas de que não precisas aí. Dois contornos que partilham apenas um ponto não têm problema. As linhas que não pertencem a nenhum contorno fechado, como uma ponta que sobressai, não fazem parte do corpo, e a mensagem indica quantas eram. Um lado sem comprimento, deixado ao arrastar um ponto para cima do seu vizinho, é eliminado.
 
@@ -362,6 +364,8 @@ Numa revolução, o traço é uma parede fina: desenha a parede de uma jarra ou 
 ## Preenchimento e silhueta
 
 Também podes definir o traço sem abrir o esboço: nas propriedades de um corpo de esboço, escolhe {{ui:prop.sketchFill.area}}, {{ui:prop.sketchFill.outside}}, {{ui:prop.sketchFill.inside}} ou {{ui:prop.sketchFill.center}} em {{ui:prop.sketchFill}}, com {{ui:prop.sketchLineWidth}} e {{ui:sketch.strokeJoin}}. O corpo é reconstruído imediatamente no sítio onde está. Estes correspondem aos modos de preenchimento da importação SVG do Tinkercad: predefinido, linha exterior e linha interior. {{ui:prop.sketchFill.grow}} mantém a área preenchida e aumenta-a pela largura da linha em toda a volta, com cantos aguçados, arredondados ou em bisel: uma camada de base por baixo de um logótipo para uma impressão multicor, que apenas o traço por fora daria só em forma de anel. {{ui:prop.sketchFill.shrink}} faz o oposto: a área continua preenchida e a sua borda recua pela largura da linha em toda a volta, incluindo furos (que crescem). Usa ambos em cópias de um mesmo esboço para um encaixe: o furo no tamanho desenhado, a peça que passa por ele com {{ui:prop.sketchFill.shrink}} de 0,5 mm, ou uma parede dentro de uma forma cortada a partir do mesmo contorno. Uma largura maior do que o contorno permite não deixa nada. Na janela de traço do esboço, as mesmas duas opções encontram-se em {{ui:sketch.strokeAlign}}. Com uma linha por fora, por dentro ou centrada, {{ui:prop.sketchCuttingEdge}} torna a parede afiada no topo: o topo estreita até essa largura com um chanfro de 45° em ambos os lados, como num cortador de bolachas. 0 deixa o topo plano; a aresta mantém-se quando alteras a largura da linha.
+
+![{{ui:prop.sketchFill}}](shot:tool-sketch-fill)
 
 {{ui:prop.sketchSilhouette}} omite todos os contornos que estejam dentro de outro: furos e tudo o que estiver dentro deles. Apenas fica o contorno exterior. Em conjunto com {{ui:prop.sketchFill.outside}}, cria um cortador de bolachas: importa um SVG duas vezes, uma com a silhueta como área para a base e outra com a silhueta e 1 a 2 mm de traço por fora como parede. O interruptor também está na janela {{ui:sketch.stroke}} no modo de esboço.
 

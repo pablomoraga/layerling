@@ -1098,6 +1098,11 @@ html[data-theme="dark"] .dashboard-trademark {
   align-self: center;
 }
 
+.toolbar-title-row-actions .toolbar-title-settings {
+  width: 32px;
+  height: 32px;
+}
+
 .dashboard-topbar-actions .language-switch,
 .dashboard-topbar-actions .theme-switch,
 .toolbar-title-row-actions .language-switch,
@@ -1232,7 +1237,7 @@ html[data-theme="dark"] .dashboard-trademark {
 }
 
 .theme-dropdown-item.active {
-  color: #cf710f;
+  color: #a85905;
   background: #faf4eb;
   font-weight: 750;
 }
@@ -1639,7 +1644,8 @@ a.install-app-hint-button {
   position: fixed;
   bottom: calc(52px + var(--plate-bar-room, 0px));
   left: 50%;
-  z-index: 55;
+  /* Below workspace modals (30) and tool panels (46) so the hint never blocks settings or tools. */
+  z-index: 25;
   width: min(680px, calc(100vw - 32px));
   margin: 0;
   transform: translateX(-50%);
@@ -1735,15 +1741,23 @@ body:has(.install-app-hint-floating:not(.tablet-hint)) .install-app-hint.install
     left: 16px;
     transform: none;
     width: calc(100vw - 32px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
   }
 
   .install-app-hint {
     flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .install-app-hint-text {
+    flex: 1 1 160px;
   }
 
   .install-app-hint-actions {
     order: 3;
-    margin-left: 56px;
+    margin-left: 0;
+    width: 100%;
   }
 }
 
@@ -3664,7 +3678,7 @@ html[data-theme="dark"] .dashboard-description-hint {
 
 .edge-modifier-header span {
   margin-top: 2px;
-  color: #937e68;
+  color: var(--muted-strong);
   font-size: 11px;
 }
 
@@ -3712,7 +3726,7 @@ html[data-theme="dark"] .dashboard-description-hint {
 
 .edge-modifier-selection-help {
   margin: 11px 0 8px;
-  color: #867360;
+  color: var(--muted-strong);
   font-size: 11px;
   line-height: 1.35;
 }
@@ -3747,7 +3761,7 @@ html[data-theme="dark"] .dashboard-description-hint {
 }
 
 .edge-modifier-footer .primary:hover:not(:disabled) {
-  background: #b9620c;
+  background: #9c4f04;
 }
 
 .edge-modifier-quick-actions button.active,
@@ -3770,7 +3784,7 @@ html[data-theme="dark"] .edge-modifier-field.tool-roles button:hover:not(:disabl
 }
 
 html[data-theme="dark"] .edge-modifier-footer .primary:hover:not(:disabled) {
-  background: #d98021;
+  background: #b65e08;
 }
 
 html[data-theme="dark"] .edge-modifier-quick-actions button.active,
@@ -3828,6 +3842,32 @@ html[data-theme="dark"] .edge-modifier-quick-actions button.active:hover:not(:di
   border: 1px solid #d8c8b7;
   border-radius: 7px;
   cursor: pointer;
+}
+
+.shell-opening-options button:focus-visible {
+  outline: 2px solid var(--accent, #d97813);
+  outline-offset: 2px;
+}
+
+/* Five fillet shapes in the narrow edge panel: flex wrap keeps words intact with even spacing. */
+.shell-opening-options.fillet-shape-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shell-opening-options.fillet-shape-options button {
+  flex: 1 0 auto;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+@media (pointer: coarse) {
+  .shell-opening-options.fillet-shape-options button {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
 }
 
 /* The punch's three axes side by side. */
@@ -4069,13 +4109,13 @@ html[data-theme="dark"] .model-scale-result {
 .shell-openings-summary {
   display: block;
   margin-top: 6px;
-  color: #8a7560;
+  color: var(--muted-strong);
   font-size: 12px;
   font-weight: 500;
 }
 
 html[data-theme="dark"] .shell-openings-summary {
-  color: #a8957f;
+  color: var(--muted-strong);
 }
 
 /* Both classes: .edge-modifier-field comes later and would turn the row back into a block, so the box sat against its label (#1536). */
@@ -4720,8 +4760,8 @@ html[data-theme="dark"] .cable-channel-status.warning {
   align-items: center;
   gap: 6px;
   color: white;
-  background: #cc7011;
-  border-color: #b35f07;
+  background: #b05a06;
+  border-color: #9c4f04;
 }
 
 .edge-modifier-footer .primary:disabled {
@@ -4795,7 +4835,7 @@ html[data-theme="dark"] .cable-channel-status.warning {
 
 .split-panel-header span {
   margin-top: 2px;
-  color: #937e68;
+  color: var(--muted-strong);
   font-size: 11px;
 }
 
@@ -5045,8 +5085,8 @@ html[data-theme="dark"] .cable-channel-status.warning {
 
 .split-panel-footer .primary {
   color: white;
-  background: #cc7011;
-  border-color: #b35f07;
+  background: #b05a06;
+  border-color: #9c4f04;
 }
 
 .split-panel-footer button:disabled,
@@ -6433,6 +6473,14 @@ html[data-theme="dark"] .toolbar-title-help .action-icon-button.active svg path 
   pointer-events: none;
 }
 
+/* A shape of several colours has a picture in those: it covers the grey one, which stays for "Shapes in colour" off. */
+.shape-menu-item .shape-menu-thumb.own-colors::after {
+  background: var(--shape-icon) center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  mix-blend-mode: normal;
+}
+
 /* A building part's tile stands for its whole style: the number of parts in it sits on the picture's corner
    (Issue #2510), so the nine tiles do not read as nine parts. Inside the picture it stays with "icons only" too. */
 .shape-menu-item .shape-menu-thumb .shape-menu-count {
@@ -6705,7 +6753,7 @@ html[data-simple-mode="on"]:not([data-toolbar-size], [data-simple-mode-enlarge="
   position: fixed;
   top: calc(var(--editor-toolbar-height) + 8px);
   right: 18px;
-  z-index: 44;
+  z-index: 48;
   width: 322px;
   color: #573f25;
   background: #fff;
@@ -6993,7 +7041,7 @@ html[data-simple-mode="on"]:not([data-toolbar-size], [data-simple-mode-enlarge="
   position: absolute;
   top: 3px;
   bottom: 3px;
-  left: 3px;
+  inset-inline-start: 3px;
   width: calc((100% - 6px) / 9);
   content: "";
   background: #fff;
@@ -7003,36 +7051,68 @@ html[data-simple-mode="on"]:not([data-toolbar-size], [data-simple-mode-enlarge="
   transition: transform 180ms ease;
 }
 
-.export-format-slider[data-format="3mf"]::before {
+.export-format-slider[data-format="stl"]::before {
   transform: translateX(100%);
 }
 
-.export-format-slider[data-format="obj"]::before {
+.export-format-slider[data-format="3mf"]::before {
   transform: translateX(200%);
 }
 
-.export-format-slider[data-format="step"]::before {
+.export-format-slider[data-format="obj"]::before {
   transform: translateX(300%);
 }
 
-.export-format-slider[data-format="svg"]::before {
+.export-format-slider[data-format="step"]::before {
   transform: translateX(400%);
 }
 
-.export-format-slider[data-format="dxf"]::before {
+.export-format-slider[data-format="svg"]::before {
   transform: translateX(500%);
 }
 
-.export-format-slider[data-format="png"]::before {
+.export-format-slider[data-format="dxf"]::before {
   transform: translateX(600%);
 }
 
-.export-format-slider[data-format="lyl"]::before {
+.export-format-slider[data-format="png"]::before {
   transform: translateX(700%);
 }
 
 .export-format-slider[data-format="drawing"]::before {
   transform: translateX(800%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="stl"]::before {
+  transform: translateX(-100%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="3mf"]::before {
+  transform: translateX(-200%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="obj"]::before {
+  transform: translateX(-300%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="step"]::before {
+  transform: translateX(-400%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="svg"]::before {
+  transform: translateX(-500%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="dxf"]::before {
+  transform: translateX(-600%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="png"]::before {
+  transform: translateX(-700%);
+}
+
+html[dir="rtl"] .export-format-slider[data-format="drawing"]::before {
+  transform: translateX(-800%);
 }
 
 .export-format-slider button {
@@ -7041,7 +7121,7 @@ html[data-simple-mode="on"]:not([data-toolbar-size], [data-simple-mode-enlarge="
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 0 5px;
+  padding: 0 2px;
   color: #73604c;
   font-size: 11px;
   font-weight: 600;
@@ -7244,6 +7324,9 @@ html[data-simple-mode="on"]:not([data-toolbar-size], [data-simple-mode-enlarge="
 }
 
 .export-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7804,7 +7887,7 @@ html[data-theme="dark"] .import-option {
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
-  background: #d9730d;
+  background: #b05a06;
   border: 2px solid #fffaf2;
   border-radius: 999px;
   box-shadow: 0 1px 3px rgba(60, 40, 10, 0.35);
@@ -7813,7 +7896,7 @@ html[data-theme="dark"] .import-option {
 
 .visibility-hidden-badge:hover,
 .visibility-hidden-badge:focus-visible {
-  background: #b45a0c;
+  background: #9c4f04;
 }
 
 html[data-theme="dark"] .visibility-hidden-badge {
@@ -7895,6 +7978,12 @@ html[data-theme="dark"] .visibility-hidden-badge {
   white-space: nowrap;
 }
 
+.dashboard-legal.editor-legal a.dashboard-legal-sponsor {
+  margin-block: 0;
+  padding: 2px 10px;
+  line-height: 1.15;
+}
+
 @media (max-width: 900px) {
   .dashboard-legal.editor-legal {
     padding: 0 10px;
@@ -7910,10 +7999,25 @@ html[data-theme="dark"] .visibility-hidden-badge {
      of hard-clipping the pill or truncating the version number (e.g. v1.2...). */
   .dashboard-legal.editor-legal a.dashboard-legal-sponsor {
     flex: 0 0 auto;
-    padding: 4px 9px;
+    padding: 2px 9px;
   }
 
   .dashboard-legal.editor-legal .dashboard-legal-group:last-child {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-legal.editor-legal {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dashboard-legal.editor-legal .dashboard-legal-group {
+    flex: 0 0 auto;
+  }
+
+  .dashboard-legal.editor-legal .dashboard-legal-group a {
     flex: 0 0 auto;
   }
 }
@@ -7996,7 +8100,7 @@ html[data-theme="dark"] .visibility-hidden-badge {
   z-index: 9;
   padding: 4px 10px;
   color: #ffffff;
-  background: #37a95b;
+  background: #1f7a3c;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(25, 64, 43, 0.2);
   font-size: 11px;
@@ -9878,7 +9982,7 @@ html[data-theme="dark"] .inspector-bundle-note {
 }
 
 .print-check-nozzle-field span {
-  color: #8a7560;
+  color: var(--muted-strong);
   font-size: 11px;
   font-weight: 600;
 }
@@ -9886,7 +9990,7 @@ html[data-theme="dark"] .inspector-bundle-note {
 .print-check-nozzle-hint {
   display: block;
   margin-top: 6px;
-  color: #867360;
+  color: var(--muted-strong);
   font-size: 11px;
   font-weight: 500;
 }
@@ -9900,7 +10004,7 @@ html[data-theme="dark"] .inspector-bundle-note {
   align-items: center;
   gap: 8px;
   margin-top: 8px;
-  color: #867360;
+  color: var(--muted-strong);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.35;
@@ -9955,6 +10059,18 @@ html[data-theme="dark"] .inspector-bundle-note {
 
 .print-check-row .clearance-row-text .print-check-meaning {
   color: #8a5a1c;
+}
+
+.print-check-row .clearance-row-text .print-check-repair-note {
+  color: #6b4b22;
+  font-size: 11px;
+}
+
+.print-check-row-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
 }
 
 .print-check-show {
@@ -13400,6 +13516,130 @@ html[data-theme="dark"] .property-defaults-actions button {
   transform: translateY(-3px);
 }
 
+/* Step buttons (− and +) beside a property's number field (Discussion #3209). */
+.range-property-header.has-step-buttons {
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.range-property-header.has-step-buttons .range-property-name {
+  flex: 1 1 min-content;
+  /* A long name wraps the buttons to the next line instead of breaking inside a word, while still breaking words wider than the panel. */
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.range-value-stepper {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  margin-inline-start: auto;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid #d8c9ba;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 1px rgba(65, 46, 25, 0.04);
+  overflow: hidden;
+}
+
+.range-value-stepper:focus-within {
+  border-color: #c3792d;
+  box-shadow: 0 0 0 3px rgba(161, 83, 0, 0.14);
+}
+
+.range-value-stepper .range-value-control {
+  min-width: 0;
+  min-height: 29px;
+  padding: 0 5px;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.range-value-stepper .range-value-control:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.range-value-stepper .range-value-control input {
+  width: 58px;
+}
+
+.range-step-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 26px;
+  min-height: 29px;
+  padding: 0;
+  color: #6b5640;
+  background: #f8f4ee;
+  border: 0;
+  font: 700 15px/1 var(--font-ui);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+.range-step-decrease {
+  border-inline-end: 1px solid #e2d5c7;
+}
+
+.range-step-increase {
+  border-inline-start: 1px solid #e2d5c7;
+}
+
+.range-step-button:hover:not(:disabled) {
+  color: #4b3825;
+  background: #f0e5d7;
+}
+
+.range-step-button:active:not(:disabled) {
+  color: #3d2c1b;
+  background: #e6d4be;
+}
+
+.range-step-button:disabled {
+  color: #b7a896;
+  background: #faf7f3;
+  cursor: default;
+}
+
+@media (pointer: coarse), (any-pointer: coarse) {
+  .range-step-button {
+    min-width: 34px;
+    min-height: 34px;
+    font-size: 17px;
+  }
+
+  .range-value-stepper .range-value-control {
+    min-height: 34px;
+  }
+
+  .range-value-stepper .range-value-control input {
+    height: 34px;
+  }
+}
+
+html[data-simple-mode="on"]:not([data-simple-mode-enlarge="off"]) .range-step-button {
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 17px;
+}
+
+html[data-simple-mode="on"]:not([data-simple-mode-enlarge="off"]) .range-value-stepper .range-value-control {
+  min-height: 34px;
+}
+
+html[data-simple-mode="on"]:not([data-simple-mode-enlarge="off"]) .range-value-stepper .range-value-control input {
+  height: 34px;
+}
+
 .edge-modifier-slider.range-property {
   margin-top: 12px;
   color: #6e5841;
@@ -13771,8 +14011,8 @@ html[data-theme="dark"] .property-defaults-actions button {
 
 .mesh-compare-actions .primary {
   color: #ffffff;
-  background: #cc7011;
-  border-color: #b35f07;
+  background: #b05a06;
+  border-color: #9c4f04;
 }
 
 .mesh-compare-actions .primary:disabled {
@@ -14211,15 +14451,15 @@ html[data-theme="dark"] .text-layers-body .text-layers-names textarea {
   min-height: 44px;
   margin: 0 10px;
   color: #ffffff;
-  background: #e0821f;
-  border-color: #c96f12;
+  background: #b05a06;
+  border-color: #9c4f04;
   font-size: 15px;
 }
 
 .shape-inspector .name-tag-start .name-tag-start-button:hover:not(:disabled) {
   color: #ffffff;
-  background: #c96f12;
-  border-color: #a85b0c;
+  background: #9c4f04;
+  border-color: #844103;
 }
 
 .shape-inspector .name-tag-hint {
@@ -14227,7 +14467,7 @@ html[data-theme="dark"] .text-layers-body .text-layers-names textarea {
   align-items: flex-start;
   gap: 6px;
   margin: 0 12px;
-  color: #8d7b68;
+  color: var(--muted-strong);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
@@ -14358,7 +14598,7 @@ html[data-theme="dark"] .skadis-hook-mark-peg {
 }
 
 .shape-inspector .tag-side-switch button.active {
-  background: #e58a2a;
+  background: #b05a06;
   color: #fff;
 }
 
@@ -14681,8 +14921,8 @@ html[data-theme="dark"] .name-tag-color-pick {
 
 .name-tag-sides button.active {
   color: #ffffff;
-  background: #e0821f;
-  border-color: #c96f12;
+  background: #b05a06;
+  border-color: #9c4f04;
 }
 
 /* A choice that does nothing now (a letter edge on an inlaid tag, #215; too long a text) is greyed out. */
@@ -14753,7 +14993,7 @@ html[data-theme="dark"] .name-tag-sides button {
 
 html[data-theme="dark"] .name-tag-sides button.active {
   color: #ffffff;
-  background: #c96f12;
+  background: #b05a06;
   border-color: #e0821f;
 }
 
@@ -14763,14 +15003,14 @@ html[data-theme="dark"] .name-tag-more {
 
 html[data-theme="dark"] .shape-inspector .name-tag-start .name-tag-start-button {
   color: #ffffff;
-  background: #c96f12;
-  border-color: #e0821f;
+  background: #b05a06;
+  border-color: #c96f12;
 }
 
 html[data-theme="dark"] .shape-inspector .name-tag-start .name-tag-start-button:hover:not(:disabled) {
   color: #ffffff;
-  background: #e0821f;
-  border-color: #f0a65a;
+  background: #b65e08;
+  border-color: #e0821f;
 }
 
 /* Across the whole row, as under the number fields: under the field alone it was a narrow column (Discussion #1614). */
@@ -15014,7 +15254,7 @@ html[data-theme="dark"] .font-picker-option.action {
   gap: 6px;
   height: 31px;
   padding: 0 12px;
-  color: #9a8874;
+  color: var(--muted-strong);
   background: #fff;
   border: 1px solid #daccbe;
   border-radius: 999px;
@@ -16219,7 +16459,7 @@ html[data-theme="dark"] .snap-menu .snap-menu-title .snap-units button[aria-pres
   min-width: 0;
   height: 38px;
   overflow: hidden;
-  color: #97846f;
+  color: var(--muted-strong);
   background: #fbf8f4;
   border: 1px solid #d9cdbf;
   border-radius: 8px;
@@ -17118,18 +17358,56 @@ html[data-theme="dark"] .workspace-reset-row button {
   }
 
   .workspace-modal {
-    padding-top: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .workspace-modal-card {
+    display: flex;
+    flex-direction: column;
     width: calc(100vw - 16px);
     height: 100%;
     max-height: 100%;
   }
 
+  .workspace-modal-header {
+    flex: 0 0 auto;
+    min-height: 48px;
+    height: auto;
+  }
+
+  /* On phones (e.g. 375x667), the two-row category bar, profiles strip and footer otherwise leave only a narrow slit for the settings body. Keep the header pinned and scroll categories, profiles, body and footer together as one column. */
   .workspace-modal-layout {
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: auto;
+    overflow: hidden auto;
+  }
+
+  /* As a column the search and the categories keep their height: squeezed, they were gone. */
+  .workspace-modal-layout .workspace-settings-nav {
+    flex: 0 0 auto;
+  }
+
+  .workspace-modal-layout .workspace-modal-content {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .workspace-modal-layout .workspace-modal-body {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .workspace-modal-layout .workspace-profiles,
+  .workspace-modal-layout .workspace-modal-footer {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
   }
 
   .workspace-settings-nav {
@@ -17174,12 +17452,6 @@ html[data-theme="dark"] .workspace-reset-row button {
 
   .workspace-modal-footer {
     padding-inline: 16px;
-  }
-
-  /* Only the settings window: a tall footer scrolls inside itself instead of being cut off at the bottom (Discussion #2382). */
-  .workspace-modal-layout .workspace-modal-footer {
-    max-height: max(120px, 22vh);
-    overflow-y: auto;
   }
 
   .action-buttons button {
@@ -18053,6 +18325,10 @@ html[data-theme="dark"] .print-check-row .clearance-row-text .print-check-meanin
   color: #e0b27a;
 }
 
+html[data-theme="dark"] .print-check-row .clearance-row-text .print-check-repair-note {
+  color: #d8c2a5;
+}
+
 html[data-theme="dark"] .print-check-show {
   color: #ffb866;
   background: #35281b;
@@ -18090,7 +18366,7 @@ html[data-theme="dark"] .split-connector-summary {
 html[data-theme="dark"] .split-axis-control button.active,
 html[data-theme="dark"] .split-panel-footer .primary {
   color: #fff;
-  background: #cc7011;
+  background: #b05a06;
   border-color: #d07313;
 }
 
@@ -18578,11 +18854,45 @@ html[data-theme="dark"] .shape-state-card button:not(:disabled):hover {
 
 html[data-theme="dark"] .range-value-control,
 html[data-theme="dark"] .range-value-control input,
+html[data-theme="dark"] .range-value-stepper,
 html[data-theme="dark"] .snap-select,
 html[data-theme="dark"] .shape-control-cluster button {
   color: #ede3d2;
   background: #231a11;
   border-color: #5c4b3a;
+}
+
+html[data-theme="dark"] .range-value-stepper .range-value-control {
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .range-step-button {
+  color: #dfd1bd;
+  background: #302418;
+}
+
+html[data-theme="dark"] .range-step-decrease {
+  border-inline-end-color: #4d3e30;
+}
+
+html[data-theme="dark"] .range-step-increase {
+  border-inline-start-color: #4d3e30;
+}
+
+html[data-theme="dark"] .range-step-button:hover:not(:disabled) {
+  color: #f6efe2;
+  background: #423324;
+}
+
+html[data-theme="dark"] .range-step-button:active:not(:disabled) {
+  color: #ffffff;
+  background: #52402d;
+}
+
+html[data-theme="dark"] .range-step-button:disabled {
+  color: #776654;
+  background: #271d14;
 }
 
 html[data-theme="dark"] .workspace-modal-card {
@@ -18786,7 +19096,7 @@ html[data-theme="dark"] .workspace-color-popover {
 
 html[data-theme="dark"] .workspace-color-popover-footer label,
 html[data-theme="dark"] .workspace-color-reset {
-  color: #a99179;
+  color: var(--muted-strong);
   background: #322518;
   border-color: #5d4c3b;
 }
@@ -19504,6 +19814,34 @@ html[data-theme="dark"] .theme-check {
     transform: scale(0.58);
     transform-origin: top left;
   }
+
+  .install-app-hint.install-app-hint-floating {
+    bottom: calc(12px + var(--plate-bar-room, 0px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-height: 440px) {
+  .camera-controls[data-two-columns="true"],
+  .camera-controls[data-two-columns="true"] > .camera-group {
+    grid-template-columns: repeat(6, auto);
+  }
+
+  .camera-controls[data-two-columns="true"]:not(.measure-bar):not([style*="left"]) {
+    /* Below the floating title bar, which would hide its first row. */
+    top: 48px;
+    left: 72px;
+    transform: scale(0.54);
+    transform-origin: top left;
+  }
+}
+
+/* The ribbon has two rows there. */
+@media (max-height: 440px) and (max-width: 700px) {
+  .camera-controls[data-two-columns="true"]:not(.measure-bar):not([style*="left"]) {
+    transform: scale(0.47);
+  }
 }
 
 /* On a phone the docked properties begin beside the view bar, whose place there is meant for one column: in two or more
@@ -19942,7 +20280,7 @@ html[data-theme="dark"] .outliner-set-save {
   padding: 28px 16px;
   text-align: center;
   font-size: 13px;
-  color: #685542;
+  color: var(--muted-strong);
 }
 
 .outliner-list {
@@ -24639,7 +24977,7 @@ html[data-theme="dark"] .name-tag-logo-header {
   }
 }
 
-/* The energy chain's print hint: marked words show their picture in a bubble when pointed at or tapped. */
+/* The print hint of the energy chain and the linear carriage: marked words show their picture in a bubble when pointed at or tapped. */
 .shape-inspector .energy-chain-print-hint {
   position: relative;
 }
@@ -24685,7 +25023,8 @@ html[data-theme="dark"] .name-tag-logo-header {
 .shape-inspector .energy-chain-tip-bubble img + img {
   margin-top: 6px;
 }
-.shape-inspector .energy-chain-tip-settings img {
+.shape-inspector .energy-chain-tip-settings img,
+.shape-inspector .energy-chain-tip-bridge img {
   width: auto;
   max-width: 100%;
   max-height: 42vh;

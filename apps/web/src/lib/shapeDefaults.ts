@@ -45,7 +45,7 @@ const SHAPE_DEFAULT_FIELDS = [
   // A flare at the foot or top (#2486).
   "flareBottom", "flareTop", "flareChamfer",
   // Print-in-place plain bearing (Discussion #2894).
-  "bearingBore", "bearingOuterDiameter", "bearingWidth", "bearingClearance", "bearingRidgeDepth", "eggParts", "eggWidth", "eggHeight", "eggWidest", "eggBase", "eggHole", "eggWall", "eggGap", "eggNeck", "eggPitch", "eggBead", "eggTeeth", "eggToothHeight", "eggCrackAt", "eggCrackWidth", "eggCrackDepth",
+  "bearingBore", "bearingOuterDiameter", "bearingWidth", "bearingClearance", "bearingRidgeDepth", "eggParts", "eggWidth", "eggHeight", "eggWidest", "eggBase", "eggHole", "eggWall", "eggPointedCeiling", "eggGap", "eggNeck", "eggPitch", "eggBead", "eggTeeth", "eggToothHeight", "eggCrackAt", "eggCrackWidth", "eggCrackDepth",
   // Grade 1 & Grade 2 English Braille (Discussions #2908 & #2947).
   "brailleGrade", "brailleDotDiameter", "brailleDotHeight", "brailleDotSpacing", "brailleCellSpacing", "brailleLineSpacing", "braillePlate", "braillePlateThickness", "brailleMargin", "braillePlateWidth", "braillePlateDepth",
   // The house roof (Discussion #2924); dropped until 25.12.2026, so a shed roof came back as a steep hip roof.
@@ -65,6 +65,11 @@ const SHAPE_DEFAULT_FIELDS = [
   "shelfConnectorWall", "shelfConnectorBase", "shelfConnectorBrace", "shelfConnectorBraceSize",
   "shelfConnectorBaseScrews", "shelfConnectorSideScrews", "shelfConnectorScrewHole", "shelfConnectorScrewHead",
   "shelfConnectorStandOnCorner",
+  // Pipe fitting (Discussion #3212).
+  "pipeFittingType", "pipeFittingAngle", "pipeFittingBendRadius", "pipeFittingWall", "pipeFittingClearance",
+  "pipeFittingEndAConnection", "pipeFittingEndADiameter", "pipeFittingEndALength",
+  "pipeFittingEndBConnection", "pipeFittingEndBDiameter", "pipeFittingEndBLength",
+  "pipeFittingEndCConnection", "pipeFittingEndCDiameter", "pipeFittingEndCLength",
   "gemCut", "gemTable", "gemCrown", "gemGirdle", "gemFlatBack",
 ] as const;
 
@@ -91,6 +96,8 @@ export function shapeDefaultsAsset(kind: WorkplaneShape["kind"], vesaSpacing?: n
   if (kind === "marbleTrack") return null;
   // And a grating platform (Discussion #2637).
   if (kind === "gratingPlatform") return null;
+  // And a part of a lattice tower (Discussion #3211).
+  if (kind === "latticeTower") return null;
   // A building brick too: its box is what its studs and plates make, and each library entry starts its own type.
   if (kind === "brick") return null;
   return toolbarShapeAssets.find((asset) => asset.kind === kind) ?? null;
@@ -134,7 +141,7 @@ export function shapeDefaultsFromShape(shape: WorkplaneShape, existing: ShapeCus
   // a hook with a holder style carries the arm reach inside depth while the style itself is not stored.
   const skadisOtherPart = shape.kind === "skadis" && normalizeSkadisPart(shape.skadisPart) !== "hook";
   const skadisWithHolder = shape.kind === "skadis" && !skadisOtherPart && normalizeSkadisHookStyle(shape.skadisHookStyle) !== "standard";
-  const boxFollowsSettings = shape.kind === "latch" || shape.kind === "bearing" || shape.kind === "egg" || shape.kind === "pulley" || shape.kind === "bentTube" || shape.kind === "braille" || shape.kind === "shelfConnector" || skadisOtherPart;
+  const boxFollowsSettings = shape.kind === "latch" || shape.kind === "bearing" || shape.kind === "egg" || shape.kind === "pulley" || shape.kind === "bentTube" || shape.kind === "braille" || shape.kind === "shelfConnector" || shape.kind === "pipeFitting" || skadisOtherPart;
   // A slotted profile bar starts square, one side alone is both (profileBarStartSize): one of unlike sides or of two cells keeps both (Discussion #3039).
   // An omega starts as a DIN rail and not at the app's own 20 x 20 mm, so it always keeps both (Discussion #1959), and so does an insert.
   const barKeepsSides = shape.kind === "profileBar" && (shape.profileBarType === "omega" || shape.profileBarType === "insert" || (shape.profileBarType === "slotted" && (shape.profileBarDouble === true || !sameValue(shapeWidth(shape), shape.height))));

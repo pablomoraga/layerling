@@ -85,6 +85,7 @@ import { displayY, insideZ } from "@/lib/displayAxes";
 import { axisLockForKey, lockSketchPoint, toggleAxisLock, type AxisLock } from "@/lib/axisLock";
 import { addSketchSelectionGroup, clampNudge, constrainToAxis, sketchAltDragCopies, sketchSegmentDragPointIds, sketchSelectedPointIds, sketchSelectedSegmentIds, sketchSelectionMoveImages, sketchSelectionMovePointIds, toggleSketchSelectionGroup, withMovedSketchParts, type SketchImagePlace, type SketchSelectableEntity, type SketchSelection } from "@/lib/sketchSelection";
 import { closedPathAt, closedPathRegions, cubicPoint, curveControls, isInsideEdges, orderedPaths, pathEdges, type DisplayPath, type PlaneEdge } from "@/lib/sketchPaths";
+import { orderedCadSketchPaths } from "@/lib/sketchCadProfile";
 import { capturePointer } from "@/lib/pointerCapture";
 import { pointerReach } from "@/lib/pointerReach";
 import { isSecondPress, type Press } from "@/lib/pressFollowUp";
@@ -92,7 +93,7 @@ import { createNavlibSketchModel } from "@/lib/navlibSketch";
 import { onSpaceMouseDriverCommand, registerSpaceMouseDriverView, spaceMouseDriverMotion, startSpaceMouseDriver } from "@/lib/spaceMouseConnection";
 import { noteSpaceMouseViewCamera, useSpaceMouseReportRecording } from "@/lib/spaceMouseReport";
 import { useMiddleClick } from "@/lib/middleClick";
-import { sketchBoardSize, sketchFarthestReach, sketchMinZoom, sketchPointerReach } from "@/lib/sketchBoard";
+import { sketchBoardSize, sketchFarthestReach, sketchGridDisplayStep, sketchMinZoom, sketchPointerReach, sketchReferenceExtents } from "@/lib/sketchBoard";
 import { arcPreviewPoints, arcThroughThreePoints, type SketchArcEnd } from "@/lib/sketchArc";
 import { alignPointOnAxis, constrainToAngleWithAlignment, sketchLineAngle, sketchPolarPoint, splitTypedLine } from "@/lib/sketchPolar";
 import { canSplitSketchPoint } from "@/lib/sketchSmoothHandles";
@@ -1191,7 +1192,7 @@ export function SketchWorkspace({
   };
   // A freehand stroke (#1280) in progress: its samples in a ref, not in state, so no move of a fast pen is lost
   // between two renders, and its preview drawn straight into the polyline, without rendering the workspace.
-  const freehandRef = useRef<{ pointerId: number; buttonBit: number; samples: Array<{ x: number; z: number }> } | null>(null);
+  const freehandRef = useRef<{ pointerId: number; pointerType: string; buttonBit: number; samples: Array<{ x: number; z: number }> } | null>(null);
   // The pointers down now: a drag whose pointer went up where its end never arrived does not hold the plate (round 28).
   const pointersHeldRef = useRef<Set<number>>(new Set());
   useHeldPointers(pointersHeldRef);
@@ -1451,7 +1452,7 @@ export function SketchWorkspace({
     return images;
   }, [displayProfile.images, keyNudge, pointerAction, profile.images]);
   const pointById = useMemo(() => new Map(displayProfile.points.map((point) => [point.id, point])), [displayProfile.points]);
-  const paths = useMemo(() => orderedPaths(displayProfile), [displayProfile]);
+  const paths = useMemo(() => orderedCadSketchPaths(displayProfile), [displayProfile]);
   // Which outlines are bodies and which their holes changes with the lines only, not with the pointer.
   const fillRegions = useMemo(() => closedPathRegions(paths), [paths]);
   const closedEdges = useMemo(() => pathEdges(paths.filter((path) => path.closed)), [paths]);
@@ -1870,11 +1871,41 @@ export function SketchWorkspace({
   // Counted from the origin, like the plate's own grid: a stronger line every
   // fifth millimetre step, or on every whole inch.
   const gridLineClass = (value: number) => (Math.abs(value) < 0.0001 ? "axis" : Math.round(value / gridStep) % gridLayout.majorInterval === 0 ? "major" : "minor");
-  // The plate grows with the sketch, in whole major grid steps (#1177): a profile moved off the workplane, for the
-  // wide radius of a revolve, stays on the grid, and the pointer reaches a workplane further still.
+  // An imported mesh's outline from above needs the kernel: drawn again when it has loaded.
+  const [kernelRevision, setKernelRevision] = useState(() => manifoldRevision());
+  useEffect(() => onManifoldReady(() => setKernelRevision(manifoldRevision())), []);
+  // Worked out when a body is first drawn, not for all of them on opening the sketch: hidden bodies and the ones shown by their
+  // section are never drawn from it, and a large hidden mesh held the sketch up (Antigravity, round 34).
+  const referenceFootprints = useMemo(() => {
+    const found = new Map<string, SketchReferenceFootprint | null>();
+    const byId = new Map(referenceShapes.map((shape) => [shape.id, shape]));
+    return {
+      get(id: string) {
+        if (found.has(id)) return found.get(id) ?? null;
+        const shape = byId.get(id);
+        const footprint = shape ? importedMeshFootprint(shape) ?? shapeMeshFootprint(shape) : null;
+        found.set(id, footprint);
+        return footprint;
+      },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kernelRevision only asks for the outlines again
+  }, [referenceShapes, kernelRevision]);
+  const referenceExtents = useMemo(
+    () => sketchReferenceExtents(referenceShapes, {
+      partsHidden,
+      slices: referenceSlices,
+      pictures: referencePictures,
+      footprintOf: (shape) => referenceFootprints.get(shape.id),
+      isRound: isRoundReference,
+    }),
+    [partsHidden, referenceFootprints, referencePictures, referenceShapes, referenceSlices],
+  );
+  // The plate grows with the sketch and visible reference bodies, in whole major grid steps (#1177, #3223): a
+  // profile moved off the workplane or a large body behind the sketch stays on the grid, and the pointer reaches
+  // a workplane further still.
   const board = useMemo(
-    () => sketchBoardSize(workspace, profile, gridStep * gridLayout.majorInterval),
-    [gridLayout.majorInterval, gridStep, profile, workspace],
+    () => sketchBoardSize(workspace, profile, gridStep * gridLayout.majorInterval, referenceExtents),
+    [gridLayout.majorInterval, gridStep, profile, referenceExtents, workspace],
   );
   const reach = sketchPointerReach(workspace, board);
   // Typed coordinates (#1250): a clicked handle shows where it lies from its own point, a single selected point where it
@@ -1952,18 +1983,26 @@ export function SketchWorkspace({
     );
   };
   const minZoom = sketchMinZoom(workspace, board, SKETCH_MIN_ZOOM);
+  const displayGridStep = sketchGridDisplayStep(gridStep, gridLayout.majorInterval, screenUnit, view.zoom, SKETCH_MIN_ZOOM);
   const verticalLines = useMemo(() => {
     const lines: number[] = [];
-    const start = Math.ceil((-board.width / 2) / gridStep) * gridStep;
-    for (let x = start; x <= board.width / 2 + 0.0001; x += gridStep) lines.push(Number(x.toFixed(6)));
+    const start = Math.ceil((-board.width / 2) / displayGridStep) * displayGridStep;
+    for (let x = start; x <= board.width / 2 + 0.0001; x += displayGridStep) lines.push(Number(x.toFixed(6)));
     return lines;
-  }, [gridStep, board.width]);
+  }, [displayGridStep, board.width]);
   const horizontalLines = useMemo(() => {
     const lines: number[] = [];
-    const start = Math.ceil((-board.depth / 2) / gridStep) * gridStep;
-    for (let z = start; z <= board.depth / 2 + 0.0001; z += gridStep) lines.push(Number(z.toFixed(6)));
+    const start = Math.ceil((-board.depth / 2) / displayGridStep) * displayGridStep;
+    for (let z = start; z <= board.depth / 2 + 0.0001; z += displayGridStep) lines.push(Number(z.toFixed(6)));
     return lines;
-  }, [gridStep, board.depth]);
+  }, [displayGridStep, board.depth]);
+  // Kept between renders: a plate grown by a large body has thousands of lines, and every move of the pointer renders the sketch (#3223).
+  const gridLines = useMemo(() => (
+    <g className="sketch-grid" pointerEvents="none">
+      {verticalLines.map((x) => <line className={gridLineClass(x)} style={sketchZeroLineStyle(x, "y", workspace.showAxes)} key={`x-${x}`} x1={x} y1={-board.depth / 2} x2={x} y2={board.depth / 2} />)}
+      {horizontalLines.map((z) => <line className={gridLineClass(z)} style={sketchZeroLineStyle(z, "x", workspace.showAxes)} key={`z-${z}`} x1={-board.width / 2} y1={z} x2={board.width / 2} y2={z} />)}
+    </g>
+  ), [board.depth, board.width, gridLayout.majorInterval, gridStep, horizontalLines, verticalLines, workspace.showAxes]); // eslint-disable-line react-hooks/exhaustive-deps -- gridLineClass follows gridStep and majorInterval
 
   /** `toSketch`, the screen-to-sketch matrix, can be given when many points of one move are taken at once (a pen's coalesced events). */
   const unsnappedPointFromEvent = (event: { clientX: number; clientY: number }, toSketch?: DOMMatrix | null) => {
@@ -2275,6 +2314,19 @@ export function SketchWorkspace({
     // A second finger or the pen while another pointer drags, pans or draws does nothing: it neither takes the drag
     // over nor starts one of its own (Antigravity, round 28).
     const held = (id: number) => pointersHeldRef.current.has(id);
+    const svg = svgRef.current;
+    // A touch freehand stroke yields to a pen (palm-before-pen) and cancels when a second finger lands (two-finger gesture).
+    const activeFreehand = freehandRef.current;
+    if (activeFreehand && activeFreehand.pointerType === "touch" && activeFreehand.pointerId !== event.pointerId && held(activeFreehand.pointerId)) {
+      if (svg?.hasPointerCapture(activeFreehand.pointerId)) svg.releasePointerCapture(activeFreehand.pointerId);
+      freehandRef.current = null;
+      freehandLineRef.current?.setAttribute("points", "");
+      if (event.pointerType === "touch") {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
     if (!pointerOwnsDrag(pointerActionRef.current, event.pointerId, held) || !pointerOwnsDrag(freehandRef.current, event.pointerId, held)) {
       event.preventDefault();
       event.stopPropagation();
@@ -2282,7 +2334,6 @@ export function SketchWorkspace({
     }
     // An earlier pointer whose up/cancel was lost is no longer in pointersHeldRef: drop its orphaned drag or stroke
     // so the fresh press can begin cleanly instead of being blocked by stale refs.
-    const svg = svgRef.current;
     if (freehandRef.current && freehandRef.current.pointerId !== event.pointerId) {
       if (svg?.hasPointerCapture(freehandRef.current.pointerId)) svg.releasePointerCapture(freehandRef.current.pointerId);
       freehandRef.current = null;
@@ -2338,7 +2389,7 @@ export function SketchWorkspace({
     event.preventDefault();
     event.stopPropagation();
     capturePointer(svgRef.current, event.pointerId);
-    freehandRef.current = { pointerId: event.pointerId, buttonBit: dragButtonBit(event), samples: [at] };
+    freehandRef.current = { pointerId: event.pointerId, pointerType: event.pointerType, buttonBit: dragButtonBit(event), samples: [at] };
     freehandLineRef.current?.setAttribute("points", `${at.x},${at.z}`);
   };
 
@@ -3698,25 +3749,6 @@ export function SketchWorkspace({
   })();
   // The corner whose angle is being typed, for the line that will turn.
   const editingCorner = editingAngle ? sketchCornerAt(displayProfile, editingAngle.pointId) : null;
-  // An imported mesh's outline from above needs the kernel: drawn again when it has loaded.
-  const [kernelRevision, setKernelRevision] = useState(() => manifoldRevision());
-  useEffect(() => onManifoldReady(() => setKernelRevision(manifoldRevision())), []);
-  // Worked out when a body is first drawn, not for all of them on opening the sketch: hidden bodies and the ones shown by their
-  // section are never drawn from it, and a large hidden mesh held the sketch up (Antigravity, round 34).
-  const referenceFootprints = useMemo(() => {
-    const found = new Map<string, SketchReferenceFootprint | null>();
-    const byId = new Map(referenceShapes.map((shape) => [shape.id, shape]));
-    return {
-      get(id: string) {
-        if (found.has(id)) return found.get(id) ?? null;
-        const shape = byId.get(id);
-        const footprint = shape ? importedMeshFootprint(shape) ?? shapeMeshFootprint(shape) : null;
-        found.set(id, footprint);
-        return footprint;
-      },
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kernelRevision only asks for the outlines again
-  }, [referenceShapes, kernelRevision]);
   // The corners of the bodies shown underneath, in sketch coordinates: where a point snaps to them.
   const referenceSnapPoints = useMemo(() => {
     const points: Array<{ x: number; z: number }> = [];
@@ -4175,12 +4207,7 @@ export function SketchWorkspace({
           }}
         >
           <rect className="sketch-plate-background" x={-board.width / 2} y={-board.depth / 2} width={board.width} height={board.depth} />
-          {workspace.showGrid && detail.grid ? (
-            <g className="sketch-grid" pointerEvents="none">
-              {verticalLines.map((x) => <line className={gridLineClass(x)} style={sketchZeroLineStyle(x, "y", workspace.showAxes)} key={`x-${x}`} x1={x} y1={-board.depth / 2} x2={x} y2={board.depth / 2} />)}
-              {horizontalLines.map((z) => <line className={gridLineClass(z)} style={sketchZeroLineStyle(z, "x", workspace.showAxes)} key={`z-${z}`} x1={-board.width / 2} y1={z} x2={board.width / 2} y2={z} />)}
-            </g>
-          ) : null}
+          {workspace.showGrid && detail.grid ? gridLines : null}
           {operation === "revolve" ? (
             <g className="sketch-revolve-guide" pointerEvents="none">
               <rect x={0} y={-board.depth / 2} width={board.width / 2} height={board.depth} />
@@ -6309,6 +6336,7 @@ export function SketchImageRange({
       </div>
       <input
         type="range"
+        aria-label={label}
         min={min}
         max={max}
         step={whole ? 1 : accuracy === 1 ? 0.1 : 0.01}

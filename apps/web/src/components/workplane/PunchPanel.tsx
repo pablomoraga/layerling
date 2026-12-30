@@ -28,6 +28,7 @@ export function PunchPanel({
   depth,
   maxDepth,
   clearance,
+  removeLoose = false,
   workspace,
   busy,
   error,
@@ -35,6 +36,7 @@ export function PunchPanel({
   onDepthModeChange,
   onDepthChange,
   onClearanceChange,
+  onRemoveLooseChange,
   onSwap,
   onApply,
   onCancel,
@@ -48,6 +50,7 @@ export function PunchPanel({
   depth: number;
   maxDepth: number;
   clearance: number;
+  removeLoose?: boolean;
   workspace: WorkplaneWorkspaceSettings;
   busy: boolean;
   error: string | null;
@@ -55,6 +58,7 @@ export function PunchPanel({
   onDepthModeChange: (mode: "through" | "depth") => void;
   onDepthChange: (value: number) => void;
   onClearanceChange: (value: number) => void;
+  onRemoveLooseChange?: (removeLoose: boolean) => void;
   onSwap: () => void;
   onApply: () => void;
   onCancel: () => void;
@@ -146,6 +150,7 @@ export function PunchPanel({
         <>
           <EdgeModifierSlider
             label={t("punch.depth")}
+            hint={t("punch.depthHint")}
             value={clampedDepth}
             min={MIN_PUNCH_DEPTH}
             max={safeMaxDepth}
@@ -161,6 +166,8 @@ export function PunchPanel({
 
       <EdgeModifierSlider
         label={t("punch.clearance")}
+        hint={t("punch.clearanceHint")}
+        picture="clearance"
         value={clearance}
         min={0}
         max={MAX_PUNCH_CLEARANCE}
@@ -171,6 +178,16 @@ export function PunchPanel({
         onChange={onClearanceChange}
       />
       <span className="shell-openings-summary">{t("punch.clearanceHint")}</span>
+
+      {depthMode === "through" ? (
+        <>
+          <label className="edge-modifier-field offset-copy">
+            <input type="checkbox" checked={removeLoose} disabled={busy} onChange={(event) => onRemoveLooseChange?.(event.currentTarget.checked)} />
+            <span>{t("cutOut.removeLoose")}</span>
+          </label>
+          <span className="shell-openings-summary">{t("cutOut.removeLooseHint")}</span>
+        </>
+      ) : null}
 
       {error ? <div className="edge-modifier-error" role="alert">{cadModifierUserErrorMessage(error)} <NoticeHelpLink message={cadModifierUserErrorMessage(error)} /></div> : null}
       <div className="edge-modifier-footer">

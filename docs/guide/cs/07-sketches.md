@@ -132,7 +132,7 @@ Otáčením kolečka myši během tažení posunete taženou věc o krok dál ve
 ::: Rámeček kolem výběru
 Tažením za rohový úchyt změníte šířku a výšku zároveň; podržením [[Shift]] zachováte poměr stran a s [[Alt]] změníte velikost souměrně kolem středu (lze kombinovat se [[Shift]]).
 Tažením za boční úchyt změníte jen jeden směr (s [[Alt]] souměrně kolem středu).
-Kliknutím na údaj šířky nebo výšky zadáte novou velikost, i jako součet („60+12.5“) nebo v procentech („150%“).
+Kliknutím na údaj šířky nebo výšky zadáte novou velikost, i jako součet („60+12,5“) nebo v procentech („150%“).
 Tažením za zahnuté šipky za rohy otočíte celý výběr kolem jeho středu.
 => Číslo nad ukazatelem ukazuje úhel; s podrženou [[Shift]] se otáčí po 15°.
 => Při otáčení se objeví kruh: s ukazatelem uvnitř se otočení přichytává po 22,5°, venku jde po celých stupních, bez ohledu na mřížku.
@@ -241,7 +241,7 @@ Klikněte na údaj délky přímé čáry a zadejte délku.
 
 Po prvním bodu nástroje {{ui:sketch.line}} nebo {{ui:sketch.smooth}} začněte psát číslo. Otevřou se {{ui:sketch.typedLength}} v jednotce pracovní plochy a {{ui:sketch.typedAngle}} ve stupních. [[<]] nebo [[Tab]] přepne na úhel. Zápis „50<30“ vytvoří úsečku délky 50 mm pod úhlem 30° jako v AutoCADu. [[Enter]] položí bod a můžete zadávat další úsek. [[Esc]] zavře pole, ale neukončí kreslení řetězce.
 
-Úhel se měří proti směru hodinových ručiček od pravé strany: 0° doprava, 90° nahoru, 180° doleva a 270° dolů. Prázdný úhel ponechá směr podle ukazatele, takže určíte jen délku. Obě pole přijímají výrazy jako „40+12.5“. Pokud by bod skončil příliš daleko mimo podložku, pole upozorní a čeká na jinou hodnotu.
+Úhel se měří proti směru hodinových ručiček od pravé strany: 0° doprava, 90° nahoru, 180° doleva a 270° dolů. Prázdný úhel ponechá směr podle ukazatele, takže určíte jen délku. Obě pole přijímají výrazy jako „40+12,5“. Pokud by bod skončil příliš daleko mimo podložku, pole upozorní a čeká na jinou hodnotu.
 
 ## Prohnutí přímé strany
 
@@ -265,7 +265,7 @@ U bodu spojujícího **dvě úsečky** se vedle délek zobrazuje **úhel** s mal
 
 Zamčený bod zůstává na místě a zadaná hodnota se tomu přizpůsobí: délka posune volný konec čáry a úhel otočí tu čáru, jejíž vzdálený konec je volný. Zamknout lze i jediný bod: vyberte ho a stiskněte [[Ctrl]]+[[L]]. Tak lze obrys zpřesnit roh po rohu: zamkněte roh, zadejte délku a úhel další čáry, zamkněte její konec a pokračujte.
 
-Posun bodu mění úhel v něm i ve dvou sousedních rozích. Zobrazují se proto všechny tři a každý lze zadat. Můžete například nastavit levý spodní roh na 75,5°, i když vybíráte levý horní bod, který se tím posune. Fungují i výpočty, například „90-14.5“.
+Posun bodu mění úhel v něm i ve dvou sousedních rozích. Zobrazují se proto všechny tři a každý lze zadat. Můžete například nastavit levý spodní roh na 75,5°, i když vybíráte levý horní bod, který se tím posune. Fungují i výpočty, například „90-14,5“.
 
 Úhel se nezobrazuje, když do rohu vstupuje křivka nebo více než dvě čáry. Tlačítko {{ui:sketch.showMeasurements}} v liště pohledu vlevo jej skryje spolu s délkami.
 
@@ -302,6 +302,8 @@ Konstrukční čára pomáhá umísťovat body, ale netvoří těleso. Kreslí s
 
 U vytažení můžete {{ui:sketch.extrudeHeight}} nastavit už předem v horní liště (ve výchozím stavu 10 mm, při úpravě existujícího tělesa je tam jeho aktuální výška). {{ui:sketch.finishSketch}} vytvoří těleso na pracovní rovině. Výšku, barvu a další parametry upravujete jako u jiného tvaru. Po změně velikosti se těleso znovu sestaví a spolu s ním se zvětší i náčrt. Přesná geometrie tak nadále podporuje úpravy hran a při opětovném otevření odpovídá náčrt tělesu.
 Náčrt, ve kterém nic není, {{ui:sketch.finishSketch}} prostě zavře, stejně jako {{ui:sketch.cancel}}. Pokud jste otevřeli náčrt tělesa a vše v něm smazali, {{ui:sketch.finishSketch}} těleso odstraní; Zpět ho vrátí. Není-li obrys uzavřený, řekne to hlášení a otevřené konce jsou červeně zakroužkované, dokud náčrt nezměníte.
+
+Několik obrysů v jednom náčrtu vytvoří jedno těleso; {{ui:editor.tool.ungroup}} nebo {{ui:inspector.separateParts}} udělá z každého obrysu samostatné těleso. Nejlépe to udělejte ještě před zaoblením hran, aby každé části zůstal vlastní náčrt.
 
 Každý uzavřený obrys musí být jednoznačný. Pokud se tři nebo více čar setkají tak, že to jasné není, třeba dva rohy obdélníku spojené ještě druhou cestou, {{ui:sketch.finishSketch}} nic nevytvoří: tyto body jsou zakroužkované červeně, dokud tam nesmažete nepotřebné čáry. Dva obrysy, které sdílejí jen jeden bod, nevadí. Čáry mimo uzavřený obrys, třeba přečnívající konec, k tělesu nepatří a zpráva řekne, kolik jich bylo. Strana bez délky, která vznikne přetažením bodu na sousední, se prostě vypustí.
 
@@ -362,6 +364,8 @@ Při rotaci vytvoří rozšířená čára tenkou stěnu: nakreslete stěnu váz
 ## Výplň a silueta
 
 Obrys nastavíte i bez otevření náčrtu: ve vlastnostech tělesa z náčrtu vyberte v {{ui:prop.sketchFill}} {{ui:prop.sketchFill.area}}, {{ui:prop.sketchFill.outside}}, {{ui:prop.sketchFill.inside}} nebo {{ui:prop.sketchFill.center}} a nastavte {{ui:prop.sketchLineWidth}} a {{ui:sketch.strokeJoin}}. Těleso se hned přestaví na místě, kde stojí. Volby odpovídají režimům výplně importu SVG v Tinkercadu: výchozí, vnější čára a vnitřní čára. {{ui:prop.sketchFill.grow}} zachová plnou plochu a rozšíří ji o šířku čáry do všech stran, s ostrými, oblými nebo zkosenými rohy: podkladová vrstva pod logem pro vícebarevný tisk, kterou by samotná vnější čára dala jen jako prstenec. {{ui:prop.sketchFill.shrink}} dělá opak: plocha zůstane plná a její okraj se posune o šířku čáry dovnitř ze všech stran, včetně otvorů (ty se zvětší). Použijte obojí na kopiích jednoho náčrtu pro lícování: otvor v nakreslené velikosti, díl, který jím prochází, {{ui:prop.sketchFill.shrink}} o 0,5 mm, nebo stěna uvnitř tvaru vyříznutého ze stejného obrysu. Šířka větší, než obrys dovolí, nenechá nic. V okně obrysu náčrtu jsou tytéž dvě volby v {{ui:sketch.strokeAlign}}. S čárou vně, uvnitř nebo na středu udělá {{ui:prop.sketchCuttingEdge}} stěnu nahoře ostrou: její vršek se sbíhá do této šířky se zkosením 45° z obou stran, jako u vykrajovátka. 0 nechá vršek plochý; hrana zůstane i při změně šířky čáry.
+
+![{{ui:prop.sketchFill}}](shot:tool-sketch-fill)
 
 {{ui:prop.sketchSilhouette}} vynechá všechny vnitřní obrysy, tedy otvory i prvky uvnitř nich, a zachová jen vnější siluetu. S {{ui:prop.sketchFill.outside}} vytvoří vykrajovátko: importujte SVG dvakrát, jednou jako vyplněnou siluetu pro základnu a podruhé jako siluetu s vnější čárou 1 až 2 mm pro stěnu. Přepínač je i v okně {{ui:sketch.stroke}} v náčrtu.
 

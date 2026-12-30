@@ -34,12 +34,13 @@ export function ellipsePieces(curve: THREE.EllipseCurve): SvgPiece[] {
   // Angles that are no number, or so large that taking a turn off changes nothing, never left the loops below (Antigravity
   // round 32). Beyond a few turns the remainder is taken at once, exactly; up to there the loops run as EllipseCurve's.
   if (!Number.isFinite(delta)) return [];
-  if (Math.abs(delta) > 4 * twoPi) delta %= twoPi;
+  const fullTurn = Math.abs(delta) >= twoPi - 1e-12;
   const samePoints = Math.abs(delta) < Number.EPSILON;
+  if (Math.abs(delta) > 4 * twoPi) delta %= twoPi;
   while (delta < 0) delta += twoPi;
   while (delta > twoPi) delta -= twoPi;
-  if (delta < Number.EPSILON) delta = samePoints ? 0 : twoPi;
-  if (curve.aClockwise && !samePoints) delta = delta === twoPi ? -twoPi : delta - twoPi;
+  if (delta < (fullTurn ? 1e-12 : Number.EPSILON)) delta = samePoints ? 0 : twoPi;
+  if (curve.aClockwise && !samePoints) delta = (delta === twoPi || (fullTurn && twoPi - delta < 1e-12)) ? -twoPi : delta - twoPi;
   if (Math.abs(delta) < 1e-12) return [];
   const cos = Math.cos(curve.aRotation);
   const sin = Math.sin(curve.aRotation);
@@ -345,32 +346,38 @@ function smoothedChain(chain: SvgPiece[], closed: boolean, extraBudget = Number.
     if (start) {
       const startHandle = distance(piece.start, pieces[0].c1!);
       const share = startHandle > 0 ? start.length / startHandle : 1;
-      if (share <= 0.9 && remainingBudget <= 0) return pieces;
-      if (share <= 0.9) {
+      let canTurn = share > 0.9;
+      if (!canTurn && remainingBudget > 0) {
         const split = splitPieceAt(pieces[0], share);
         if (pieceSpan(split[0]) >= MIN_SKETCH_SVG_PIECE_MM && pieceSpan(split[1]) >= MIN_SKETCH_SVG_PIECE_MM) {
           pieces.splice(0, 1, ...split);
           remainingBudget -= 1;
+          canTurn = true;
         }
       }
-      const length = distance(piece.start, pieces[0].c1!);
-      pieces[0].c1 = { x: piece.start.x + start.x * length, y: piece.start.y + start.y * length };
+      if (canTurn) {
+        const length = distance(piece.start, pieces[0].c1!);
+        pieces[0].c1 = { x: piece.start.x + start.x * length, y: piece.start.y + start.y * length };
+      }
     }
     if (end) {
       const last = pieces.length - 1;
       const tailHandle = distance(pieces[last].c2!, piece.end);
       const share = tailHandle > 0 ? end.length / tailHandle : 1;
-      if (share <= 0.9 && remainingBudget <= 0) return pieces;
-      if (share <= 0.9) {
+      let canTurn = share > 0.9;
+      if (!canTurn && remainingBudget > 0) {
         const split = splitPieceAt(pieces[last], 1 - share);
         if (pieceSpan(split[0]) >= MIN_SKETCH_SVG_PIECE_MM && pieceSpan(split[1]) >= MIN_SKETCH_SVG_PIECE_MM) {
           pieces.splice(last, 1, ...split);
           remainingBudget -= 1;
+          canTurn = true;
         }
       }
-      const cut = pieces[pieces.length - 1];
-      const length = distance(cut.c2!, piece.end);
-      cut.c2 = { x: piece.end.x - end.x * length, y: piece.end.y - end.y * length };
+      if (canTurn) {
+        const cut = pieces[pieces.length - 1];
+        const length = distance(cut.c2!, piece.end);
+        cut.c2 = { x: piece.end.x - end.x * length, y: piece.end.y - end.y * length };
+      }
     }
     return pieces;
   });

@@ -132,7 +132,7 @@ Rotește rotița mouse-ului în timp ce tragi ca să duci elementul un pas mai d
 ::: Cadrul din jurul selecției
 Trage de un mâner de colț ca să modifici lățimea și înălțimea împreună; ține apăsat [[Shift]] ca să păstrezi proporțiile și [[Alt]] ca să redimensionezi în jurul centrului (combinabil cu [[Shift]]).
 Trage de un mâner lateral ca să modifici o singură direcție (cu [[Alt]], simetric în jurul centrului).
-Fă clic pe pastila de lățime sau de înălțime ca să tastezi o nouă dimensiune, și ca sumă („60+12.5”) sau în procente („150%”).
+Fă clic pe pastila de lățime sau de înălțime ca să tastezi o nouă dimensiune, și ca sumă („60+12,5”) sau în procente („150%”).
 Trage săgețile curbe din afara colțurilor ca să rotești întreaga selecție în jurul mijlocului ei.
 => Numărul de deasupra cursorului arată unghiul; cu [[Shift]] apăsat, se mișcă în pași de 15°.
 => În timp ce rotești, apare un inel: cu cursorul în interiorul lui, rotirea se fixează la 22,5°, în afara lui merge în grade întregi, indiferent de grilă.
@@ -241,7 +241,7 @@ Fă clic pe pastila de cotă a unei linii drepte și tastează lungimea.
 
 După ce ai stabilit primul punct cu {{ui:sketch.line}} sau {{ui:sketch.smooth}}, tastează pur și simplu un număr: se deschid două câmpuri lângă linie, {{ui:sketch.typedLength}} în unitatea spațiului de lucru și {{ui:sketch.typedAngle}} în grade. [[<]] sau [[Tab]] trece la unghi, așa că „50<30” dă o linie de 50 mm lungime la 30°, ca în AutoCAD. [[Enter]] stabilește punctul și poți tasta imediat următoarea linie; [[Esc]] închide câmpurile fără a încheia lanțul de linii.
 
-Unghiul se măsoară în sens trigonometric (invers acelor de ceasornic) de la dreapta: 0° spre dreapta, 90° în sus, 180° spre stânga, 270° în jos. Lasă-l gol și linia urmează cursorul, așa că dai doar lungimea și arăți direcția cu mouse-ul. Sume ca „40+12.5” merg în ambele câmpuri. Dacă punctul ar ajunge prea departe în afara plăcii, câmpul spune asta și așteaptă o altă valoare.
+Unghiul se măsoară în sens trigonometric (invers acelor de ceasornic) de la dreapta: 0° spre dreapta, 90° în sus, 180° spre stânga, 270° în jos. Lasă-l gol și linia urmează cursorul, așa că dai doar lungimea și arăți direcția cu mouse-ul. Sume ca „40+12,5” merg în ambele câmpuri. Dacă punctul ar ajunge prea departe în afara plăcii, câmpul spune asta și așteaptă o altă valoare.
 
 ## Curbarea unei laturi drepte
 
@@ -265,7 +265,7 @@ Fă clic pe un punct de colț unde se întâlnesc **două linii drepte**: lâng�
 
 Un punct blocat rămâne unde este, iar o valoare tastată lucrează în jurul lui: o lungime mută capătul liber al liniei, iar un unghi rotește linia al cărei capăt îndepărtat este liber. Și un singur punct poate fi blocat: selectează-l și apasă [[Ctrl]]+[[L]]. Astfel poți face un contur exact, colț după colț: blochezi un colț, tastezi lungimea și unghiul următoarei linii, blochezi capătul ei și continui.
 
-Mutarea unui punct modifică trei unghiuri: la punctul însuși și la cele două colțuri vecine de la capetele îndepărtate ale liniilor lui. De aceea layerling le arată și pe aceste două, iar fiecare poate fi apăsat și tastat. Astfel poți seta, de exemplu, colțul din stânga jos la 75,5° în timp ce punctul din stânga sus, care se mută pentru el, este selectat. Poți calcula și aici, de exemplu „90-14.5”.
+Mutarea unui punct modifică trei unghiuri: la punctul însuși și la cele două colțuri vecine de la capetele îndepărtate ale liniilor lui. De aceea layerling le arată și pe aceste două, iar fiecare poate fi apăsat și tastat. Astfel poți seta, de exemplu, colțul din stânga jos la 75,5° în timp ce punctul din stânga sus, care se mută pentru el, este selectat. Poți calcula și aici, de exemplu „90-14,5”.
 
 Un colț nu arată unghi acolo unde se întâlnește cu o curbă sau unde se întâlnesc mai mult de două linii. Butonul {{ui:sketch.showMeasurements}} din bara de vizualizare din stânga ascunde unghiul împreună cu lungimile.
 
@@ -302,6 +302,8 @@ O linie de construcție te ajută să plasezi puncte fără a deveni parte din c
 
 Pentru o extrudare poți seta dinainte {{ui:sketch.extrudeHeight}} în bara de sus (implicit 10 mm; la editarea unui corp existent apare înălțimea lui actuală). Fă clic pe {{ui:sketch.finishSketch}}. Conturul stă ca un corp pe planul de lucru. În setările lui modifici înălțimea, culoarea și tot restul ca la orice altă formă. Când îl redimensionezi, layerling îl construiește din nou din schiță un moment mai târziu, iar schița crește odată cu el. Așadar rămâne un corp exact care acceptă teșituri și rotunjiri, iar data viitoare când îl editezi, schița are dimensiunea pe care o are corpul.
 O schiță fără nimic în ea este pur și simplu închisă de {{ui:sketch.finishSketch}}, ca de {{ui:sketch.cancel}}. Dacă ai deschis schița unui corp și ai șters tot din ea, {{ui:sketch.finishSketch}} elimină corpul; Anulare îl readuce. Dacă conturul nu este închis, mesajul spune asta, iar capetele deschise sunt încercuite în roșu până modifici schița.
+
+Mai multe contururi într-o singură schiță formează un singur corp; {{ui:editor.tool.ungroup}} sau {{ui:inspector.separateParts}} face câte un corp separat din fiecare contur. Este mai bine să faci asta înainte de rotunjirea muchiilor, ca fiecare piesă să își păstreze propria schiță.
 
 Fiecare contur închis trebuie să fie clar de văzut. Unde trei sau mai multe linii se întâlnesc astfel încât asta nu mai este valabil, de exemplu două colțuri ale unui dreptunghi unite printr-un al doilea drum ocolitor, {{ui:sketch.finishSketch}} nu construiește nimic: acele puncte sunt încercuite în roșu până ștergi liniile de care nu ai nevoie acolo. Două contururi care au în comun un singur punct sunt în regulă. Liniile care nu fac parte din niciun contur închis, cum ar fi un capăt care iese în afară, nu sunt parte din corp, iar mesajul spune câte au fost. O latură fără lungime, rămasă prin tragerea unui punct peste vecinul lui, este eliminată.
 
@@ -362,6 +364,8 @@ La o revoluție, linia groasă este un perete subțire: desenează peretele unei
 ## Umplere și siluetă
 
 Poți seta linia groasă și fără a deschide schița: în proprietățile unui corp din schiță, alege {{ui:prop.sketchFill.area}}, {{ui:prop.sketchFill.outside}}, {{ui:prop.sketchFill.inside}} sau {{ui:prop.sketchFill.center}} la {{ui:prop.sketchFill}}, împreună cu {{ui:prop.sketchLineWidth}} și {{ui:sketch.strokeJoin}}. Corpul este construit din nou imediat, acolo unde se află. Acestea corespund modurilor de umplere ale importului SVG din Tinkercad: implicit, linie exterioară și linie interioară. {{ui:prop.sketchFill.grow}} păstrează suprafața umplută și o mărește cu lățimea liniei peste tot în jur, cu colțuri ascuțite, rotunde sau teșite: un strat de bază sub un logo pentru o printare multicoloră, pe care linia groasă numai în exterior ar da-o doar ca inel. {{ui:prop.sketchFill.shrink}} face invers: suprafața rămâne umplută, iar marginea ei se mută spre interior cu lățimea liniei peste tot în jur, inclusiv la găuri (care se măresc). Folosește-le pe amândouă pe copii ale aceleiași schițe pentru o potrivire: gaura la dimensiunea desenată, piesa care trece prin ea {{ui:prop.sketchFill.shrink}} cu 0,5 mm, sau un perete în interiorul unei forme tăiate din același contur. O lățime mai mare decât permite conturul nu lasă nimic. În fereastra liniei groase din schiță, aceleași două opțiuni se găsesc la {{ui:sketch.strokeAlign}}. Cu o linie în exterior, în interior sau centrată, {{ui:prop.sketchCuttingEdge}} face peretele ascuțit în partea de sus: partea de sus se îngustează până la acea lățime cu o teșitură de 45° pe ambele părți, ca la o tăietoare de fursecuri. 0 lasă partea de sus plată; muchia rămâne când schimbi lățimea liniei.
+
+![{{ui:prop.sketchFill}}](shot:tool-sketch-fill)
 
 {{ui:prop.sketchSilhouette}} omite orice contur aflat în interiorul altuia: găurile și tot ce se află în ele. Rămâne doar conturul exterior. Împreună cu {{ui:prop.sketchFill.outside}} formează o tăietoare de fursecuri: importă un SVG de două ori, o dată cu silueta ca suprafață pentru bază și o dată cu silueta și 1 până la 2 mm de linie groasă în exterior ca perete. Comutatorul se află și în fereastra {{ui:sketch.stroke}} din modul schiță.
 

@@ -180,13 +180,13 @@ function extendOverOpenings(cad: OcctKernel, solid: ShapeHandle, open: ShapeHand
  * side is hollowed, which the kernel does well - and the cavity is cut from the body as it was. The
  * slab is taller than the wall, so the cavity reaches right up to the open face and through it.
  */
-function shellByExtension(cad: OcctKernel, solid: ShapeHandle, open: ShapeHandle[], wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, cutFrom: ShapeHandle = solid, preExtended?: () => ShapeHandle | null, preSharpenedExtended?: () => ShapeHandle | null) {
+function shellByExtension(cad: OcctKernel, solid: ShapeHandle, open: ShapeHandle[], wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, cutFrom: ShapeHandle = solid, preExtended?: () => ShapeHandle | null, preSharpenedExtended?: () => ShapeHandle | null, knownExtendedBase?: () => { volume: number; bounds: BoundingBox } | undefined) {
   let ownGrown: ShapeHandle | null = null;
   let cavity: ShapeHandle | null = null;
   try {
     const grown = preExtended ? preExtended() : (ownGrown = extendOverOpenings(cad, solid, open, wall));
     if (grown === null) throw new Error("invalid shell");
-    cavity = hollowCavity(cad, grown, wall, tolerance, joinType, preSharpenedExtended, open);
+    cavity = hollowCavity(cad, grown, wall, tolerance, joinType, preSharpenedExtended, open, preExtended ? knownExtendedBase?.() : undefined);
     return cad.cut(cutFrom, cavity);
   } finally {
     if (cavity !== null) releaseAll(cad, [cavity]);
@@ -202,10 +202,10 @@ function shellByExtension(cad: OcctKernel, solid: ShapeHandle, open: ShapeHandle
  * does well. That cavity ends a wall below each open face in a flat face of its own, which is pushed out through the
  * open face, so the opening is the open face and the walls keep their thickness under the rounding.
  */
-function shellByOpenedCavity(cad: OcctKernel, solid: ShapeHandle, open: ShapeHandle[], wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, sharpened: () => ShapeHandle | null) {
+function shellByOpenedCavity(cad: OcctKernel, solid: ShapeHandle, open: ShapeHandle[], wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, sharpened: () => ShapeHandle | null, knownBase?: { volume: number; bounds: BoundingBox }) {
   const handles: ShapeHandle[] = [];
   try {
-    const cavity = hollowCavity(cad, solid, wall, tolerance, joinType, sharpened, open);
+    const cavity = hollowCavity(cad, solid, wall, tolerance, joinType, sharpened, open, knownBase);
     handles.push(cavity);
     const lids = cad.getSubShapes(cavity, "face");
     for (const lid of lids) handles.push(lid);
@@ -246,7 +246,12 @@ function shellByOpenedCavity(cad: OcctKernel, solid: ShapeHandle, open: ShapeHan
  * body with sharp edges, grown over its open faces like shellByExtension, and cut from the body as it
  * is: the outside keeps its roundings.
  */
-function shellBySharpenedExtension(cad: OcctKernel, solid: ShapeHandle, sharp: ShapeHandle | null, openings: ShellOpenings, wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection) {
+function shellBySharpenedExtension(cad: OcctKernel, solid: ShapeHandle, sharp: ShapeHandle | null, openings: ShellOpenings, wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, preSharpExtended?: () => { grown: ShapeHandle; open: ShapeHandle[]; base: { volume: number; bounds: BoundingBox } } | null) {
+  if (preSharpExtended) {
+    const prepared = preSharpExtended();
+    if (!prepared) throw new Error("invalid shell");
+    return shellByExtension(cad, prepared.grown, prepared.open, wall, tolerance, joinType, solid, () => prepared.grown, undefined, () => prepared.base);
+  }
   if (sharp === null) throw new Error("invalid shell");
   const faces = cad.getSubShapes(sharp, "face");
   try {
@@ -396,16 +401,21 @@ function shellBody(cad: OcctKernel, solid: ShapeHandle, thickness: number, openi
     let insideOut: ShapeHandle | null = null;
     let torn: ShapeHandle | null = null;
     let lastError: unknown = null;
+    let cachedTargetBounds: BoundingBox | null = null;
+    const getTargetBase = () => ({ volume: target === solid ? getSolidVolume() : cad.getVolume(target), bounds: (cachedTargetBounds ??= cad.getBoundingBox(target, false)) });
     const attempt = (wall: number, deadline: number, triedRef: { count: number }): ShapeHandle | null => {
       // The body without the rounded edges the wall swallows, and the body grown over its open faces,
       // worked out once for every (joinType, tolerance) try below.
       let sharp: ShapeHandle | null | undefined;
       const sharpened = () => (sharp === undefined ? (sharp = withoutSmallOutsideRounds(cad, target, wall)) : sharp);
       let extended: ShapeHandle | null | undefined;
+      let extendedBase: { volume: number; bounds: BoundingBox } | undefined;
       const extendedOverOpen = () => {
         if (extended !== undefined) return extended;
         try {
-          return (extended = extendOverOpenings(cad, target, open, wall));
+          extended = extendOverOpenings(cad, target, open, wall);
+          if (extended !== null) extendedBase = { volume: cad.getVolume(extended), bounds: cad.getBoundingBox(extended, false) };
+          return extended;
         } catch (error) {
           if (mustSurface(error)) throw error;
           return (extended = null);
@@ -417,15 +427,36 @@ function shellBody(cad: OcctKernel, solid: ShapeHandle, thickness: number, openi
         const grown = extendedOverOpen();
         return (sharpExtended = grown !== null ? withoutSmallOutsideRounds(cad, grown, wall) : null);
       };
+      let sharpOpenGrown: { grown: ShapeHandle; open: ShapeHandle[]; base: { volume: number; bounds: BoundingBox } } | null | undefined;
+      const sharpOpenHandles: ShapeHandle[] = [];
+      const preSharpExtended = () => {
+        if (sharpOpenGrown !== undefined) return sharpOpenGrown;
+        const s = sharpened();
+        if (s === null) return (sharpOpenGrown = null);
+        const sFaces = cad.getSubShapes(s, "face");
+        sharpOpenHandles.push(...sFaces);
+        try {
+          const sOpen = [...shellOpeningFacesBySide(cad, s, sFaces, openings).values()].flat();
+          if (sOpen.length === 0) return (sharpOpenGrown = null);
+          const grown = extendOverOpenings(cad, s, sOpen, wall);
+          if (grown === null) return (sharpOpenGrown = null);
+          sharpOpenHandles.push(grown);
+          return (sharpOpenGrown = { grown, open: sOpen, base: { volume: cad.getVolume(grown), bounds: cad.getBoundingBox(grown, false) } });
+        } catch (error) {
+          if (mustSurface(error)) throw error;
+          return (sharpOpenGrown = null);
+        }
+      };
       try {
-        return attemptWith(wall, sharpened, extendedOverOpen, sharpenedExtended, deadline, triedRef);
+        return attemptWith(wall, sharpened, extendedOverOpen, () => extendedBase, sharpenedExtended, preSharpExtended, deadline, triedRef);
       } finally {
+        releaseAll(cad, sharpOpenHandles);
         if (sharpExtended) cad.release(sharpExtended);
         if (sharp) cad.release(sharp);
         if (extended) cad.release(extended);
       }
     };
-    const attemptWith = (wall: number, sharpened: () => ShapeHandle | null, extendedOverOpen: () => ShapeHandle | null, sharpenedExtended: () => ShapeHandle | null, deadline: number, triedRef: { count: number }): ShapeHandle | null => {
+    const attemptWith = (wall: number, sharpened: () => ShapeHandle | null, extendedOverOpen: () => ShapeHandle | null, knownExtendedBase: () => { volume: number; bounds: BoundingBox } | undefined, sharpenedExtended: () => ShapeHandle | null, preSharpExtended: () => { grown: ShapeHandle; open: ShapeHandle[]; base: { volume: number; bounds: BoundingBox } } | null, deadline: number, triedRef: { count: number }): ShapeHandle | null => {
       for (const joinType of joinTypes) {
         for (const tolerance of [1e-6, 1e-3]) {
           // With faces to open, the thick solid first; where it fails, the body's own cavity opened through those
@@ -454,15 +485,15 @@ function shellBody(cad: OcctKernel, solid: ShapeHandle, thickness: number, openi
               if (!handedOn) releaseAll(cad, [thick]);
             }
           };
-          const openedCavity = () => shellByOpenedCavity(cad, target, open, wall, tolerance, joinType, sharpened);
+          const openedCavity = () => shellByOpenedCavity(cad, target, open, wall, tolerance, joinType, sharpened, getTargetBase());
           const builds: Array<() => ShapeHandle> = open.length > 0
             ? [
               ...(preferOpenedCavity ? [openedCavity, directThick] : [directThick, openedCavity]),
-              () => shellByExtension(cad, target, open, wall, tolerance, joinType, target, extendedOverOpen, sharpenedExtended),
-              () => shellBySharpenedExtension(cad, target, sharpened(), openings, wall, tolerance, joinType),
+              () => shellByExtension(cad, target, open, wall, tolerance, joinType, target, extendedOverOpen, sharpenedExtended, knownExtendedBase),
+              () => shellBySharpenedExtension(cad, target, sharpened(), openings, wall, tolerance, joinType, preSharpExtended),
             ]
             : [() => {
-              const cavity = hollowCavity(cad, target, wall, tolerance, joinType, sharpened);
+              const cavity = hollowCavity(cad, target, wall, tolerance, joinType, sharpened, [], getTargetBase());
               try {
                 return cad.cut(target, cavity);
               } finally {
@@ -727,6 +758,34 @@ function hasOffsetFace(cad: OcctKernel, solid: ShapeHandle) {
     return faces.some((face) => cad.surfaceType(face) === "offset");
   } finally {
     releaseAll(cad, faces);
+  }
+}
+
+/**
+ * Whether an offset solid with free-form offset surfaces left a non-sliver face completely unmeshed while opening
+ * the mesh of an otherwise closed body. A small seam/pole gap on a revolved surface whose faces all mesh (#1183 bowl)
+ * stays allowed; a broken offset boundary wire that drops an entire face (e.g. a 400 mm^2 side plane with 0 triangles)
+ * is rejected.
+ */
+function offsetLeavesUnmeshedFace(cad: OcctKernel, candidate: ShapeHandle, body: ShapeHandle): boolean {
+  const candCopy = cad.copy(candidate);
+  const owned: ShapeHandle[] = [candCopy];
+  try {
+    if (openMeshEdges(cad, candCopy) <= MAX_LOOSE_EDGES) return false;
+    const mesh = cad.meshShape(candCopy, { linearDeflection: 0.1, angularDeflection: 0.5 });
+    const indexed = new Set(mesh.faceGroupsIndexed ?? []);
+    if (indexed.size === 0) return false;
+    const faces = cad.getSubShapes(candCopy, "face");
+    owned.push(...faces);
+    if (!faces.some((face, index) => !indexed.has(index) && cad.getSurfaceArea(face) > 0.05)) return false;
+    const bodyCopy = cad.copy(body);
+    owned.push(bodyCopy);
+    return openMeshEdges(cad, bodyCopy) <= MAX_LOOSE_EDGES;
+  } catch (error) {
+    if (mustSurface(error)) throw error;
+    return false;
+  } finally {
+    releaseAll(cad, owned);
   }
 }
 
@@ -1522,9 +1581,9 @@ export function pulleyShellPlanOf(parts: readonly CadModifierMeshPart[]): Pulley
   // A facade is a collection of narrow bars, ledges and panes. Offsetting all its relief faces can hang.
   if (!part.hole && part.enclosure?.kind === "archPart" && part.enclosure.fields.prisms.length > 1) return { kind: "refuse" };
   if (!part.hole && part.enclosure?.kind === "patties" && !pattiesCanHollow(part.enclosure.fields)) return { kind: "refuse" };
-  // A grating platform or a caged ladder is bars, rails and hoops: there is nothing to hollow, and the kernel would
+  // A grating platform, a caged ladder or a lattice tower is bars, rails and hoops: there is nothing to hollow, and the kernel would
   // spend seconds finding that out (twelfth pass).
-  if (!part.hole && (part.enclosure?.kind === "gratingPlatform" || part.enclosure?.kind === "cagedLadder")) return { kind: "refuse" };
+  if (!part.hole && (part.enclosure?.kind === "gratingPlatform" || part.enclosure?.kind === "cagedLadder" || part.enclosure?.kind === "latticeTower")) return { kind: "refuse" };
   // A slot back is a plate hardly thicker than its slots are deep: the kernel finds no wall that clears them, after
   // seconds of trying, so the editor says so at once. The slot peg is a ring round its screw hole, under 5 mm thick
   // at its neck, with no room for a cavity either. The snap peg is a thin spring, and a hook with its snap lock has
@@ -2145,6 +2204,7 @@ function checkedOffsetMeasured(
       if (!refined) return null;
       bounds = refined;
     }
+    if (hasOffsetFace(cad, candidate) && offsetLeavesUnmeshedFace(cad, candidate, body)) return null;
     return { solid: candidate, bounds, volume };
   };
   const attempt = (body: ShapeHandle): { solid: ShapeHandle; bounds: BoundingBox; volume: number } | null => {
@@ -2203,8 +2263,8 @@ function checkedOffsetMeasured(
 }
 
 /** The cavity of a hollowing: the body shrunk by the wall, checked like any offset (#1521). */
-function hollowCavity(cad: OcctKernel, body: ShapeHandle, wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, sharpened?: () => ShapeHandle | null, open: readonly ShapeHandle[] = []) {
-  const cavity = checkedOffset(cad, body, wall, true, [joinType], [tolerance], sharpened);
+function hollowCavity(cad: OcctKernel, body: ShapeHandle, wall: number, tolerance: number, joinType: JoinType.Arc | JoinType.Intersection, sharpened?: () => ShapeHandle | null, open: readonly ShapeHandle[] = [], knownBase?: { volume: number; bounds: BoundingBox }) {
+  const cavity = checkedOffsetMeasured(cad, body, wall, true, [joinType], [tolerance], sharpened, knownBase)?.solid ?? null;
   if (!cavity) throw new Error("invalid shell");
   // A pocket in an open face may well go with the lid it is in.
   if (!open.some((face) => cad.subShapeCount(face, "wire") > 1) && cavityTooNear(cad, body, cavity, wall)) {
@@ -2332,18 +2392,45 @@ function offsetExactSphere(cad: OcctKernel, solid: ShapeHandle, baseBounds: Boun
 }
 
 /**
+ * Whether any vertex touches only a single non-closed edge (a dead-end seam stub left when OCCT's
+ * BRepOffset drops faces from a shell yet still marks the half-open solid valid).
+ */
+function hasDanglingOpenEdgeVertex(cad: OcctKernel, shape: ShapeHandle): boolean {
+  if (typeof cad.ancestorsIndexed !== "function") return false;
+  const { offsets, values } = cad.ancestorsIndexed(shape, "vertex", "edge");
+  const danglingEdgeIndices: number[] = [];
+  for (let v = 0; v + 1 < offsets.length; v += 1) {
+    if (offsets[v + 1] - offsets[v] === 1) danglingEdgeIndices.push(values[offsets[v]]);
+  }
+  if (danglingEdgeIndices.length === 0) return false;
+  const edges = cad.getSubShapes(shape, "edge");
+  try {
+    return danglingEdgeIndices.some((edgeIdx) => {
+      const edge = edges[edgeIdx];
+      return edge !== undefined && cad.subShapeCount(edge, "vertex") >= 2;
+    });
+  } finally {
+    releaseAll(cad, edges);
+  }
+}
+
+/**
  * Whether a shape is one or more closed solids and nothing else. When the kernel's offset fails
  * without saying so, it hands back loose shells that no longer meet, valid each on its own and
  * with a volume; a hole made of that has openings, and cutting it fails later (#1521).
  */
-function isClosedSolid(cad: OcctKernel, shape: ShapeHandle) {
+export function isClosedSolid(cad: OcctKernel, shape: ShapeHandle) {
   try {
     if (!cad.isValid(shape)) return false;
     const solids = cad.getSubShapes(shape, "solid");
     try {
       if (solids.length === 0) return false;
       const shellsInSolids = solids.reduce((sum, solid) => sum + cad.subShapeCount(solid, "shell"), 0);
-      return shellsInSolids === cad.subShapeCount(shape, "shell") && cad.subShapeCount(shape, "face") === solids.reduce((sum, solid) => sum + cad.subShapeCount(solid, "face"), 0);
+      if (shellsInSolids !== cad.subShapeCount(shape, "shell")) return false;
+      if (cad.subShapeCount(shape, "face") !== solids.reduce((sum, solid) => sum + cad.subShapeCount(solid, "face"), 0)) {
+        return false;
+      }
+      return !hasDanglingOpenEdgeVertex(cad, shape);
     } finally {
       releaseAll(cad, solids);
     }
@@ -2398,7 +2485,10 @@ function withoutSmallOutsideRounds(cad: OcctKernel, solid: ShapeHandle, distance
     let handedOn = false;
     try {
       sharpened = cad.defeature(solid, rounds, 1e-4);
-      if (isClosedSolid(cad, sharpened) && cad.getVolume(sharpened) >= cad.getVolume(solid) * (1 - 1e-9)) {
+      const baseVolume = cad.getVolume(solid);
+      const sharpenedVolume = isClosedSolid(cad, sharpened) ? cad.getVolume(sharpened) : 0;
+      // When defeature cannot remove any rounding it returns the unchanged solid; retrying offset on that repeats the same failure.
+      if (sharpenedVolume >= baseVolume * (1 - 1e-9) && (cad.subShapeCount(sharpened, "face") < faces.length || sharpenedVolume > baseVolume * (1 + 1e-9))) {
         handedOn = true;
         return sharpened;
       }

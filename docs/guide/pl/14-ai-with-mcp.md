@@ -141,8 +141,8 @@ AI pracuje tymi samymi funkcjami co Ty, tą samą drogą co Twoja praca w edytor
 | `layerling_change_edge_treatment` | nadaje istniejącej fazie albo zaokrągleniu inny wymiar; nowsze są nakładane ponownie |
 | `layerling_add_moulding` | układa gzyms, listwę przypodłogową lub ramę wzdłuż wybranych krawędzi, jako osobną bryłę |
 | `layerling_hollow_object` | drąży bryłę z równą ścianką |
-| `layerling_cut_out` | wycina jedną lub więcej brył z innej, aby do siebie pasowały: części zostają (`partId` lub `partIds`), a kopie powiększone o luz są odejmowane od drugiej bryły; z `keepBoth` (dla jednej części) część jest kształtem tnącym, a bryła zostaje przecięta na dwie części na miejscu |
-| `layerling_punch` | wykrawa zarys jednej bryły, widziany wzdłuż x, y lub z, na wylot przez drugą lub na głębokość `depth` mm; stempel zostaje i nie musi jej dotykać |
+| `layerling_cut_out` | wycina jedną lub więcej brył z innej, aby do siebie pasowały: części zostają (`partId` lub `partIds`), a kopie powiększone o luz są odejmowane od drugiej bryły; z `keepBoth` (dla jednej części) część jest kształtem tnącym, a bryła zostaje przecięta na dwie części na miejscu; `removeLoose` usuwa również luźne kawałki pozostawione wewnątrz pustego kształtu tnącego |
+| `layerling_punch` | wykrawa zarys jednej bryły, widziany wzdłuż x, y lub z, na wylot przez drugą lub na głębokość `depth` mm; stempel zostaje i nie musi jej dotykać; przy przebijaniu na wylot `removeLoose` usuwa luźne rdzenie wewnątrz pustego obrysu |
 | `layerling_break_bricks` | burzy mur z luźnymi cegłami tam, gdzie zakrywa go inna bryła, aż do ruiny |
 | `layerling_offset_object` | odsuwa wszystkie ściany bryły na luz pasowania: powiększa lub zmniejsza ją albo dodaje powiększoną kopię jako otwór albo przesuwa tylko boki |
 | `layerling_list_faces` | wypisuje ściany dokładnej bryły |
@@ -157,6 +157,8 @@ AI pracuje tymi samymi funkcjami co Ty, tą samą drogą co Twoja praca w edytor
 | `layerling_create_sbc_board` | wstawia płytkę SBC w rzeczywistym rozmiarze, jak {{ui:shape.sbcBoard}} w bibliotece kształtów: 27 płytek, w tym Raspberry Pi, Pico, Arduino, ESP32 i BIGTREETECH Pi, z otworami i złączami, luzem wokół złączy na krawędzi, położeniem i jako otwór do wycięcia obudowy |
 | `layerling_create_fan` | wstawia wentylator w rzeczywistym rozmiarze, jak {{ui:shape.fan}} w bibliotece kształtów: 16 dmuchaw promieniowych i wentylatorów osiowych (takich jak promieniowy 5015 lub osiowy 30 x 10); wlot, wylot i otwory na śruby mogą wystawać, by przeciąć ścianę |
 | `layerling_create_stepper_motor` | wstawia silnik krokowy w rzeczywistym rozmiarze, jak {{ui:shape.stepperMotor}} w bibliotece kształtów: NEMA 17 z korpusem długości 20, 34, 40, 48 lub 60 mm; kołnierz centrujący, otwory na śruby i złącze mogą wystawać, by przeciąć ścianę |
+| `layerling_create_linear_rail` | wstawia szynę liniową w rzeczywistym rozmiarze, jak {{ui:shape.linearRail}} w bibliotece kształtów - MGN9 lub MGN12, o długości od 50 do 1500 mm; jako otwór wycina swoje gniazdo i otwory na śruby |
+| `layerling_create_linear_carriage` | wstawia wózek takiej szyny - MGN9C, MGN9H, MGN12C lub MGN12H; z `rail` siedzi na tej szynie i ślizga się po niej |
 | `layerling_create_folding_handle` | wstawia składany uchwyt do noszenia, jak {{ui:shape.foldingHandle}} w bibliotece kształtów: drukowany od razu z uchami i sworzniami, na ścianie lub wpuszczony we własne korytko |
 | `layerling_create_french_cleat` | wstawia French cleat, jak {{ui:shape.frenchCleat}} w bibliotece kształtów: listwę na ścianę, listwę do przedmiotu albo obie, ze skosem i pogłębionymi stożkowo otworami na śruby |
 | `layerling_create_energy_chain` | wstawia prowadnik kabli, jak {{ui:shape.energyChain}} w bibliotece kształtów: ogniwa w spirali drukowane w jednym kawałku, 10 × 15 lub 15 × 20, na życzenie z końcówkami i drzwiczkami |

@@ -218,11 +218,12 @@ export function exactBehindMesh(shape: WorkplaneShape) {
  * cut at a slope; after half a minute to five, an egg with a crack round it.
  */
 export function meshHollowRoute(shape: WorkplaneShape): "kernel" | "mesh" {
-  if (!offersMeshHollow(shape) || shape.cadBrep || shape.groupedShapes?.length || exactBehindMesh(shape)) return "kernel";
+  // A blend keeps its original parts in groupedShapes only so it can be opened again; its geometry is its level-set importedMesh.
+  if (!offersMeshHollow(shape) || shape.cadBrep || (shape.groupedShapes?.length && shape.groupOperation !== "blend") || exactBehindMesh(shape)) return "kernel";
   if (shape.importedMesh) {
     const mesh = meshForShape(shape);
     if (mesh.faces.length > CAD_MODIFIER_PREPARE_TRIANGLE_LIMIT) return "mesh";
-    if (!shape.surfaceTexture) return "kernel";
+    if (!shape.surfaceTexture && shape.groupOperation !== "blend") return "kernel";
     const flats = flatFaces(mesh);
     return flats.length <= KERNEL_MESH_FACES || isPrism(flats) ? "kernel" : "mesh";
   }
@@ -345,6 +346,16 @@ export function kernelGaveUpHollowing(error: unknown, mesh = false) {
   return error instanceof Error && [...KERNEL_GAVE_UP, ...(mesh ? ["The walls cannot be this thick for this body"] : [])].some((text) => error.message.includes(text));
 }
 
+/**
+ * Whether a refusal that came back after nobody waited for it may be remembered (KernelRefusals): remembered, a body drawn
+ * as a mesh goes to the mesh the next time. "Too thick" for one the kernel has exactly is a real answer and stays with it.
+ */
+export function calledOffRefusalLasts(shape: WorkplaneShape, error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  if (error.message.includes(CANNOT_HOLLOW_MESSAGE)) return true;
+  return error.message.includes(TOO_THICK_MESSAGE) && !(shape.importedMesh && (shape.cadBrep || exactBehindMesh(shape)));
+}
+
 /** The triangles of the body with walls `wall` thick, grown inward, and the sides asked for open, in world coordinates. */
 export async function meshHollowPositions(shape: WorkplaneShape, wall: number, openSides: readonly ShellSide[], { levels, edges, floor, gridPoints }: MeshHollowHow = {}, runtime?: ManifoldToplevel): Promise<MeshHollowResult> {
   const mesh = meshForShape(shape);
@@ -380,9 +391,11 @@ function hollowedMesh(runtime: ManifoldToplevel, asked: MeshData, wall: number, 
     const box = new THREE.Box3().setFromPoints(mesh.vertices.map((v) => new THREE.Vector3(...v)));
     const flats = openSides.length ? flatFaces(mesh) : [];
     const open: OpenFace[] = [];
+    const openBySide = new Map<ShellSide, OpenFace[]>();
     for (const side of openSides) {
       const faces = openFacesOf(mesh, flats, side, box);
       if (!faces.length) return { noFlatSide: side };
+      openBySide.set(side, faces);
       open.push(...faces);
     }
     const whole = bvhOf(mesh);
@@ -564,7 +577,7 @@ function hollowedMesh(runtime: ManifoldToplevel, asked: MeshData, wall: number, 
       for (let i = 0; i < v.length; i += numProp) if (normal.x * v[i] + normal.y * v[i + 1] + normal.z * v[i + 2] > offset + cell * 1e-3) return true;
       return false;
     });
-    if (openSides.some((side) => !openFacesOf(mesh, flats, side, box).some(opens))) return { tooThick: true };
+    if (openSides.some((side) => !(openBySide.get(side) ?? []).some(opens))) return { tooThick: true };
     // A room that goes round a cavity the body had already is empty in its middle: that is a piece of its own, with a
     // negative volume. Without it the walls of that cavity would go, and whatever stands in it.
     const kept = found.filter((room) => Math.abs(room.volume()) > crumb);
