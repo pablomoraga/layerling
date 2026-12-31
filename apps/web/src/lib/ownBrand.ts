@@ -22,7 +22,7 @@ const NAME = /(?<!Start |Export to |[\w./-])layerling(?![\w-]|\.(?:com|de)\b| se
 const OWN_TEXTS: Partial<Record<Language, Record<string, string>>> = {
   es: {
     "editor.guide": "Guía de herramientas", "guide.title": "Guía de herramientas", "dashboard.welcomeLink": "Bienvenida",
-    "storageNotice.line": "Estos diseños solo están en este navegador. Con «{button}», arriba, los guardas en un archivo.",
+    "storageNotice.line": "Estos diseños solo están en este navegador. Con «{button}» los guardas en un archivo.",
     "storageNotice.changed": "Última copia: {when}. Diseños nuevos o cambiados desde entonces: {count}.",
     "storageNotice.chooseFolder": "Tus diseños solo están en este navegador. Elige una carpeta y se guardará una copia cada hora.",
     "storageNotice.overdue": "Sin copia desde hace {days} días. Guarda una en un archivo.",
@@ -32,7 +32,7 @@ const OWN_TEXTS: Partial<Record<Language, Record<string, string>>> = {
   },
   en: {
     "editor.guide": "Tool guide", "guide.title": "Tool guide", "dashboard.welcomeLink": "Welcome",
-    "storageNotice.line": "These designs are only in this browser. “{button}” above saves them to a file.",
+    "storageNotice.line": "These designs are only in this browser. “{button}” saves them to a file.",
     "storageNotice.changed": "Last backup: {when}. New or changed designs since then: {count}.",
     "storageNotice.chooseFolder": "Your designs are only in this browser. Choose a folder to get a copy every hour.",
     "storageNotice.overdue": "No backup for {days} days. Save one to a file.",
