@@ -20,6 +20,7 @@ import "./fileBackups.css";
 import "./drawingDimensions.css";
 import "@/app/homeStart.css"; // [mis-mejoras] la entrada
 import "@/app/blue-theme.generated.css"; // [mis-mejoras] tema azul (scripts/generate-blue-theme.mjs)
+import "@/app/ownEase.css"; // [mis-mejoras] cotas, panel plegado y aro de los tutoriales
 import "@/app/ownButtons.css"; // [mis-mejoras] el estilo propio de los botones
 import { DiagnoseStrip } from "@/components/DiagnoseStrip";
 import { HtmlSettingsRestore } from "@/components/HtmlSettingsRestore";

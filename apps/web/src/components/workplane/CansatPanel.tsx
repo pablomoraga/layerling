@@ -181,6 +181,8 @@ export function CansatPanel({
   /** Where the can goes when there is none yet (the active build plate's spot for new shapes). */
   defaultAxis: { x: number; z: number };
   onClose: () => void;
+  /** Solo lo usan Plantillas y Bricks, que se abren en el mismo sitio. */
+  onAutoName?: (name: string) => void;
   /** Adds the shapes as one undo step, selected, with a status message. */
   onAddShapes: (shapes: WorkplaneShape[], message: string) => void;
   /** Puts `shape` in place of the shape with its id, as one undo step. */
@@ -288,7 +290,7 @@ export function CansatPanel({
   const createOrUpdateCan = (options: CanOptions = canOptions) => {
     if (can) {
       const fresh = cansatCanBody({ x: can.x, z: can.z, elevation: can.elevation ?? 0 }, options, can.name);
-      onReplaceShape({ ...fresh, id: can.id }, tx("body.updated"));
+      onReplaceShape({ ...fresh, id: can.id, color: can.color }, tx("body.updated"));
     } else {
       onAddShapes([cansatCanBody(axis, options, tx("body.name"))], tx("body.created"));
     }
@@ -440,7 +442,7 @@ export function CansatPanel({
             <p className="cansat-hint">{tx("can.hint")}</p>
             {guideAxis
               ? status(true, tx("can.present"))
-              : <button type="button" className="cansat-action primary" onClick={addGuides}>{tx("can.add")}</button>}
+              : <button type="button" className="cansat-action primary" onClick={addGuides} data-testid="cansat-guides-add">{tx("can.add")}</button>}
           </details>
 
           <details className="cansat-section" open>

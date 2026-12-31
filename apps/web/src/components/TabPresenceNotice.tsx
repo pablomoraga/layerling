@@ -16,9 +16,11 @@ import { SAVE_NOW_EVENT } from "@/lib/useNewVersionNotice";
  * before this one. `projectId` is the design being edited, null on the start page. `onCloseOffered` hears whether
  * "Close this tab" is on offer: a browser closes only a tab with a single history entry.
  */
-export function TabPresenceNotice({ version, projectId, onCloseOffered }: {
+export function TabPresenceNotice({ version, projectId, quiet = false, onCloseOffered }: {
   version: string;
   projectId: string | null;
+  /** [mis-mejoras] En la portada no avisa de que hay otra pestaña: solo de un diseño abierto dos veces o de una versión nueva. */
+  quiet?: boolean;
   onCloseOffered?: (offered: boolean, dismissed?: boolean) => void;
 }) {
   useLanguage();
@@ -113,7 +115,7 @@ export function TabPresenceNotice({ version, projectId, onCloseOffered }: {
   const closeOffered = !newerVersion && !sameProjectElsewhere && showOpenedAfter && !closeRefused;
   const closeDismissed = keepHere || closeRefused;
   useEffect(() => onCloseOffered?.(closeOffered, closeDismissed), [closeOffered, closeDismissed, onCloseOffered]);
-  if (!newerVersion && !sameProjectElsewhere && !showOpenedAfter) return null;
+  if (!newerVersion && !sameProjectElsewhere && (!showOpenedAfter || quiet)) return null;
 
   const closeThisTab = () => {
     // Browsers let a page close itself only when it is a fresh tab with nothing

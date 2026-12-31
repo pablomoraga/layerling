@@ -303,6 +303,8 @@ import { historyStepText } from "@/lib/historyStepText";
 import { historyKeyTarget } from "@/lib/historyStepping";
 import { historyViewMcpCommand } from "./workplane/historyViewMcp";
 import { attachmentsFingerprint } from "@/lib/projectAttachments";
+import { autoDesignName } from "@/lib/ownUi/autoName"; // [mis-mejoras]
+import { clearSpot, lidColor, withPartColors } from "@/lib/cansat/partColors"; // [mis-mejoras]
 import { versionsFileText, withVersionsFile } from "@/lib/historyTree/versionsFile"; // [mis-mejoras]
 import { TeacherTab } from "@/components/teacher/TeacherTab"; // [mis-mejoras]
 import { electronicsText } from "@/lib/electronics/electronicsMessages"; // [mis-mejoras]
@@ -4204,6 +4206,11 @@ export function LayerlingEditor({
   const [templatesOpen, setTemplatesOpen] = useState(false); // [mis-mejoras]
   const [bricksOpen, setBricksOpen] = useState(false); // [mis-mejoras]
   const [electronicsOpen, setElectronicsOpen] = useState(false); // [mis-mejoras]
+  // [mis-mejoras] Un diseño vacío y sin título toma el nombre de la plantilla.
+  const suggestDesignName = (wanted: string) => {
+    const name = autoDesignName(projectInfoRef.current.projectName, t("dashboard.untitledDesign"), shapesRef.current, wanted);
+    if (name) onProjectNameChangeRef.current?.(name);
+  };
   const [templateBoard, setTemplateBoard] = useState<SbcBoardType | null>(null); // [mis-mejoras] the box asked for in Electrónica
   const versionsText = useMemo(() => versionsFileText(projectAttachments), [projectAttachments]); // [mis-mejoras]
   const [academyOpen, setAcademyOpen] = useState(false); // [mis-mejoras]
@@ -38382,7 +38389,8 @@ export function LayerlingEditor({
           shapes={shapes}
           defaultAxis={buildPlates.newShapeOrigin(placementWorkplane)}
           onClose={() => setElectronicsOpen(false)}
-          onAddShapes={(added, message) => {
+          onAddShapes={(given, message) => {
+            const added = withPartColors(shapesRef.current, given);
             commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message);
           }}
           onBox={(board) => {
@@ -38402,7 +38410,11 @@ export function LayerlingEditor({
             setTemplatesOpen(false);
             setBricksOpen(false);
           },
-          onAddShapes: (added: WorkplaneShape[], message: string) => {
+          onAutoName: suggestDesignName,
+          onAddShapes: (given: WorkplaneShape[], message: string) => {
+            const cansat = !templatesOpen && !bricksOpen;
+            if (cansat) suggestDesignName("CanSat");
+            const added = cansat ? withPartColors(shapesRef.current, given) : given;
             commitShapes([...shapesRef.current, ...added], added.map((shape) => shape.id), message);
           },
           hints: workspaceSettings.showHoverHints,
@@ -38431,7 +38443,6 @@ export function LayerlingEditor({
               }
               // [mis-mejoras] The lid tool on the CanSat's can. The tool closes a body's upper end, so for the bottom the
               // can is opened underneath, turned over, given its lid and turned back.
-              const holds = (shape: WorkplaneShape, id: string): boolean => shape.id === id || Boolean(shape.groupedShapes?.some((child) => holds(child, id)));
               const isCan = (shape: WorkplaneShape): boolean => shape.cansatRole === "can" || Boolean(shape.groupedShapes?.some(isCan));
               // The can itself, or the group it went into when a lid's thread or lugs were added to it.
               const can = shapesRef.current.find(isCan);
@@ -38449,11 +38460,18 @@ export function LayerlingEditor({
                 commitShapes(shapesRef.current.map((shape) => (shape.id === can.id ? can : shape)), can.id, undefined, undefined, true);
                 return result;
               }
-              const turned = shapesRef.current.find((shape) => holds(shape, can.id));
-              if (turned) commitShapes(shapesRef.current.map((shape) => (shape.id === turned.id ? { ...shape, rotationX: 0 } : shape)), turned.id, undefined, undefined, true);
+              const turned = shapesRef.current.find(isCan);
+              // Con rosca, bayoneta o clic la lata sale como un grupo nuevo ya sin giro: se gira ella; si no, vuelve a cero.
+              if (turned) commitShapes(shapesRef.current.map((shape) => (shape.id === turned.id ? { ...shape, rotationX: Math.abs(shape.rotationX ?? 0) > 90 ? 0 : 180 } : shape)), turned.id, undefined, undefined, true);
               return result;
             };
             const made = await make() as { ok?: boolean; id?: string } | undefined;
+            // La tapa, de otro color que su cuerpo y sin caer encima de otra, en el mismo paso del historial.
+            if (made?.id && made.ok !== false) {
+              const color = lidColor(shapesRef.current, made.id);
+              const x = clearSpot(shapesRef.current, made.id);
+              if (color || x !== null) commitShapes(shapesRef.current.map((shape) => (shape.id === made.id ? { ...shape, ...(color ? { color } : {}), ...(x !== null ? { x } : {}) } : shape)), made.id, undefined, undefined, true);
+            }
             if (!hooks || !made?.id || made.ok === false) return made;
             // Las patas con diente se hacen sobre la tapa que acaba de poner la herramienta.
             const addHooks = async (lidId: string, end: "top" | "bottom", message: string): Promise<boolean> => {

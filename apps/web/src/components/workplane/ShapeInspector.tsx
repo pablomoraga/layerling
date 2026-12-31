@@ -784,6 +784,8 @@ import { useLanguage } from "@/lib/useLanguage";
 import { type GroupHoleChange, groupRoundHoles, holeCircles } from "@/lib/groupHoles";
 import { FOCUS_BAR_ROOM, focusBarOverPanels } from "@/lib/focusMode";
 import { useMovablePanel, type MovablePanelOptions } from "@/lib/useMovablePanel";
+import { useNarrowFold } from "@/lib/ownUi/narrowWindow"; // [mis-mejoras]
+import { UnfoldButton } from "@/components/workplane/UnfoldButton"; // [mis-mejoras]
 import { INSPECTOR_POSITION_KEY } from "@/components/workplane/viewCentre";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { boundsForShapes, meshAabb } from "@/lib/editorMeshCore";
@@ -12284,7 +12286,7 @@ export function ShapeInspector({
   const [colorOpen, setColorOpen] = useState(false);
   const { colors: recentColors, remember: rememberColor } = useRecentColors(SOLID_COLORS);
   const { colors: keptColors, toggle: toggleKeptColor } = useKeptColors();
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useNarrowFold(); // [mis-mejoras] plegado en ventanas estrechas
   const colorCardRef = useRef<HTMLDivElement>(null);
   const colorCardOpen = colorOpen && (shape.groupOperation === "bundle" || !isNonSolidShape(shape)) && !shape.hole;
   const colorHover = useColorCardHoverPreview(colorCardOpen && !minimized && !frozen && !movable.dragging, [shape.id], shape.id, colorCardRef);
@@ -12406,6 +12408,7 @@ export function ShapeInspector({
         </div>
       </div>
 
+      <UnfoldButton folded={minimized} onChange={setMinimized} />
       {!minimized ? (
         <>
       {/* A name tag (#215): its card first and open; for a plain text the way there first. */}
@@ -20119,6 +20122,7 @@ export function SelectionInspector({
   const allHoles = solidKinds.length > 0 && solidKinds.every((shape) => shape.hole);
   const noHoles = solidKinds.every((shape) => !shape.hole);
   const solids = solidKinds.filter((shape) => !shape.hole);
+  const [folded, setFolded] = useNarrowFold(); // [mis-mejoras]
   const selectionIds = shapes.map((shape) => shape.id);
   const selectionIdsKey = selectionIds.join(",");
   const colorCardRef = useRef<HTMLDivElement>(null);
@@ -20157,7 +20161,7 @@ export function SelectionInspector({
     <ShapeTargetContext.Provider value={shapes.map((shape) => shape.id).join(",")}>
     <aside
       ref={movable.panelRef}
-      className={`shape-inspector selection-inspector ${movable.moved ? "floating" : ""} ${movable.dragging ? "moving" : ""}`}
+      className={`shape-inspector selection-inspector ${folded ? "minimized" : ""} ${movable.moved ? "floating" : ""} ${movable.dragging ? "moving" : ""}`}
       style={movable.style}
       aria-label={tPlural(shapes.length, "inspector.selectionTitle", "inspector.selectionTitle")}
       onPointerDown={(event) => event.stopPropagation()}
@@ -20191,6 +20195,7 @@ export function SelectionInspector({
           ) : null}
         </div>
       </div>
+      <UnfoldButton folded={folded} onChange={setFolded} />
       {solidKinds.length > 0 ? (
         <div className="shape-state-card" role="group" aria-label={t("inspector.shapeMode")}>
           <button

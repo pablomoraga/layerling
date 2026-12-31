@@ -15,7 +15,9 @@ import { useLanguage } from "@/lib/useLanguage";
 import type { WorkplaneShape } from "@/types/layerling";
 import "./cansat.css";
 
-export function BricksPanel({ shapes, defaultAxis, onClose, onAddShapes, onDrill }: {
+export function BricksPanel({ shapes, defaultAxis, onClose, onAddShapes, onDrill, onAutoName }: {
+  /** Propone el nombre del diseño si está vacío y sin título. */
+  onAutoName?: (name: string) => void;
   shapes: readonly WorkplaneShape[];
   defaultAxis: { x: number; z: number };
   onClose: () => void;
@@ -33,10 +35,12 @@ export function BricksPanel({ shapes, defaultAxis, onClose, onAddShapes, onDrill
     try {
       if (system === "brick") {
         const name = `${text.kind[brick.kind]} ${brick.length} × ${brick.width}`;
+        onAutoName?.(name);
         const made = brickPart(brick, defaultAxis, name);
         onAddShapes([{ ...made, ...freeSpot(made, shapes, defaultAxis) }], name);
       } else {
         const name = `${text.perforated[part.kind]} ${part.length}${part.kind === "plate" ? ` × ${part.width}` : ""}`;
+        onAutoName?.(name);
         const { pitch } = PERFORATED[system];
         const at = freeSpot({ width: part.length * pitch, depth: (part.kind === "plate" ? part.width : 2) * pitch }, shapes, defaultAxis);
         const { body, rest } = perforatedPart(system, part, at, name);

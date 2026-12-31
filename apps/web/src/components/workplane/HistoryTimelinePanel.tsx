@@ -7,6 +7,7 @@
  *  - un árbol con las versiones guardadas y las ramas: lo que se deshizo y se dejó al hacer otra cosa.
  * Restaurar una versión o una rama la pone en el diseño como un paso nuevo, así que Deshacer la quita.
  */
+import { isNarrowWindow, useNarrowPanel } from "@/lib/ownUi/narrowWindow";
 import { stepMeasure } from "@/lib/historyTree/stepMeasure";
 import { compareVersions } from "@/lib/historyTree/compareVersions";
 import { numberLocale } from "@/lib/i18n";
@@ -64,13 +65,16 @@ export function HistoryTimelinePanel({
   onRestore: (shapes: WorkplaneShape[], message: string) => void;
 }) {
   const tx = (key: HistoryTreeKey, values?: Record<string, string | number>) => historyTreeText(language, key, values);
-  const [open, setOpen] = useState(() => {
+  const startsOpen = () => {
+    if (isNarrowWindow()) return false;
     try {
       return window.localStorage.getItem("layerling.historyPanel") !== "closed";
     } catch {
       return true;
     }
-  });
+  };
+  const [open, setOpen] = useState(startsOpen);
+  useNarrowPanel("history", open, () => setOpen(startsOpen()), () => setOpen(false));
   const [tab, setTab] = useState<Tab>("steps");
   const [versions, setVersions] = useState<DesignVersion[]>([]);
   /** The list as it stands now, for what finishes later; and the design it was read for (undefined: not read yet). */
@@ -80,6 +84,8 @@ export function HistoryTimelinePanel({
   const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number; cube: { left: number; top: number; height: number } | null } | null>(null);
 
   useEffect(() => {
+    // Lo que se pliega por falta de sitio no cambia lo elegido para la ventana ancha.
+    if (isNarrowWindow()) return;
     try {
       window.localStorage.setItem("layerling.historyPanel", open ? "open" : "closed");
     } catch {

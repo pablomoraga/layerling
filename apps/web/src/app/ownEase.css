@@ -1,0 +1,52 @@
+/* [mis-mejoras] Cotas que se ven editables, panel plegado con un botón grande y el aro de los tutoriales. */
+.workplane-stage .dimension-label:not(:disabled):hover, .workplane-stage .dimension-label:not(:disabled):focus-visible {
+  color: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.own-unfold {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  width: calc(100% - 16px);
+  min-height: 46px;
+  margin: 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--primary);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.own-unfold.open {
+  min-height: 36px;
+  color: var(--primary);
+  font-size: 13px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.own-unfold:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+.shape-inspector.minimized > .own-unfold { display: flex; }
+@media (max-width: 899px) {
+  .shape-inspector > .own-unfold { display: flex; }
+  /* Un panel movido lleva su posición en el estilo; plegado en estrecho vuelve siempre a su esquina. */
+  .workplane-stage > .shape-inspector.minimized { left: auto !important; right: 12px !important; width: min(250px, calc(100vw - 110px)); border-radius: 12px; }
+}
+.selection-inspector.minimized > :not(.shape-inspector-header, .own-unfold) { display: none; }
+
+.step-pointer {
+  position: fixed;
+  z-index: 2147483000;
+  pointer-events: none;
+  border: 3px solid #ff9f1c;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px #fff, 0 0 16px 5px rgb(255 159 28 / 65%);
+  animation: step-pointer 1.4s ease-in-out infinite;
+}
+@keyframes step-pointer {
+  50% { box-shadow: 0 0 0 2px #fff, 0 0 26px 12px rgb(255 159 28 / 35%); }
+}
+@media (prefers-reduced-motion: reduce) { .step-pointer { animation: none; } }

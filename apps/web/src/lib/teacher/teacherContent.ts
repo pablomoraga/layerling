@@ -14,7 +14,7 @@ export const SCREEN_ZONES: Fact[] = [
 
 export const QUICK_STEPS: Fact[] = [
   { title: "Coloca", text: "Elige una forma y haz clic en el plano." },
-  { title: "Mide", text: "Escribe las medidas exactas en el panel de la derecha." },
+  { title: "Mide", text: "Haz clic en una cota del dibujo, escribe la medida y pulsa Intro. También en el panel de la derecha." },
   { title: "Convierte en hueco", text: "Lo que quieras quitar, márcalo como hueco.", keys: ["H"] },
   { title: "Agrupa", text: "Los huecos restan y los sólidos se unen.", keys: ["Ctrl+G"] },
   { title: "Exporta", text: "3MF o STL para el programa de laminado.", keys: ["Ctrl+E"] },
@@ -51,6 +51,7 @@ export const ASSEMBLY: Fact[] = [
 /** Lo que hacen las plantillas y en qué fijarse en clase. */
 export const TEMPLATES: Fact[] = [
   { title: "Organizador de cajón", text: "Pide ancho, fondo y alto por dentro. Para trabajar la medida, el reparto y la holgura." },
+  { title: "Nombres automáticos", text: "Un diseño nuevo toma el nombre de la plantilla y sus medidas: ayuda a reconocer cada entrega. Pide que añadan el del equipo." },
   { title: "Caja para una placa", text: "Caja con apoyos, huecos y tapa para placas como las de Keyestudio. Une diseño y electrónica." },
   { title: "Minidrón con ESP32", text: "Compara peso y empuje. Los valores de partida son orientativos: pesad vuestras piezas. Se programa sin hélices y se vuela en interior, con una persona adulta y nadie cerca." },
   { title: "Coche de CO₂", text: "Base para STEM Racing (antes F1 in Schools), con medidas del reglamento australiano de 2025. Comprobad el de vuestra sede antes de imprimir." },
@@ -59,6 +60,8 @@ export const TEMPLATES: Fact[] = [
 
 /** Para ver el proceso del alumnado y no solo el resultado. */
 export const PROCESS: Fact[] = [
+  { title: "Tutoriales con el botón señalado", text: "En Aprender, un aro naranja rodea el botón que toca. Cada alumno avanza a su ritmo y pregunta menos dónde está cada cosa." },
+  { title: "Portátiles pequeños", text: "Con la ventana estrecha, las propiedades empiezan plegadas para ver la pieza. Se abren con el botón «Ver propiedades»." },
   { title: "¿Qué cambió?", text: "Pide que guarden una versión en cada sesión. Al compararlas se ve qué piezas y medidas cambiaron." },
   { title: "Pieza de prueba de la tapa", text: "Ctrl+K y «probar tapa»: imprime solo el borde y el cierre. Ahorra plástico y tiempo de impresora." },
   { title: "Aviso de holgura", text: "En el panel de la tapa, cada equipo elige su material y ve si la holgura es pequeña para él." },
@@ -81,6 +84,7 @@ export const FITS: { gap: string; feel: string; use: string }[] = [
 ];
 
 export const CANSAT_FACTS: { label: string; value: string }[] = [
+  { label: "Colores", value: "Cada parte sale de un color distinto" },
   { label: "Diámetro máximo", value: `${R.diameterMm} mm` },
   { label: "Altura máxima", value: `${R.heightMm} mm` },
   { label: "Sobresale arriba o abajo", value: `${R.maxProtrusionMm} mm como máximo` },

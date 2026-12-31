@@ -2121,6 +2121,7 @@ export const SecondaryToolbar = memo(function SecondaryToolbar({
           </button>
           <button
             className={toolbarMode === "sketch" ? "active" : ""}
+            data-own-mode="sketch"
             type="button"
             role="tab"
             aria-selected={toolbarMode === "sketch"}

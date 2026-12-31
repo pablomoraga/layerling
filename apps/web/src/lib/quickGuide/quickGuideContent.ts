@@ -56,7 +56,7 @@ const ES: GuideText = {
       tutorial: true,
       items: [
         { icon: "shape", title: "Añade una forma", text: "Elige una forma básica (cubo, cilindro, esfera…) en la cinta de Editor 3D y haz clic en el plano de trabajo para colocarla." },
-        { icon: "move", title: "Muévela y dale tamaño", text: "Arrastra el cuerpo para moverlo. Los tiradores de las esquinas cambian el tamaño y el de arriba la altura. Escribe la medida exacta en las cotas que aparecen." },
+        { icon: "move", title: "Muévela y dale tamaño", text: "Arrastra el cuerpo para moverlo. Los tiradores de las esquinas cambian el tamaño y el de arriba la altura. Para una medida exacta, haz clic o doble clic en una cota del dibujo, escríbela y pulsa Intro." },
         { icon: "hole", title: "Convierte en hueco", text: "Con un cuerpo seleccionado pulsa H y se convierte en hueco: al agruparlo con otro cuerpo, lo vacía. S lo vuelve sólido.", keys: ["H", "S"] },
         { icon: "group", title: "Agrupa", text: "Selecciona varios cuerpos (Mayús + clic o arrastrando un recuadro) y agrupa: los huecos restan y los sólidos se unen.", keys: ["Ctrl+G"] },
         { icon: "export", title: "Exporta para imprimir", text: "Exporta el diseño como STL o 3MF y ábrelo en tu programa de laminado.", keys: ["Ctrl+E"] },
@@ -95,7 +95,7 @@ const ES: GuideText = {
         { icon: "views", title: "Vistas fijas", text: "Frente, atrás, izquierda, derecha, arriba y abajo. También con el cubo de vista de arriba a la izquierda.", keys: ["1 – 6"] },
         { icon: "focus", title: "Encuadrar la selección", text: "Acerca la vista a lo seleccionado.", keys: ["F"] },
         { icon: "home", title: "Vista inicial", text: "Vuelve a la vista de partida con todo el diseño.", keys: ["Home"] },
-        { icon: "dimensions", title: "Mostrar cotas", text: "Muestra u oculta las medidas de la selección.", keys: ["Q"] },
+        { icon: "dimensions", title: "Cotas sobre el dibujo", text: "Haz clic en una, escribe la medida y pulsa Intro; Tab pasa a la siguiente. Con Q se muestran u ocultan.", keys: ["Q"] },
         { icon: "workplane", title: "Plano de trabajo", text: "Coloca el plano de trabajo sobre una cara para construir encima. Alt+W lo devuelve a su sitio.", keys: ["W", "Alt+W"] },
       ],
     },
@@ -116,7 +116,7 @@ const ES: GuideText = {
     {
       id: "templates",
       title: "Plantillas y Bricks",
-      intro: "Diseños que se hacen a partir de tus medidas.",
+      intro: "Diseños que se hacen a partir de tus medidas. Un diseño nuevo toma su nombre, como «Organizador de cajón 300 × 200».",
       items: [
         { icon: "shape", title: "Organizador de cajón", text: "Escribe el ancho, el fondo y el alto del cajón por dentro y cuántas cajas quieres. La holgura ya se descuenta." },
         { icon: "cpu", title: "Caja para una placa", text: "Elige tu placa y sale la caja con apoyos, huecos para los conectores y tapa." },
@@ -135,6 +135,7 @@ const ES: GuideText = {
         { icon: "solid", title: "Lata y tapas", text: "Elige el modelo de lata (sólida, perforada, tipo refresco o jaula), el vaciado y el perforado, y las tapas: a presión, rosca con número de vueltas, bayoneta, clic, ganchos a presión o tornillos." },
         { icon: "ruler", title: "Comprobar las reglas", text: "Revisa en directo el diámetro, la altura y la masa frente a los límites del concurso." },
         { icon: "cpu", title: "Piezas CanSat", text: "Añade guías, bandeja, porta-baterías, un anillo para probar el cierre y los pasos de cuerda del paracaídas." },
+        { icon: "views", title: "Un color por parte", text: "Lata, tapas, bandeja, pilas y piezas propias salen de colores distintos para reconocerlas. Puedes cambiarlos y se respetan." },
         { icon: "parachute", title: "Calculadora de paracaídas", text: "Calcula el diámetro del paracaídas para la velocidad de descenso que pide el reglamento." },
         { icon: "check", title: "Antes de imprimir", text: "Revisa que el panel de reglas esté en verde y exporta la lata y las tapas por separado." },
       ],
@@ -158,6 +159,9 @@ const ES: GuideText = {
       items: [
         { icon: "search", title: "Buscar cualquier herramienta", text: "Escribe lo que quieres hacer («hacer rosca», «cortar a la mitad») y TrazoCube te muestra la herramienta.", keys: ["Ctrl+K"] },
         { icon: "search", title: "Ver cómo va montado", text: "Con Ctrl+K escribe «Vista explosionada» (también al final del menú del ojo): un deslizador separa las piezas y puedes guardar la imagen.", keys: ["Ctrl+K"] },
+        { icon: "focus", title: "Tutoriales que señalan el botón", text: "En Aprender, un aro naranja rodea el botón de cada paso. Si está dentro de un menú, primero señala el menú." },
+        { icon: "views", title: "Pantalla pequeña", text: "En una ventana estrecha, las propiedades y el historial empiezan plegados para que veas la pieza. Pulsa «Ver propiedades» para abrirlas." },
+        { icon: "help", title: "Guía de herramientas", text: "Es la guía original de layerling, en el libro de la barra de arriba: explica las herramientas por temas." },
         { icon: "help", title: "Ayuda interactiva", text: "Señala cualquier botón y te explica para qué sirve.", keys: ["Shift+F1"] },
         { icon: "save", title: "Guardar", text: "Guarda el diseño ahora (también se guarda solo).", keys: ["Ctrl+S"] },
         { icon: "import", title: "Importar", text: "Trae un STL, 3MF, SVG o imagen al diseño.", keys: ["Ctrl+I"] },
@@ -187,7 +191,7 @@ const EN: GuideText = {
       tutorial: true,
       items: [
         { icon: "shape", title: "Add a shape", text: "Pick a basic shape (box, cylinder, sphere…) in the 3D editor ribbon and click the workplane to place it." },
-        { icon: "move", title: "Move and size it", text: "Drag the body to move it. The corner handles change the size and the top one the height. Type exact values into the dimensions shown." },
+        { icon: "move", title: "Move and size it", text: "Drag the body to move it. The corner handles change the size and the top one the height. For an exact size, click or double-click a dimension on the drawing, type it and press Enter." },
         { icon: "hole", title: "Make it a hole", text: "With a body selected press H and it becomes a hole: grouped with another body, it cuts it. S makes it solid again.", keys: ["H", "S"] },
         { icon: "group", title: "Group", text: "Select several bodies (Shift + click or drag a box) and group them: holes subtract and solids join.", keys: ["Ctrl+G"] },
         { icon: "export", title: "Export to print", text: "Export the design as STL or 3MF and open it in your slicer.", keys: ["Ctrl+E"] },
@@ -226,7 +230,7 @@ const EN: GuideText = {
         { icon: "views", title: "Fixed views", text: "Front, back, left, right, top and bottom. Also with the view cube at the top left.", keys: ["1 – 6"] },
         { icon: "focus", title: "Frame selection", text: "Zooms the view to the selection.", keys: ["F"] },
         { icon: "home", title: "Home view", text: "Returns to the starting view with the whole design.", keys: ["Home"] },
-        { icon: "dimensions", title: "Show dimensions", text: "Shows or hides the measurements of the selection.", keys: ["Q"] },
+        { icon: "dimensions", title: "Dimensions on the drawing", text: "Click one, type the size and press Enter; Tab goes to the next. Q shows or hides them.", keys: ["Q"] },
         { icon: "workplane", title: "Workplane", text: "Puts the workplane on a face to build on top of it. Alt+W puts it back.", keys: ["W", "Alt+W"] },
       ],
     },
@@ -247,7 +251,7 @@ const EN: GuideText = {
     {
       id: "templates",
       title: "Templates and Bricks",
-      intro: "Designs made from your own sizes.",
+      intro: "Designs made from your own sizes. A new design takes its name, such as “Drawer organiser 300 × 200”.",
       items: [
         { icon: "shape", title: "Drawer organiser", text: "Type the drawer's width, depth and height inside and how many boxes you want. The clearance is already taken off." },
         { icon: "cpu", title: "Box for a board", text: "Choose your board and get its box with supports, connector openings and a lid." },
@@ -266,6 +270,7 @@ const EN: GuideText = {
         { icon: "solid", title: "Can and lids", text: "Choose the can model (solid, perforated, soda can or cage), the hollowing and perforation, and the lids: press fit, thread with number of turns, bayonet, click, snap hooks or screws." },
         { icon: "ruler", title: "Check the rules", text: "Checks diameter, height and mass live against the competition limits." },
         { icon: "cpu", title: "CanSat parts", text: "Adds guides, a tray, a battery holder, a ring to test the closure and the parachute cord holes." },
+        { icon: "views", title: "One colour per part", text: "Can, lids, tray, batteries and your own parts come in different colours so you can tell them apart. Change them and your choice stays." },
         { icon: "parachute", title: "Parachute calculator", text: "Works out the parachute diameter for the descent speed the rules ask for." },
         { icon: "check", title: "Before printing", text: "Make sure the rules panel is green and export the can and the lids separately." },
       ],
@@ -289,6 +294,9 @@ const EN: GuideText = {
       items: [
         { icon: "search", title: "Find any tool", text: "Type what you want to do («make a thread», «cut in half») and TrazoCube shows you the tool.", keys: ["Ctrl+K"] },
         { icon: "search", title: "See how it fits together", text: "Press Ctrl+K and type “Exploded view” (also last in the eye menu): a slider moves the parts apart, and you can save the picture.", keys: ["Ctrl+K"] },
+        { icon: "focus", title: "Tutorials that point at the button", text: "In Learn, an orange ring surrounds the button of each step. If it is inside a menu, it points at the menu first." },
+        { icon: "views", title: "Small screen", text: "In a narrow window, properties and history start folded so you can see the part. Press “Show properties” to open them." },
+        { icon: "help", title: "Tool guide", text: "layerling's original guide, under the book in the top bar: it explains the tools by topic." },
         { icon: "help", title: "Interactive help", text: "Point at any button and it explains what it is for.", keys: ["Shift+F1"] },
         { icon: "save", title: "Save", text: "Saves the design now (it also saves by itself).", keys: ["Ctrl+S"] },
         { icon: "import", title: "Import", text: "Brings an STL, 3MF, SVG or image into the design.", keys: ["Ctrl+I"] },

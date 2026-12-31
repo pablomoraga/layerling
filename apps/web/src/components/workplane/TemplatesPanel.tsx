@@ -23,6 +23,7 @@ import { DRONE_DEFAULTS, DRONE_MOTORS, droneBudget, droneFrame, type DroneMotor 
 import { numberLocale } from "@/lib/i18n";
 import { templatesText } from "@/lib/templates/templatesMessages";
 import { useLanguage } from "@/lib/useLanguage";
+import { sizesText } from "@/lib/ownUi/autoName";
 import type { WorkplaneShape } from "@/types/layerling";
 import "./cansat.css";
 
@@ -32,7 +33,9 @@ const BOARD_CLEARANCE = 0.4;
 const TRIANGLES = 500_000;
 const settle = () => new Promise<void>((resolve) => window.setTimeout(resolve, 60));
 
-export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMakeLid, onDrill, startBoard }: {
+export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMakeLid, onDrill, onAutoName, startBoard }: {
+  /** Propone el nombre del diseño si está vacío y sin título. */
+  onAutoName?: (name: string) => void;
   /** Opens on the box, for this board. */
   startBoard?: SbcBoardType | null;
   shapes: readonly WorkplaneShape[];
@@ -156,6 +159,14 @@ export function TemplatesPanel({ shapes, defaultAxis, onClose, onAddShapes, onMa
       return;
     }
     setState({ busy: true, tone: "ok", message: text.working });
+    onAutoName?.({
+      cansat: `CanSat ${sizesText(can.outerMm, can.heightMm)}`,
+      box: `${text.box}: ${SBC_BOARDS[box.board].name}`,
+      drawer: `${text.drawer} ${sizesText(drawer.widthMm, drawer.depthMm)}`,
+      bracket: `${text.bracketName} ${sizesText(angle.widthMm, angle.depthMm, angle.heightMm)}`,
+      drone: `${text.drone} ${sizesText(drone.propMm)}`,
+      car: `${text.carName} ${sizesText(car.lengthMm)}`,
+    }[template]);
     try {
       const problem = await makers[template]();
       setState(problem === null

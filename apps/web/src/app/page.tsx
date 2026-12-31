@@ -99,7 +99,7 @@ import {
   type ServerFavoriteDesign,
 } from "@/lib/designFavorites";
 import { FavoriteDesignsSection, FavoriteStarMark, type FavoriteDesignCardItem } from "@/components/FavoriteDesignsSection";
-import { BackupStatusShield, BrowserBackupNote, DesignTabs, YourBackupCard, backupStatus, type DesignTab } from "@/components/DesignTabs";
+import { BackupStatusShield, BrowserBackupNote, DesignTabs, backupStatus, type DesignTab } from "@/components/DesignTabs";
 import { InstallAppHint } from "@/components/InstallAppHint";
 import { TabletHint } from "@/components/TabletHint";
 import { WhatsNewCard } from "@/components/WhatsNewCard";
@@ -154,7 +154,7 @@ import { parseSettingsFile, settingsFileText } from "@/lib/settingsFile";
 import { CUSTOM_SHAPES_FOLDER } from "@/lib/customShapesServer";
 import { DESIGN_BACKUPS_KEY, LAST_FOLDER_BACKUP_KEY, LAST_FULL_BACKUP_KEY, NO_DESIGN_BACKUPS, backupMissingNames, backupNoteState, noteDesignsSeen, readDesignBackups, readLastFolderBackup, readLastFullBackup, rememberFolderBackup, rememberRestoredDesignBackup, rememberZipBackup, type DesignBackups } from "@/lib/backupState";
 import type { FileBackupsScope } from "@/components/FileBackupsDialog";
-import { addFileBackup, allowBackupFolder, backupFolderState, backupFolderSupported, backupFolderWritable, chooseBackupFolder, FILE_BACKUP_SETTINGS_EVENT, FILE_BACKUPS_CHANGED_EVENT, pickBackupFromFolder, readFileBackupSettings, writeFullBackupIntoFolder, type BackupFolderState } from "@/lib/fileBackups";
+import { addFileBackup, allowBackupFolder, askToKeepBackups, backupFolderState, backupFolderSupported, backupFolderWritable, chooseBackupFolder, FILE_BACKUP_SETTINGS_EVENT, FILE_BACKUPS_CHANGED_EVENT, pickBackupFromFolder, readFileBackupSettings, writeFullBackupIntoFolder, type BackupFolderState } from "@/lib/fileBackups";
 import { backupUrgency, BACKUP_STORE_LIMIT_BYTES, daysBetween, DEFAULT_FILE_BACKUP_SETTINGS, FILE_BACKUP_SETTINGS_STORAGE_KEY, FULL_BACKUP_INTERVAL_MS, folderBackupStale, fullBackupDue } from "@/lib/fileBackupRules";
 import { backupDoneKey, backupShareFile, downloadBackup, pngDataUrl, shareBackupFile, type BackupShareResult, projectThumbnailBlob, projectThumbnailPngBytes, serverCustomShapesBackupEntries, writeServerBackup } from "@/lib/backupDownload";
 import { csvSeparator, designListCsv } from "@/lib/designList";
@@ -7547,7 +7547,7 @@ export default function Home() {
           )}
         </DashboardConfirmDialog>
       ) : null}
-      <TabPresenceNotice version={LYL_CREATED_WITH_VERSION} projectId={view === "editor" ? activeProjectId : null} onCloseOffered={tellCloseOffered} />
+      <TabPresenceNotice version={LYL_CREATED_WITH_VERSION} projectId={view === "editor" ? activeProjectId : null} quiet={view !== "editor"} onCloseOffered={tellCloseOffered} />
     </>
   );
 }
@@ -8838,7 +8838,8 @@ function Dashboard({
         <div className="dashboard-topbar-actions">
           {/* The backup's state, quiet while all is well (Discussion #2376). */}
           <BackupStatusShield
-            status={shieldStatus}
+            // [mis-mejoras] Un problema ya lo dice el aviso de la página: aquí solo «todo guardado».
+            status={shieldStatus === "active" ? shieldStatus : null}
             when={folderBackupWhen}
             onProblem={() => {
               // The warning stands over this browser's designs: their tab first, then into view.
@@ -9359,8 +9360,7 @@ function Dashboard({
             </>
           ) : (
             <>
-              {/* Not while a restore runs, or while the designs are backed up into a folder by themselves: the notice below says so, calmly. */}
-              {!restoreRunning && localDesigns.length > 0 && !(backupFolderSupported() && backupFolder?.permission === "granted" && lastFolderBackup !== null) ? <YourBackupCard onBackUpNow={onBackupAll} /> : null}
+              {/* [mis-mejoras] Un solo aviso sobre las copias: el de abajo. */}
               {!restoreRunning && localDesigns.length > 0 ? (
                 <BrowserBackupNote
                   folder={backupFolderShown}
@@ -9375,7 +9375,7 @@ function Dashboard({
                   days={backupNote.kind === "changed" ? daysBetween(backupNote.since, Date.now()) : 0}
                   names={backupMissing}
                   count={localDesigns.length}
-                  onBackUpNow={onBackupAll}
+                  onBackUpNow={() => { askToKeepBackups(); onBackupAll(); }}
                 />
               ) : null}
               <div className="design-tab-trail">

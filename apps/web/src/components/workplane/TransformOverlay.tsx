@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { dimensionHint } from "@/lib/ownUi/dimensionHint"; // [mis-mejoras]
 import { Lock } from "lucide-react";
 import { shownNumber, t } from "@/lib/i18n";
 import * as THREE from "three";
@@ -622,6 +623,7 @@ export function TransformOverlay({
           type="button"
           style={overlayPoint(keepVisible, mark.labelX, mark.labelY, drawnLabel(mark.axis, mark.label), movedArrows)}
           disabled={(locked || sizeLocked) && mark.handleKey !== "inner-bore"}
+          title={mark.handleKey === "inner-bore" || locked || sizeLocked ? undefined : dimensionHint()}
           onPointerDown={(event) => event.stopPropagation()}
           onPointerEnter={() => setLinkedFields("hover", mark.handleKey === "inner-bore" ? [] : linkedFieldsForMeasure(mark.axis, box.sizeFields))}
           onPointerLeave={() => setLinkedFields("hover", [])}
@@ -664,6 +666,7 @@ export function TransformOverlay({
           data-wheel-step="length"
           onPointerDown={(event) => event.stopPropagation()}
           onFocus={(event) => selectWholeValue(event.currentTarget)}
+          onDoubleClick={(event) => selectWholeValue(event.currentTarget)}
           onInput={(event) => onEditingDimensionChange(event.currentTarget.value)}
           onChange={(event) => onEditingDimensionChange(event.target.value)}
           onBlur={() => onCommitDimensionEdit()}

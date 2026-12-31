@@ -12,6 +12,7 @@ import { comboLabel } from "@/lib/keyNames";
 import type { Language } from "@/lib/i18n";
 import type { WorkplaneShape } from "@/types/layerling";
 import { academyText, fill, type AcademyContext } from "@/lib/academy/academyCourse";
+import { StepPointer } from "@/components/workplane/StepPointer";
 import "./academy.css";
 
 const STORAGE_KEY = "layerling.academy";
@@ -111,6 +112,7 @@ export function AcademyPanel({
 
   return (
     <section className={folded ? "academy-panel folded" : "academy-panel"} aria-label={text.title} data-testid="academy-panel">
+      {project && step && !satisfied ? <StepPointer key={`${project.id}/${step.id}`} project={project.id} step={step.id} /> : null}
       <header className="academy-head">
         <GraduationCap size={18} aria-hidden="true" />
         <strong>{project ? `${project.emoji} ${project.title}` : text.title}</strong>
