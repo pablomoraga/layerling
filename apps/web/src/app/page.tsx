@@ -63,7 +63,7 @@ import { applyAppTheme, getAppThemePreference, hasStoredAppTheme, readStoredAppT
 import type { EditorHistoryEntry } from "@/lib/editorHistory";
 import { signatureFromSerialized } from "@/lib/resourceSignature";
 import { notesForHistoryIndex } from "@/lib/workplaneNotes";
-import { detectLanguage, getRequestedLanguage, numberLocale, setLanguage, t, tPlural, translate, type Language } from "@/lib/i18n";
+import { detectLanguage, getRequestedLanguage, loadAllSentences, numberLocale, setLanguage, t, tPlural, translate, type Language } from "@/lib/i18n";
 import { isProgramLoadError } from "@/lib/programLoadError";
 import { recoveredLylProjectNotice, shouldProbeLylRecovery } from "@/lib/lylRecoveryNotice";
 import { localizedError, localizedThrownError } from "@/lib/userErrors";
@@ -126,7 +126,7 @@ import {
   placementWorkplaneFingerprint,
   type PlacementWorkplane,
 } from "@/lib/placementWorkplaneFrame";
-import { loadRepairing } from "@/lib/programFileRepair";
+import { loadRepairing, reportIfProgramLoadError } from "@/lib/programFileRepair";
 import { ensureVasePatternMaps, historyNeedsVasePatternMaps, shapesNeedVasePatternMaps, vasePatternMapsReady as areVasePatternMapsReady } from "@/lib/vasePatternMaps";
 import { dedupeProjectAssets, dedupeProjectAssetsKeepingBytes } from "@/lib/projectAssets";
 import { formatFileSize } from "@/lib/formatFileSize";
@@ -152,7 +152,7 @@ import { backupCopiesHere, backupDesignAlreadyThere, backupDifference, backupRen
 import { applySettingsFile, browserSettingsFile } from "@/lib/applySettingsFile";
 import { parseSettingsFile, settingsFileText } from "@/lib/settingsFile";
 import { CUSTOM_SHAPES_FOLDER } from "@/lib/customShapesServer";
-import { DESIGN_BACKUPS_KEY, LAST_FOLDER_BACKUP_KEY, LAST_FULL_BACKUP_KEY, NO_DESIGN_BACKUPS, backupMissingNames, backupNoteState, noteDesignsSeen, readDesignBackups, readLastFolderBackup, readLastFullBackup, rememberFolderBackup, rememberRestoredDesignBackup, rememberZipBackup, type DesignBackups } from "@/lib/backupState";
+import { DESIGN_BACKUPS_KEY, LAST_FOLDER_BACKUP_KEY, LAST_FULL_BACKUP_KEY, NO_DESIGN_BACKUPS, backupMissingNames, backupNoteState, noteDesignsSeen, readDesignBackups, readLastFolderBackup, readLastFullBackup, rememberFolderBackup, rememberRestoredDesignBackup, rememberZipBackup, syncUnkeptDesignBackups, type DesignBackups } from "@/lib/backupState";
 import type { FileBackupsScope } from "@/components/FileBackupsDialog";
 import { addFileBackup, allowBackupFolder, askToKeepBackups, backupFolderState, backupFolderSupported, backupFolderWritable, chooseBackupFolder, FILE_BACKUP_SETTINGS_EVENT, FILE_BACKUPS_CHANGED_EVENT, pickBackupFromFolder, readFileBackupSettings, writeFullBackupIntoFolder, type BackupFolderState } from "@/lib/fileBackups";
 import { backupUrgency, BACKUP_STORE_LIMIT_BYTES, daysBetween, DEFAULT_FILE_BACKUP_SETTINGS, FILE_BACKUP_SETTINGS_STORAGE_KEY, FULL_BACKUP_INTERVAL_MS, folderBackupStale, fullBackupDue } from "@/lib/fileBackupRules";
@@ -474,6 +474,8 @@ function loadEditorModule() {
   // Fonts of one's own kept in this browser come along; without them the built-in ones still work.
   editorModulePromise ??= Promise.all([
     import("@/components/LayerlingEditor"),
+    // The start page has only its own sentences.
+    loadAllSentences(),
     // The editor reports its designs to the start page, which stores them by the history's rules.
     loadEditorHistory(),
     // The typefaces' loaders come with the editor too: the start page draws no text of its own.
@@ -1955,11 +1957,12 @@ export default function Home() {
           setBackupFolder(null);
         });
     };
-    // Another tab wrote a backup, or chose another folder: this one follows.
+    // Another tab wrote a backup, cleared storage, or chose another folder: this one follows.
     const otherTab = (event: StorageEvent) => {
-      if (event.key === LAST_FULL_BACKUP_KEY) setLastFullBackup(readLastFullBackup());
-      if (event.key === DESIGN_BACKUPS_KEY) setDesignBackups(readDesignBackups());
-      if (event.key !== LAST_FOLDER_BACKUP_KEY) return;
+      if (event.storageArea && event.storageArea !== window.localStorage) return;
+      if (event.key === null || event.key === LAST_FULL_BACKUP_KEY) setLastFullBackup(readLastFullBackup());
+      if (event.key === null || event.key === DESIGN_BACKUPS_KEY) setDesignBackups(syncUnkeptDesignBackups());
+      if (event.key !== null && event.key !== LAST_FOLDER_BACKUP_KEY) return;
       setFolderBackupFailed(false);
       setFolderBackupHeld("");
       folderBackupHeldIdsRef.current = [];
@@ -5899,6 +5902,7 @@ export default function Home() {
       // The ZIP code may fail to load (offline, a newer release on the server): the backup is then not read either.
       backupZip = await loadBackupZip();
     } catch (error) {
+      reportIfProgramLoadError(error);
       setDashboardNotice(isProgramLoadError(error) ? localizedThrownError(error) : t("notice.backupNotReadable", { name: file.name }));
       return;
     }
@@ -6504,6 +6508,7 @@ export default function Home() {
         } catch (error) {
           // The ZIP code did not load (offline, a newer release on the server), or a file could not be read (taken
           // away meanwhile): a ZIP cannot be told from a backup now.
+          reportIfProgramLoadError(error);
           setDashboardNotice(isProgramLoadError(error) ? localizedThrownError(error) : t("notice.backupNotReadable", { name: zips[0].name }));
           return;
         }
@@ -6531,6 +6536,7 @@ export default function Home() {
         modelImport = await loadRepairing(() => import("@/lib/modelImport"));
       } catch (error) {
         // The import code did not load (offline, a newer release on the server): a word instead of nothing at all.
+        reportIfProgramLoadError(error);
         setDashboardNotice(isProgramLoadError(error) ? localizedThrownError(error) : t("notice.importProjectFailed"));
         return;
       }
@@ -6582,6 +6588,7 @@ export default function Home() {
         setProjects((current) => [placed, ...current]);
         openEditor(project.id, { allowMissingFromStorage: true });
       } catch (error) {
+        reportIfProgramLoadError(error);
         setDashboardNotice(error instanceof Error ? localizedError(error.message) : t("notice.importProjectFailed"));
       }
     },
@@ -9360,7 +9367,8 @@ function Dashboard({
             </>
           ) : (
             <>
-              {/* [mis-mejoras] Un solo aviso sobre las copias: el de abajo. */}
+              {/* [mis-mejoras] Un solo aviso sobre las copias: el de abajo. El hueco se queda para que React no confunda las dos listas. */}
+              {null}
               {!restoreRunning && localDesigns.length > 0 ? (
                 <BrowserBackupNote
                   folder={backupFolderShown}
@@ -9659,6 +9667,7 @@ function Dashboard({
           )}
           {/* [mis-mejoras] The news stand under the designs, so these are in the first screen. */}
           <div className="home-news">
+            {simpleMode ? null : announcements.extras.map((extra) => <AnnouncementCard key={extra.announcement.id} announcement={extra.announcement} dismissible={extra.dismissible} reveal={extra.reopened} onClose={extra.close} />)}
             {announcements.shown && !simpleMode ? <AnnouncementCard announcement={announcements.shown} dismissible={announcements.dismissible} reveal={announcements.reopened} onClose={announcements.close} /> : null}
             {whatsNew.view && !simpleMode ? <WhatsNewCard view={whatsNew.view} current={LYL_CREATED_WITH_VERSION} onClose={whatsNew.dismiss} /> : null}
             {simpleMode ? null : <InstallAppHint />}

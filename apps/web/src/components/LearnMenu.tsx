@@ -3,6 +3,7 @@
 /** [mis-mejoras] «Aprender» en la entrada: elegir un proyecto guiado o una de las guías. */
 import { X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { loadRepairing } from "@/lib/programFileRepair";
 import { HomeArt, type HomeArtName } from "@/components/HomeArt";
 import { QuickGuide } from "@/components/QuickGuide";
 import { academyText, fill } from "@/lib/academy/academyCourse";
@@ -11,7 +12,7 @@ import { askStartPanel, homeText, readCourseProgress } from "@/lib/homeStart";
 import { useLanguage } from "@/lib/useLanguage";
 import "@/components/teacher/teacher.css";
 
-const TeacherSpace = lazy(() => import("@/components/teacher/TeacherSpace").then((module) => ({ default: module.TeacherSpace })));
+const TeacherSpace = lazy(() => loadRepairing(() => import("@/components/teacher/TeacherSpace")).then((module) => ({ default: module.TeacherSpace })));
 const PROJECT_ART: Record<string, HomeArtName> = { keychain: "keychain", jar: "jar", stand: "stand", organizer: "organizer", cansat: "cansat", wheel: "wheel", caterpillar: "caterpillar", cookie: "cookie", hook: "hook", vase: "vase", boardcase: "boardcase" };
 
 export function LearnMenu({ onStart, onContinue, onClose }: { onStart: () => void; onContinue: () => void; onClose: () => void }) {

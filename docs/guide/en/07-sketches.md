@@ -373,7 +373,7 @@ Fillets and chamfers on the edges go when the body is built again. {{ui:inspecto
 
 ## Slanted walls, for stamps
 
-An extruded sketch has vertical walls. A stamp, an embossing die or a punch wants slanted ones, outside and inside, with the same wall thickness all the way. Layerling has no draft angle for an extrusion, but for plain outlines the {{ui:inspector.taper}} gets you there. One way that works:
+An extruded sketch has vertical walls. A stamp, an embossing die or a punch wants slanted ones, outside and inside, with the same wall thickness all the way. layerling has no draft angle for an extrusion, but for plain outlines the {{ui:inspector.taper}} gets you there. One way that works:
 
 1. Draw the outline with the hole it needs and make a body of it. Duplicate the body ([[Ctrl]]+[[D]]).
 2. On the first body, switch on {{ui:prop.sketchSilhouette}}, so the hole is filled, and give it a wider bottom than top with {{ui:inspector.taper}}.
@@ -412,12 +412,13 @@ The tree beside a house, a figure before a busy background – where no colour t
 | Key | Effect |
 | --- | --- |
 | [[Esc]] | put the note tool down; otherwise end the line being drawn, then put the tool down (back to {{ui:sketch.select}}), then clear the selection |
-| [[Delete]] | delete the selected element |
+| [[Delete]], [[Backspace]] | delete the selected element |
 | [[Ctrl]]+[[C]] | copy the selection |
 | [[Ctrl]]+[[X]] | cut the selection |
 | [[Ctrl]]+[[V]] | paste |
 | [[Ctrl]]+[[D]] | duplicate the selection |
 | [[Ctrl]]+[[Z]] | undo |
+| [[Ctrl]]+[[Shift]]+[[Z]], [[Ctrl]]+[[Y]] | redo |
 | [[Ctrl]]+[[A]] | select every point and line |
 | [[Ctrl]]+[[I]] | {{ui:sketch.addImage}} |
 | [[Shift]] | while drawing: snap the line in 15° steps; while dragging: keep movement on one axis |

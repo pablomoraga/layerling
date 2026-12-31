@@ -17,6 +17,7 @@ import type { BrickSettings } from "@/lib/brick";
 import type { BrailleSettings } from "@/lib/braille";
 import type { EggFields } from "@/lib/eggPlan";
 import type { LatticeTowerFields } from "@/lib/latticeTower";
+import type { PanelScaleSolidFields } from "@/lib/panelScaleSolid";
 import type { MarbleTrackFields } from "@/lib/marbleTrack";
 import type { ShapedCylinderSolidFields } from "@/lib/shapedCylinderSettings";
 import type { TurningKnobFields } from "@/lib/turningKnob";
@@ -142,7 +143,14 @@ export type CadModifierProfileLoop = {
  */
 export type CadModifierSweepPiece =
   | { kind: "straight"; frame: number[]; length: number }
-  | { kind: "bend"; frame: number[]; center: [number, number, number]; axis: [number, number, number]; angle: number };
+  | { kind: "bend"; frame: number[]; center: [number, number, number]; axis: [number, number, number]; angle: number }
+  | {
+      kind: "revolved";
+      frame: number[];
+      length: number;
+      outer: Array<{ s: number; r: number }>;
+      inner?: Array<{ s: number; r: number }>;
+    };
 
 /**
  * A catalog shape whose body is its outline pushed straight up (or a section turned around an axis): the CAD worker
@@ -622,6 +630,7 @@ export type CadModifierEnclosurePart = (
   | { kind: "entryStairs"; fields: EntryStairsSolidFields }
   | { kind: "marbleTrack"; fields: MarbleTrackFields; stretch?: [number, number, number] }
   | { kind: "latticeTower"; fields: LatticeTowerFields; stretch?: [number, number, number] }
+  | { kind: "panelScale"; fields: PanelScaleSolidFields }
   | { kind: "cagedLadder"; fields: CagedLadderSolidFields }
   | { kind: "brick"; fields: BrickSettings }
   | { kind: "braille"; fields: BrailleSettings }
@@ -809,7 +818,9 @@ export type CadModifierWorkerRequest =
       sessionId?: number;
     }
   // The largest size up to `amount` at which the picked edges still take the chamfer or fillet (Discussion #1635):
-  // `amount` is the refused one. A variable fillet keeps the ratio of its two ends.
+  // `amount` is the refused one. A variable fillet keeps the ratio of its two ends. With `upTo` the edges take `amount`
+  // already, and the largest size from there up to `upTo` is searched (Discussion #3261); the answer is null when the
+  // search cannot build `amount` itself, and `amount` when nothing larger fits.
   | {
       type: "largest";
       requestId: number;
@@ -819,6 +830,7 @@ export type CadModifierWorkerRequest =
       chamferAngle: number;
       endAmount?: number;
       sideAmount?: number;
+      upTo?: number;
       concave?: boolean;
       outward?: boolean;
       // As for "preview".

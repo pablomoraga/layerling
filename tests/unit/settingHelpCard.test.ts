@@ -203,7 +203,17 @@ export const SELF_EVIDENT_PROPERTIES = new Set([
   "towerPipeWall",
   "towerPlan",
   "towerPlate",
+  "towerScaleOwn",
   "towerTaper",
+  // Panel scale dimensions and self-evident value/number fields
+  "panelScaleDiameter",
+  "panelScaleFrom",
+  "panelScaleLength",
+  "panelScaleNumbers",
+  "panelScaleTextSize",
+  "panelScaleTickLength",
+  "panelScaleTickWidth",
+  "panelScaleTo",
   // Ladder, grating platform, entry stairs dimensions
   "ladderBracketBottom",
   "ladderBrackets",

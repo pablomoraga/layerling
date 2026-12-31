@@ -24,7 +24,7 @@ import { resultMeshes, type GeometryTask, type GeometryWorkerRequest, type Geome
 import { gridfinityHasLabelText } from "@/lib/gridfinityGeometry";
 import { rememberPreparedDisplay } from "@/lib/importedMeshDisplay";
 import { getLanguage, t } from "@/lib/i18n";
-import { loadRepairing } from "@/lib/programFileRepair";
+import { loadRepairing, reportIfProgramLoadError, reportProgramFileMissing } from "@/lib/programFileRepair";
 import type { HeightColourPlan } from "@/lib/threemfImport";
 import type { ColorSplitShapesResult } from "@/lib/colorSplitShapes";
 import type { MeshExportFile, MeshExportFormat, MeshExportOptions } from "@/lib/meshExportFile";
@@ -35,10 +35,10 @@ import { meshOffsetPositions, type MeshOffsetResult } from "@/lib/meshOffset";
 import { buildSectionMeshes, packSectionMeshes, unpackSectionMeshes, type PackedSectionMeshes, type SectionMeshesResult } from "@/lib/sectionMeshes";
 import type { SectionShellResult } from "@/lib/sectionShell";
 import { openWallPositions, packOpenWallMesh, type OpenWallResult, type ShellOpenWall } from "@/lib/shellOpenWall";
-import { simplifyTrianglePositions, type SimplifiedMesh, type SimplifyOptions } from "@/lib/meshSimplify";
-import { importedShapesFromObj, type ObjImportResult } from "@/lib/objImport";
-import { importedShapeFromStl, type MeshPlacement, type StlReadOptions } from "@/lib/stlImport";
-import { importedShapesFromStepFile, type StepFileImport } from "@/lib/stepFileImport";
+import type { SimplifiedMesh, SimplifyOptions } from "@/lib/meshSimplify";
+import type { ObjImportResult } from "@/lib/objImport";
+import type { MeshPlacement, StlReadOptions } from "@/lib/stlImport";
+import type { StepFileImport } from "@/lib/stepFileImport";
 import type { StepExportResult } from "@/lib/stepExport";
 import { getManifoldRuntime, meshForShape } from "@/lib/editorMeshCore";
 import type { SurfaceTextureSettings } from "@/lib/surfaceTexture";
@@ -174,12 +174,35 @@ async function onThePage<T>(fallback: () => Promise<T>, signal?: AbortSignal, ar
 }
 
 /** Runs a page fallback while honouring `signal`: a request called off before or during fallback never settles. */
-function runFallback<T>(fallback: () => Promise<T>, signal?: AbortSignal, args?: unknown): Promise<T> {
+function runFallback<T>(fallback: () => Promise<T>, signal?: AbortSignal, args?: unknown, quiet = false): Promise<T> {
   if (signal?.aborted) return new Promise<T>(() => {});
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    if (!quiet) {
+      busyWaits = Math.max(0, busyWaits - 1);
+      notifyBusy();
+    }
+  };
+  if (!quiet) {
+    busyWaits += 1;
+    notifyBusy();
+    signal?.addEventListener("abort", release, { once: true });
+  }
   return new Promise<T>((resolve, reject) => {
     asPageTask(() => onThePage(fallback, signal, args)).then(
-      (value) => { if (!signal?.aborted) resolve(value); },
-      (error) => { if (!signal?.aborted) reject(error); },
+      (value) => {
+        release();
+        signal?.removeEventListener("abort", release);
+        if (!signal?.aborted) resolve(value);
+      },
+      (error) => {
+        release();
+        signal?.removeEventListener("abort", release);
+        reportIfProgramLoadError(error);
+        if (!signal?.aborted) reject(error);
+      },
     );
   });
 }
@@ -235,7 +258,7 @@ function dropWorker(crashed: boolean) {
   const orphans = Array.from(pending.keys());
   orphans.forEach((requestId) => {
     const entry = settle(requestId);
-    if (entry) runFallback(entry.fallback, entry.signal).then(entry.resolve, entry.reject);
+    if (entry) runFallback(entry.fallback, entry.signal, undefined, entry.quiet).then(entry.resolve, entry.reject);
   });
 }
 
@@ -247,6 +270,7 @@ function startWorker(): Promise<Worker | null> {
     created = new Worker(new URL("../workers/geometry.worker.ts", import.meta.url), { type: "module" });
   } catch {
     disabled = true;
+    reportProgramFileMissing("geometry worker failed to start");
     return Promise.resolve(null);
   }
   workerReady = new Promise<Worker | null>((resolve) => {
@@ -323,11 +347,13 @@ function startWorker(): Promise<Worker | null> {
       // Out of memory in the kernel: what it holds is not to be trusted any more, so the next task gets a fresh worker.
       // By name too: a loading that was "aborted" leaves the kernels sound.
       if (kernelFault && worker === created) replaceWorker();
+      reportIfProgramLoadError(error);
       entry.reject(error);
     };
     const crash = () => {
       if (!started) {
         clearTimeout(startTimer);
+        reportProgramFileMissing("geometry worker failed to start");
         giveUp();
         return;
       }
@@ -354,7 +380,7 @@ async function runGeometryTask<T>(task: GeometryTask, args: unknown, fallback: (
     if (!vasePatternMapsReady() && valueNeedsVasePatternMaps(args)) await ensureVasePatternMaps();
     return fallback();
   };
-  if (disabled || typeof Worker === "undefined" || typeof window === "undefined") return runFallback(safeFallback, signal);
+  if (disabled || typeof Worker === "undefined" || typeof window === "undefined") return runFallback(safeFallback, signal, undefined, quiet);
   const waiter = { signal };
   startingTasks.add(waiter);
   let ready: Worker | null;
@@ -364,14 +390,14 @@ async function runGeometryTask<T>(task: GeometryTask, args: unknown, fallback: (
     // If another task dropped the worker while we awaited startWorker(), `ready` is already terminated:
     // posting to it would hang until GEOMETRY_WORKER_TIMEOUT_MS and later drop the replacement worker.
     while (ready && ready !== worker) {
-      if (disabled) return runFallback(safeFallback, signal);
+      if (disabled) return runFallback(safeFallback, signal, undefined, quiet);
       ready = await startWorker();
       if (signal?.aborted) return new Promise<T>(() => {});
     }
   } finally {
     startingTasks.delete(waiter);
   }
-  if (!ready) return runFallback(safeFallback, signal);
+  if (!ready) return runFallback(safeFallback, signal, undefined, quiet);
   const requestId = ++requestCounter;
   const packed = packValue(args);
   const requestOf = ({ value, buffers }: typeof packed): GeometryWorkerRequest => ({
@@ -405,7 +431,7 @@ async function runGeometryTask<T>(task: GeometryTask, args: unknown, fallback: (
     };
     const toPage = () => {
       const entry = settle(requestId);
-      if (entry) runFallback(entry.fallback, entry.signal).then(entry.resolve, entry.reject);
+      if (entry) runFallback(entry.fallback, entry.signal, undefined, entry.quiet).then(entry.resolve, entry.reject);
     };
     const handOverAgain = () => {
       // The time it waited behind the task that was stopped does not count, nor does the start of the new worker.
@@ -459,8 +485,8 @@ export function warmGeometryWorker() {
 }
 
 function containsText(shapes: readonly WorkplaneShape[]): boolean {
-  // A Gridfinity bin's letters (#1308) are drawn with the fonts too.
-  return shapes.some((shape) => shape.kind === "text" || (shape.kind === "gridfinity" && gridfinityHasLabelText(shape)) || (shape.groupedShapes ? containsText(shape.groupedShapes) : false));
+  // A Gridfinity bin's letters (#1308) and a panel scale's numbers are drawn with the fonts too, which the worker has not.
+  return shapes.some((shape) => shape.kind === "text" || (shape.kind === "panelScale" && shape.panelScaleNumbers !== "none") || (shape.kind === "gridfinity" && gridfinityHasLabelText(shape)) || (shape.groupedShapes ? containsText(shape.groupedShapes) : false));
 }
 
 function containsKernelWork(shapes: readonly WorkplaneShape[]): boolean {
@@ -810,7 +836,7 @@ export function lidRoomsOffThread(targets: readonly WorkplaneShape[], signal?: A
  * nothing of its own.
  */
 export function importedShapeFromStlOffThread(fileName: string, buffer: ArrayBuffer, options: StlReadOptions = {}): Promise<WorkplaneShape> {
-  return runGeometryTask("stl", { fileName, buffer, options }, async () => importedShapeFromStl(fileName, buffer, options), () => {
+  return runGeometryTask("stl", { fileName, buffer, options }, async () => (await loadRepairing(() => import("@/lib/stlImport"))).importedShapeFromStl(fileName, buffer, options), () => {
     throw new Error(t("status.computeTimedOut"));
   }, undefined, true);
 }
@@ -820,7 +846,7 @@ export function importedShapeFromStlOffThread(fileName: string, buffer: ArrayBuf
  * every part in one go, and a file of 390 parts held the page for over 4 seconds. The import window shows its progress.
  */
 export function importedShapesFromStepOffThread(fileName: string, buffer: ArrayBuffer): Promise<StepFileImport> {
-  return runGeometryTask("step", { fileName, buffer }, async () => importedShapesFromStepFile(fileName, buffer), () => {
+  return runGeometryTask("step", { fileName, buffer }, async () => (await loadRepairing(() => import("@/lib/stepFileImport"))).importedShapesFromStepFile(fileName, buffer), () => {
     // A file the kernel gets stuck on (a damaged one, #286) says so, not "fewer or simpler objects".
     throw new Error(t("status.importStepTimedOut", { minutes: Math.round(GEOMETRY_WORKER_TIMEOUT_MS / 60_000) }));
   }, undefined, true);
@@ -835,7 +861,10 @@ export function importedShapesFromStepOffThread(fileName: string, buffer: ArrayB
 export async function exportShapesToStepOffThread(shapes: readonly WorkplaneShape[], signal?: AbortSignal): Promise<StepExportResult> {
   if (containsText(shapes)) {
     if (signal?.aborted) return new Promise<StepExportResult>(() => {});
-    const { exportShapesToStep } = await loadRepairing(() => import("@/lib/stepExport"));
+    const { exportShapesToStep } = await loadRepairing(() => import("@/lib/stepExport")).catch((error: unknown) => {
+      reportIfProgramLoadError(error);
+      throw error;
+    });
     return runFallback(() => exportShapesToStep([...shapes]), signal, shapes);
   }
   const result = await runGeometryTask<{ text: string; exportedCount: number; skipped: StepExportResult["skipped"] }>("stepExport", { shapes: [...shapes] }, async () => {
@@ -846,7 +875,10 @@ export async function exportShapesToStepOffThread(shapes: readonly WorkplaneShap
     throw new Error(t("status.computeTimedOut"));
   }, signal, true);
   if (result.exportedCount === 0) {
-    const { StepExportEmptyError } = await loadRepairing(() => import("@/lib/stepExport"));
+    const { StepExportEmptyError } = await loadRepairing(() => import("@/lib/stepExport")).catch((error: unknown) => {
+      reportIfProgramLoadError(error);
+      throw error;
+    });
     throw new StepExportEmptyError(result.skipped);
   }
   return { blob: new Blob([result.text], { type: "application/STEP" }), exportedCount: result.exportedCount, skipped: result.skipped };
@@ -878,7 +910,7 @@ export async function meshExportFileOffThread(shapes: readonly WorkplaneShape[],
 
 /** An OBJ file read off the page (importedShapesFromObj in lib/objImport.ts). */
 export function importedShapesFromObjOffThread(fileName: string, text: string, mtlSources: readonly string[], placement: MeshPlacement = {}): Promise<ObjImportResult> {
-  return runGeometryTask("obj", { fileName, text, mtlSources: [...mtlSources], placement }, async () => importedShapesFromObj(fileName, text, mtlSources, placement), () => {
+  return runGeometryTask("obj", { fileName, text, mtlSources: [...mtlSources], placement }, async () => (await loadRepairing(() => import("@/lib/objImport"))).importedShapesFromObj(fileName, text, mtlSources, placement), () => {
     throw new Error(t("status.computeTimedOut"));
   }, undefined, true);
 }
@@ -941,7 +973,7 @@ export function exportSolidVolumeOffThread(source: readonly WorkplaneShape[]): P
  * before through `signal`. The panel shows its own progress.
  */
 export function simplifyTrianglePositionsOffThread(positions: ArrayLike<number>, target: number, signal?: AbortSignal, options: SimplifyOptions = {}): Promise<SimplifiedMesh> {
-  return runGeometryTask("simplify", { positions: Array.isArray(positions) ? positions : Array.from(positions), target, options }, () => simplifyTrianglePositions(positions, target, options), () => {
+  return runGeometryTask("simplify", { positions: Array.isArray(positions) ? positions : Array.from(positions), target, options }, async () => (await loadRepairing(() => import("@/lib/meshSimplify"))).simplifyTrianglePositions(positions, target, options), () => {
     throw new Error(t("status.computeTimedOut"));
   }, signal, true);
 }
@@ -1020,7 +1052,7 @@ let simplifySourceCounter = 0;
  * lets the mesh go when the panel closes.
  */
 export async function simplifyKeptSourceOffThread(positions: ArrayLike<number>, target: number, signal?: AbortSignal, options: SimplifyOptions = {}): Promise<SimplifiedMesh> {
-  const onPage = () => simplifyTrianglePositions(positions, target, options);
+  const onPage = async () => (await loadRepairing(() => import("@/lib/meshSimplify"))).simplifyTrianglePositions(positions, target, options);
   const timedOut = (): SimplifiedMesh | { missing: true } => {
     throw new Error(t("status.computeTimedOut"));
   };
@@ -1081,7 +1113,7 @@ export function faceReadInWorker(shape: WorkplaneShape) {
  */
 export function faceReadPositionsOffThread(shape: WorkplaneShape, signal?: AbortSignal, quiet = false): Promise<Float64Array> {
   const onPage = () => faceReadPositions(shape);
-  if (!faceReadInWorker(shape)) return runFallback(onPage, signal, shape);
+  if (!faceReadInWorker(shape)) return runFallback(onPage, signal, shape, quiet);
   return runGeometryTask("face", { shape }, quiet ? () => Promise.reject(new Error("no geometry worker")) : onPage, () => {
     throw new Error(t("status.computeTimedOut"));
   }, signal, quiet);

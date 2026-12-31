@@ -96,7 +96,7 @@ More: [Installing as an app](chapter:offline-and-install#installing-as-an-app) a
 
 ### Does layerling work without internet?
 
-Yes, after the first visit it starts without a network, best installed as an app — once the offline copy is stored in the background, the CAD kernel is kept on your computer too. Only the Japanese and Chinese character sets and the guide's pictures are fetched on demand.
+Yes, after the first visit it starts without a network, best installed as an app — once the offline copy is stored in the background, the CAD kernel is kept on your computer too. Only the Japanese and Chinese character sets and the guide's pictures are fetched on demand. Of the interface languages, the offline copy holds English and those you use here; choose another one once while you are connected, and it works offline too.
 
 More: [Installing as an app](chapter:offline-and-install#installing-as-an-app)
 
@@ -390,11 +390,23 @@ A group that is resized stretches everything in it, as if it were drawn on rubbe
 
 More: [Resizing a group: keeping holes and small parts](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
 
+### Why does my dovetail get larger when I make it a hole?
+
+So the other half slides in: as a hole, a {{ui:shape.dovetail}} grows by its {{ui:prop.dovetailClearance}} on each side, 0.2 mm at first. The width and length shown stay those of the solid. The {{ui:shape.profileBar}} does the same. If you only want a trapezoid, set {{ui:prop.dovetailClearance}} to 0, and the hole is exactly as large as the solid. In a group, open it with {{ui:group.edit}} and select the part to change it.
+
+More: [Dovetail](chapter:threads-and-mechanics#dovetail)
+
 ### Why does my thread stay the same size when I make a group larger?
 
 A thread in a plate or without a round wall around it keeps its size so the screw still fits. A thread on the wall of a round body, such as a jar or a lid, grows with it in diameter when you resize the group equally in both directions across its axis. Its pitch stays the same. Resize both halves (jar and lid) alike so they still fit together. To set the diameter yourself, open the group or ungroup it, select the thread and type the diameter.
 
 More: [Resizing a group: keeping holes and small parts](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
+
+### Why does my threaded hole measure smaller than the size I typed?
+
+The width shown on a threaded hole in the view includes the chamfer at its mouth, which is wider than the thread itself. If you type 97.5 mm there, a thread with a pitch of 2 mm comes out at about 95.3 mm, and the pitch changes a little too. Type the size into {{ui:prop.diameter}} in the properties panel instead, for the hole and for the matching bolt, and give both the same {{ui:prop.pitch}}. The {{ui:prop.clearance}} is then added to the hole and makes it wider, never smaller. Measured across the tips of the thread, every threaded hole is narrower than its diameter.
+
+More: [Threads for 3D printing](chapter:threads-and-mechanics#threads-for-3d-printing)
 
 ### Why does my cylinder stay round when I pull one side?
 
@@ -502,6 +514,14 @@ With more than two pieces you cannot place each cut by hand. For cuts at your ow
 
 More: [Splitting](chapter:solids-and-holes#splitting)
 
+### How do I split only part of a model, such as the walls of a house without the roof?
+
+{{ui:split.title}} only cuts what is selected, and its plane always goes right through it. If the roof is an object of its own, select just the walls and split them; the roof stays whole. If both are in a group, click {{ui:editor.tool.ungroup}} first.
+
+If the house is a single body, take the roof off first: set {{ui:split.orientation}} to **Z**, move the plane to just below the roof and split. Then select only the lower part and split it where you like. For a second cut across the first, select both halves.
+
+More: [Splitting](chapter:solids-and-holes#splitting)
+
 ### How do I choose which half of a split gets the pegs?
 
 With {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} and {{ui:split.connectors.snaps}}, the pegs, lip, tongue or fins always stand on the half behind the cut plane's arrow (the minus half) and the holes, recess, groove or slot go into the half the arrow points to (the plus half). Click {{ui:split.swapSides}} in the {{ui:split.title}} window to turn the plane round by 180° in place — the two halves swap roles without moving the cut. A dovetail swaps them by itself for a cut where the minus half has room for more of its grooves than the plus half, as on a part made thicker on one side of the cut, so every cut keeps its tongues.
@@ -513,6 +533,12 @@ More: [Splitting](chapter:solids-and-holes#splitting)
 Take the {{ui:shape.loft}} from the shape library (in {{ui:library.section.vessels}}). Set both outlines to {{ui:loft.round}}, give the bottom and the top their own width and length (your two diameters), set the height and a {{ui:prop.loftWall}}, 3 mm say: the body becomes a tube open at both ends. {{ui:prop.loftTopWall}} gives the top a wall of its own, the offset and the tilt of the top lean it sideways, as for a pour snout, and {{ui:prop.loftSegments}} sets how round it is.
 
 More: [Loft](chapter:threads-and-mechanics#loft)
+
+### How do I get a Voronoi pattern onto an egg that opens?
+
+Place an {{ui:shape.egg}}, choose hinged, screwed, slipped, clicked or broken halves under {{ui:prop.eggParts}}, and switch on {{ui:shell.openWall}} directly in the egg's settings — {{ui:editor.tool.hollow}} is not needed because the halves are already hollow. The seam ring, joint, hinge knuckles, pull tab, flat base and string hole stay solid so the egg still closes cleanly. {{ui:shell.openWallSupportFree}} is on by default so the cells print without supports.
+
+More: [Egg](chapter:shapes#egg)
 
 ### How do I change a text after I wrapped it around a cylinder?
 
@@ -637,7 +663,7 @@ More: [A lid for an open body](chapter:edges-and-hollowing#a-lid-for-an-open-bod
 
 ### Lid hinges and latches: which one should I choose?
 
-For hinges under {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} opens widest and supports the pinless {{ui:lid.hingeSnap}} and split lids, {{ui:lid.hingeStyle.flush}} hides the knuckles inside the wall (opening to about 140°), and {{ui:lid.hingeStyle.pivot}} lets an inset lid turn on side pins (about 95°). For latches under {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} pull hardest (best with {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} print directly on the lid with no loose parts, and clip latches also print in place with {{ui:lid.latchInPlace}}. If you print in PLA and open the box often, choose {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} or {{ui:lid.latchStyle.hook}}, which hold without bending plastic.
+For hinges under {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} opens widest and supports the pinless {{ui:lid.hingeSnap}} and split lids, {{ui:lid.hingeStyle.flush}} hides the knuckles inside the wall (opening to about 140°), and {{ui:lid.hingeStyle.pivot}} lets an inset lid turn on side pins (about 95°). On a small box, {{ui:lid.hingeDots}} does without a pin that could break: two dots click into the lid. For latches under {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} pull hardest (best with {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} print directly on the lid with no loose parts, and clip latches also print in place with {{ui:lid.latchInPlace}}. If you print in PLA and open the box often, choose {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} or {{ui:lid.latchStyle.hook}}, which hold without bending plastic.
 
 More: [A lid for an open body](chapter:edges-and-hollowing#a-lid-for-an-open-body)
 

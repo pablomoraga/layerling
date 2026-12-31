@@ -13,6 +13,7 @@ import { pulleyFootprint } from "@/lib/pulleyGeometry";
 import { turningKnobFieldsOf, turningKnobPlan } from "@/lib/turningKnob";
 import { shelfConnectorFieldsOf, shelfConnectorPlan } from "@/lib/shelfConnector";
 import { pipeFittingFieldsOf, pipeFittingPlan } from "@/lib/pipeFittingPlan";
+import { tubeHasActiveBell } from "@/lib/tubeBell";
 import { GRIDFINITY_LABEL_OUTSIDE_LENGTH_KEYS, GRIDFINITY_LABEL_OUTSIDE_WIDTH_KEYS, GRIDFINITY_LABEL_WEDGE_PULL_KEYS, GRIDFINITY_OVERHANG_KEYS, GRIDFINITY_PADDING_KEYS, normalizeGridfinityOverhang, normalizeGridfinityLabelOutsideLength, normalizeGridfinityLabelOutsideWidth, normalizeGridfinityLabelWedgeAngle, normalizeGridfinityLabelWedgePull, gridfinityCompartmentLabelsEqual, gridfinityCompartmentSplitsEqual, gridfinityDividerPositionsEqual, gridfinityFootprintPatch, gridfinityOpeningsEqual, gridfinityOutlinesEqual, gridfinityPuzzleFit, gridfinityStripsEqual, normalizeGridfinityPadding, normalizeGridfinityPuzzleSides, normalizeGridfinityStrip, normalizeGridfinityType } from "@/lib/gridfinityGeometry";
 import { MCP_SHAPE_SETTING_KEYS } from "@/lib/mcpShapeSettings";
 import { bentTubeSegmentsEqual, normalizeBentTubeInnerProfile } from "@/lib/bentTubeGeometry";
@@ -417,7 +418,7 @@ export function shapeTaperDimensions(shape: WorkplaneShape) {
  * in festen Massen. Die Liste steht hier, damit das Merkmalsfeld, die
  * Vorschau und die MCP-Bruecke nicht je ihre eigene fuehren.
  */
-const SHAPES_WITHOUT_TAPER = new Set<WorkplaneShape["kind"]>(["shapedCylinder", "turningKnob", "shelfConnector", "pipeFitting", "egg", "gear", "hirth", "pulley", "bearing", "thread", "spring", "pyramid", "trapezohedron", "gemstone", "ruler", "hinge", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "keyhole", "arrow", "port", "bentTube", "loft", "vase", "gridfinity", "screwBoss", "snapFit", "latch", "rib", "pipeClamp", "patties", "skadis", "vesaPlate", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "latticeTower", "brick", "braille", "profileBar", "corrugatedSheet"]);
+const SHAPES_WITHOUT_TAPER = new Set<WorkplaneShape["kind"]>(["shapedCylinder", "turningKnob", "shelfConnector", "pipeFitting", "egg", "gear", "hirth", "pulley", "bearing", "thread", "spring", "pyramid", "trapezohedron", "gemstone", "ruler", "hinge", "counterbore", "countersink", "doubleCountersink", "finishingWasher", "teardrop", "keyhole", "arrow", "port", "bentTube", "loft", "vase", "gridfinity", "screwBoss", "snapFit", "latch", "rib", "pipeClamp", "patties", "skadis", "vesaPlate", "cagedLadder", "entryStairs", "houseRoof", "marbleTrack", "gratingPlatform", "latticeTower", "panelScale", "brick", "braille", "profileBar", "corrugatedSheet"]);
 
 export function shapeSupportsTaper(kind: WorkplaneShape["kind"]) {
   return !SHAPES_WITHOUT_TAPER.has(kind);
@@ -972,6 +973,7 @@ export function keepsRoundFootprint(shape: Pick<WorkplaneShape, "kind" | "gearTy
 export function staysRoundWhenSized(shape: WorkplaneShape): boolean {
   if (keepsRoundFootprint(shape)) return true;
   if (shape.groupedShapes?.length) return false;
+  if ((shape.kind === "tube" || shape.kind === "ring") && tubeHasActiveBell(shape)) return true;
   const screwHole = shape.kind === "counterbore" || shape.kind === "countersink" || shape.kind === "doubleCountersink";
   const circle = (screwHole && !shape.screwHoleSlot) || shape.kind === "sector" || (shape.kind === "arrow" && shape.arrowStyle === "curved");
   return circle && ((!shape.importedMesh && !shape.cadBrep) || !isOvalFootprint(shape));
@@ -1023,6 +1025,9 @@ export function canonicalizeShape(unrepaired: WorkplaneShape): WorkplaneShape {
   if (shape.kind === "egg" && shape.sides !== undefined) next.sides = normalizeEggSides(shape.sides);
   if (next.archPartPotUpright !== undefined) {
     next.archPartPotUpright = shape.kind === "archPart" && next.archPartPotUpright === true ? true : undefined;
+  }
+  if (next.eggV2 !== undefined) {
+    next.eggV2 = shape.kind === "egg" && next.eggV2 === true ? true : undefined;
   }
   if (next.brickV2 !== undefined) {
     next.brickV2 = shape.kind === "brick" && next.brickV2 === true ? true : undefined;
@@ -1362,16 +1367,20 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.shelfConnectorScrewHead === b.shelfConnectorScrewHead &&
     a.shelfConnectorStandOnCorner === b.shelfConnectorStandOnCorner &&
     a.pipeFittingType === b.pipeFittingType &&
+    Boolean(a.pipeFittingCurvedBranch) === Boolean(b.pipeFittingCurvedBranch) &&
     a.pipeFittingAngle === b.pipeFittingAngle &&
     a.pipeFittingBendRadius === b.pipeFittingBendRadius &&
+    a.pipeFittingMiddleLength === b.pipeFittingMiddleLength &&
     a.pipeFittingWall === b.pipeFittingWall &&
     a.pipeFittingClearance === b.pipeFittingClearance &&
     a.pipeFittingEndAConnection === b.pipeFittingEndAConnection &&
     a.pipeFittingEndADiameter === b.pipeFittingEndADiameter &&
     a.pipeFittingEndALength === b.pipeFittingEndALength &&
+    a.pipeFittingEndACentre === b.pipeFittingEndACentre &&
     a.pipeFittingEndBConnection === b.pipeFittingEndBConnection &&
     a.pipeFittingEndBDiameter === b.pipeFittingEndBDiameter &&
     a.pipeFittingEndBLength === b.pipeFittingEndBLength &&
+    a.pipeFittingEndBCentre === b.pipeFittingEndBCentre &&
     a.pipeFittingEndCConnection === b.pipeFittingEndCConnection &&
     a.pipeFittingEndCDiameter === b.pipeFittingEndCDiameter &&
     a.pipeFittingEndCLength === b.pipeFittingEndCLength &&
@@ -1401,6 +1410,12 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.eggNeck === b.eggNeck &&
     a.eggPitch === b.eggPitch &&
     a.eggBead === b.eggBead &&
+    a.eggOpenWall === b.eggOpenWall &&
+    a.eggOpenWallCell === b.eggOpenWallCell &&
+    a.eggOpenWallWeb === b.eggOpenWallWeb &&
+    a.eggOpenWallSeed === b.eggOpenWallSeed &&
+    a.eggOpenWallSupportFree === b.eggOpenWallSupportFree &&
+    a.eggV2 === b.eggV2 &&
     a.eggTeeth === b.eggTeeth &&
     a.eggToothHeight === b.eggToothHeight &&
     a.eggCrackAt === b.eggCrackAt &&
@@ -1571,6 +1586,10 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.hingeKnuckles === b.hingeKnuckles &&
     a.hingeKnuckleWidth === b.hingeKnuckleWidth &&
     a.tubeBoreHole === b.tubeBoreHole &&
+    a.bellEnd === b.bellEnd &&
+    a.bellDepth === b.bellDepth &&
+    a.bellClearance === b.bellClearance &&
+    (a.bellCut === b.bellCut || (Boolean(a.bellCut) && Boolean(b.bellCut) && a.bellCut!.end === b.bellCut!.end && a.bellCut!.pipeRadius === b.bellCut!.pipeRadius && a.bellCut!.bellRadius === b.bellCut!.bellRadius && a.bellCut!.coneStart === b.bellCut!.coneStart && a.bellCut!.coneEnd === b.bellCut!.coneEnd)) &&
     a.tClipSeatWall === b.tClipSeatWall &&
     a.washer === b.washer &&
     a.hingeStyle === b.hingeStyle &&
@@ -1891,6 +1910,21 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.towerPin === b.towerPin &&
     a.towerPinLength === b.towerPinLength &&
     a.towerPlay === b.towerPlay &&
+    a.towerScale === b.towerScale &&
+    a.towerMinRod === b.towerMinRod &&
+    a.panelScaleType === b.panelScaleType &&
+    a.panelScaleDiameter === b.panelScaleDiameter &&
+    a.panelScaleAngle === b.panelScaleAngle &&
+    a.panelScaleLength === b.panelScaleLength &&
+    a.panelScaleFrom === b.panelScaleFrom &&
+    a.panelScaleTo === b.panelScaleTo &&
+    a.panelScaleSteps === b.panelScaleSteps &&
+    a.panelScaleMinor === b.panelScaleMinor &&
+    a.panelScaleTickLength === b.panelScaleTickLength &&
+    a.panelScaleTickWidth === b.panelScaleTickWidth &&
+    a.panelScaleTextSize === b.panelScaleTextSize &&
+    a.panelScaleNumbers === b.panelScaleNumbers &&
+    a.panelScaleArc === b.panelScaleArc &&
     a.platformLength === b.platformLength &&
     a.platformWidth === b.platformWidth &&
     a.platformThickness === b.platformThickness &&
@@ -1952,6 +1986,7 @@ export function workplaneShapesEqual(a: WorkplaneShape, b: WorkplaneShape) {
     a.boxFrameX === b.boxFrameX &&
     a.boxFrameY === b.boxFrameY &&
     a.boxFrameZ === b.boxFrameZ &&
+    a.boxFrameEven === b.boxFrameEven &&
     a.boxFrameInnerOwn === b.boxFrameInnerOwn &&
     a.boxFrameInnerRadius === b.boxFrameInnerRadius &&
     a.boxFrameInnerEach === b.boxFrameInnerEach &&

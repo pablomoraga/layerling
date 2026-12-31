@@ -96,7 +96,7 @@ Bővebben: [Telepítés alkalmazásként](chapter:offline-and-install#telepites-
 
 ### Működik a layerling internet nélkül?
 
-Igen, az első látogatás után hálózat nélkül is elindul, legjobb alkalmazásként telepítve – amint az offline másolat a háttérben eltárolódott, a CAD-mag is a gépeden marad. Csak a japán és kínai karakterkészletek, valamint az útmutató képei töltődnek le szükség esetén.
+Igen, az első látogatás után hálózat nélkül is elindul, legjobb alkalmazásként telepítve – amint az offline másolat a háttérben eltárolódott, a CAD-mag is a gépeden marad. Csak a japán és kínai karakterkészletek, valamint az útmutató képei töltődnek le szükség esetén. A felület nyelvei közül az offline másolat az angolt és az itt használtakat tartalmazza; válassz ki egy másikat egyszer, amíg van kapcsolat, és az is működik offline.
 
 Bővebben: [Telepítés alkalmazásként](chapter:offline-and-install#telepites-alkalmazaskent)
 
@@ -390,11 +390,23 @@ Az átméretezett csoport mindent megnyújt, ami benne van, mintha gumira lenne 
 
 Bővebben: [Csoport átméretezése: a lyukak és kis részek megmaradnak](chapter:solids-and-holes#csoport-atmeretezese-a-lyukak-es-kis-reszek-megmaradnak)
 
+### Miért lesz nagyobb a fecskefark, amikor lyukká alakítom?
+
+Hogy a másik fele becsússzon: lyukként a {{ui:shape.dovetail}} minden oldalon a {{ui:prop.dovetailClearance}} értékével nagyobb, ez kezdetben 0,2 mm. A megjelenített szélesség és hossz továbbra is a tömör testé. Ugyanez igaz erre is: {{ui:shape.profileBar}}. Ha csak egy trapézra van szükséged, állítsd a {{ui:prop.dovetailClearance}} értékét 0-ra, és a lyuk pontosan akkora lesz, mint a tömör test. Ha az alkatrész csoportban van, nyisd meg a {{ui:group.edit}} gombbal, és jelöld ki.
+
+Bővebben: [Fecskefark](chapter:threads-and-mechanics#fecskefark)
+
 ### Miért marad ugyanakkora a menetem, amikor nagyobbá teszek egy csoportot?
 
 Egy lapban vagy kerek fal nélkül álló menet megtartja a méretét, hogy a csavar továbbra is illeszkedjen. Egy kerek test, például tégely vagy fedél falán ülő menet átmérője együtt nő a testtel, ha a csoportot a tengelyre merőleges mindkét irányban egyformán nagyítod. A menetemelkedés változatlan marad. Méretezd át mindkét felet (a tégelyt és a fedelet) egyformán, hogy továbbra is illeszkedjenek. Ha magad akarod megadni az átmérőt, nyisd meg vagy bontsd fel a csoportot, jelöld ki a menetet, és írd be az átmérőt.
 
 Bővebben: [Csoport átméretezése: a lyukak és kis részek megmaradnak](chapter:solids-and-holes#csoport-atmeretezese-a-lyukak-es-kis-reszek-megmaradnak)
+
+### Miért kisebb a menetes furatom, mint a beírt méret?
+
+A nézetben a menetes furatnál látható szélességbe a nyílás letörése is beleszámít, az pedig szélesebb magánál a menetnél. Ha oda 97,5 mm-t írsz, egy 2 mm emelkedésű menet körülbelül 95,3 mm lesz, és az emelkedés is változik egy kicsit. Írd a méretet inkább a tulajdonságpanel {{ui:prop.diameter}} mezőjébe a furatnál és a hozzá való csavarnál is, és a {{ui:prop.pitch}} mezőben adj meg mindkettőnek azonos értéket. A {{ui:prop.clearance}} értéke ekkor hozzáadódik a furathoz, és szélesebbé teszi, sosem szűkebbé. A menet csúcsai között mérve minden menetes furat szűkebb az átmérőjénél.
+
+Bővebben: [Menetek 3D nyomtatáshoz](chapter:threads-and-mechanics#menetek-3d-nyomtatashoz)
 
 ### Miért marad kerek a hengerem, ha az egyik oldalát húzom?
 
@@ -502,6 +514,14 @@ Kettőnél több darabnál nem tudod kézzel elhelyezni az egyes vágásokat. Sa
 
 Bővebben: [Kettévágás](chapter:solids-and-holes#kettevagas)
 
+### Hogyan vághatom ketté csak a modell egy részét, például egy ház falait a tető nélkül?
+
+A {{ui:split.title}} csak azt vágja, ami ki van jelölve, és a sík mindig teljesen áthalad rajta. Ha a tető külön objektum, csak a falakat jelöld ki, és azokat vágd el; a tető egyben marad. Ha mindkettő egy csoportban van, előbb kattints erre: {{ui:editor.tool.ungroup}}.
+
+Ha a ház egyetlen test, előbb válaszd le a tetőt: állítsd a(z) {{ui:split.orientation}} beállítást **Z** értékre, vidd a síkot közvetlenül a tető alá, és vágd el. Ezután csak az alsó részt jelöld ki, és vágd el ott, ahol szeretnéd. Az elsőt keresztező második vágáshoz jelöld ki mindkét felet.
+
+Bővebben: [Kettévágás](chapter:solids-and-holes#kettevagas)
+
 ### Hogyan választhatom ki, hogy kettévágáskor melyik fél kapja a csapokat?
 
 A {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} és {{ui:split.connectors.snaps}} kötéseknél a dugók, a perem, a csapnyelv vagy az uszonyok mindig a vágósík nyila mögötti félre (a mínusz félre) kerülnek, a furatok, a mélyedés, a horony vagy a rés pedig arra a félre, amerre a nyíl mutat (a plusz félre). Kattints a {{ui:split.swapSides}} gombra a {{ui:split.title}} ablakban a sík 180°-os helybeni megfordításához — a két fél szerepet cserél anélkül, hogy a vágás elmozdulna. A fecskefark magától felcseréli őket annál a vágásnál, ahol a mínuszos félben több hornyának van hely, mint a pluszos félben, például egy, a vágás csak egyik oldalán megvastagított alkatrésznél; így minden vágás megtartja a nyelveit.
@@ -513,6 +533,12 @@ Bővebben: [Kettévágás](chapter:solids-and-holes#kettevagas)
 Vedd elő a(z) {{ui:shape.loft}} alakzatot az alakzatkönyvtárból (itt: {{ui:library.section.vessels}}). Állítsd mindkét körvonalat {{ui:loft.round}} értékre, adj az alsó és a felső végnek saját szélességet és hosszat (a két átmérőd), állítsd be a magasságot és a(z) {{ui:prop.loftWall}} értékét, például 3 mm: a test mindkét végén nyitott csővé válik. A(z) {{ui:prop.loftTopWall}} a felső végnek saját falat ad, a felső vég eltolása és dőlése oldalra dönti, például egy kiöntőcsőrhöz, a(z) {{ui:prop.loftSegments}} pedig azt szabja meg, mennyire lesz kerek.
 
 Bővebben: [Átmenet](chapter:threads-and-mechanics#atmenet)
+
+### Hogyan készíthetek Voronoi-mintát egy kinyitható tojásra?
+
+Helyezz le egy {{ui:shape.egg}} formát, válassz a {{ui:prop.eggParts}} alatt zsanéros, csavaros, összetolható, pattintós vagy tört feleket, majd kapcsold be a {{ui:shell.openWall}} kapcsolót közvetlenül a tojás beállításainál — a {{ui:editor.tool.hollow}} eszközre nincs szükség, mert a felek már üregesek. A zárógyűrű, az illesztés, a zsanér, a nyitófül, a lapos alj és a zsinórlyuk tömör marad, a {{ui:shell.openWallSupportFree}} pedig támasz nélküli nyomtatást biztosít.
+
+Bővebben: [Tojás](chapter:shapes#tojas)
 
 ### Hogyan módosítom a szöveget, miután hengerre tekertem?
 
@@ -637,7 +663,7 @@ Bővebben: [Fedél nyitott testhez](chapter:edges-and-hollowing#fedel-nyitott-te
 
 ### Fedélzsanérok és zárak: melyiket válasszam?
 
-A {{ui:lid.hingeStyle}} zsanérjai közül a {{ui:lid.hingeStyle.outside}} nyílik a legszélesebbre és támogatja a csap nélküli {{ui:lid.hingeSnap}} pattintást meg az osztott fedeleket, a {{ui:lid.hingeStyle.flush}} a falba rejti a zsanért (kb. 140°-ig nyílik), a {{ui:lid.hingeStyle.pivot}} pedig oldalsó csapokon fordítja a süllyesztett fedelet (kb. 95°). A {{ui:lid.latchStyle}} zárak közül a {{ui:lid.latchStyle.draw}} szorít legerősebben ({{ui:lid.gasket}} mellé ideális), a {{ui:lid.latchStyle.snap}} külön alkatrészek nélkül közvetlenül a fedélre nyomtatódik, a kapcsok pedig {{ui:lid.latchInPlace}} opcióval egyben is nyomtathatók. Ha PLA-ból nyomtatsz és gyakran nyitod a dobozt, válaszd a {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} vagy {{ui:lid.latchStyle.hook}} megoldást, ahol nem hajlik a műanyag.
+A {{ui:lid.hingeStyle}} zsanérjai közül a {{ui:lid.hingeStyle.outside}} nyílik a legszélesebbre és támogatja a csap nélküli {{ui:lid.hingeSnap}} pattintást meg az osztott fedeleket, a {{ui:lid.hingeStyle.flush}} a falba rejti a zsanért (kb. 140°-ig nyílik), a {{ui:lid.hingeStyle.pivot}} pedig oldalsó csapokon fordítja a süllyesztett fedelet (kb. 95°). Kis doboznál a(z) {{ui:lid.hingeDots}} nem igényel csapot, ami eltörhetne: két bütyök pattan be a fedélbe. A {{ui:lid.latchStyle}} zárak közül a {{ui:lid.latchStyle.draw}} szorít legerősebben ({{ui:lid.gasket}} mellé ideális), a {{ui:lid.latchStyle.snap}} külön alkatrészek nélkül közvetlenül a fedélre nyomtatódik, a kapcsok pedig {{ui:lid.latchInPlace}} opcióval egyben is nyomtathatók. Ha PLA-ból nyomtatsz és gyakran nyitod a dobozt, válaszd a {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} vagy {{ui:lid.latchStyle.hook}} megoldást, ahol nem hajlik a műanyag.
 
 Bővebben: [Fedél nyitott testhez](chapter:edges-and-hollowing#fedel-nyitott-testhez)
 

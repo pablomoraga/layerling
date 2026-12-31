@@ -96,7 +96,7 @@ Ayrıntılar: [Uygulama olarak yükleme](chapter:offline-and-install#installing-
 
 ### layerling internet olmadan çalışır mı?
 
-Evet, ilk ziyaretten sonra ağ olmadan başlar; en iyisi uygulama olarak yüklemektir — çevrimdışı kopya arka planda saklandıktan sonra CAD çekirdeği de bilgisayarınızda tutulur. Yalnızca Japonca ve Çince karakter kümeleri ile kılavuzun görselleri gerektiğinde indirilir.
+Evet, ilk ziyaretten sonra ağ olmadan başlar; en iyisi uygulama olarak yüklemektir — çevrimdışı kopya arka planda saklandıktan sonra CAD çekirdeği de bilgisayarınızda tutulur. Yalnızca Japonca ve Çince karakter kümeleri ile kılavuzun görselleri gerektiğinde indirilir. Arayüz dillerinden çevrimdışı kopyada İngilizce ve burada kullandıklarınız bulunur; başka bir dili bağlıyken bir kez seçin, o da çevrimdışı çalışır.
 
 Ayrıntılar: [Uygulama olarak yükleme](chapter:offline-and-install#installing-as-an-app)
 
@@ -390,11 +390,23 @@ Yeniden boyutlandırılan bir grup, sanki lastik üzerine çizilmiş gibi içind
 
 Daha fazla bilgi: [Grubu yeniden boyutlandırma: delikleri ve küçük parçaları koruma](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
 
+### Kırlangıç kuyruğunu deliğe çevirdiğimde neden büyüyor?
+
+Diğer yarısı içine kayabilsin diye: {{ui:shape.dovetail}} delik olduğunda her kenarda {{ui:prop.dovetailClearance}} değeri kadar büyür; bu değer başlangıçta 0,2 mm'dir. Gösterilen genişlik ve uzunluk katı gövdeninki olarak kalır. {{ui:shape.profileBar}} için de aynısı geçerlidir. Yalnızca bir yamuk istiyorsanız {{ui:prop.dovetailClearance}} değerini 0 yapın; delik katı gövdeyle tam aynı boyutta olur. Parça bir gruptaysa grubu {{ui:group.edit}} ile açın ve değiştirmek için parçayı seçin.
+
+Daha fazla bilgi: [Kırlangıç kuyruğu](chapter:threads-and-mechanics#k-rlang-c-kuyrugu)
+
 ### Bir grubu büyüttüğümde dişim neden aynı boyutta kalıyor?
 
 Bir plakadaki ya da etrafında yuvarlak bir duvar olmayan diş, vidanın uymaya devam etmesi için boyutunu korur. Kavanoz ya da kapak gibi yuvarlak bir gövdenin duvarındaki diş ise, grubu eksene dik iki yönde eşit büyüttüğünüzde gövdeyle birlikte çap olarak büyür. Adımı aynı kalır. İki yarıyı (kavanoz ve kapak) aynı şekilde boyutlandırın, böylece birbirine uymaya devam eder. Çapı kendiniz belirlemek isterseniz grubu açın veya grubu çözün, dişi seçin ve çapı yazın.
 
 Daha fazla bilgi: [Grubu yeniden boyutlandırma: delikleri ve küçük parçaları koruma](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
+
+### Diş açılmış deliğim neden yazdığım ölçüden küçük çıkıyor?
+
+Görünümde diş açılmış deliğin üzerinde gösterilen genişlik, ağızdaki pahı da içerir ve pah dişin kendisinden daha geniştir. Oraya 97,5 mm yazarsanız adımı 2 mm olan bir diş yaklaşık 95,3 mm çıkar, adım da biraz değişir. Bunun yerine ölçüyü özellikler panelindeki {{ui:prop.diameter}} alanına, hem delik hem de ona uyan cıvata için yazın ve ikisine de {{ui:prop.pitch}} alanında aynı değeri verin. {{ui:prop.clearance}} değeri o zaman deliğe eklenir ve onu genişletir, asla daraltmaz. Diş uçları arasından ölçüldüğünde her diş açılmış delik kendi çapından dardır.
+
+Daha fazla bilgi: [3B baskı için vida dişleri](chapter:threads-and-mechanics#threads-for-3d-printing)
 
 ### Bir kenarını çektiğimde silindirim neden yuvarlak kalıyor?
 
@@ -502,6 +514,14 @@ Parçayı seçin, {{ui:split.title}} penceresini açın, {{ui:split.modeSplit}} 
 
 Ayrıntılar: [Bölme](chapter:solids-and-holes#boelme)
 
+### Bir modelin yalnızca bir kısmını, örneğin çatıyı kesmeden evin duvarlarını nasıl bölerim?
+
+{{ui:split.title}} yalnızca seçili olanı keser ve düzlem her zaman seçimin tamamından geçer. Çatı ayrı bir nesneyse yalnızca duvarları seçip bölün; çatı bütün kalır. İkisi bir gruptaysa önce {{ui:editor.tool.ungroup}} düğmesine tıklayın.
+
+Ev tek bir gövdeyse önce çatıyı ayırın: {{ui:split.orientation}} ayarını **Z** yapın, düzlemi çatının hemen altına taşıyın ve bölün. Ardından yalnızca alt parçayı seçip istediğiniz yerden bölün. İlk kesimi çaprazlayan ikinci bir kesim için iki yarıyı da seçin.
+
+Ayrıntılar: [Bölme](chapter:solids-and-holes#boelme)
+
 ### Bölmede hangi yarının pimleri alacağını nasıl seçerim?
 
 {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} ve {{ui:split.connectors.snaps}} ile pimler, dudak, dil veya kanatçıklar her zaman kesim düzleminin okunun arkasındaki yarıda (eksi yarıda), delikler, oyuk, oluk veya yarık ise okun gösterdiği yarıda (artı yarıda) yer alır. {{ui:split.title}} penceresinde {{ui:split.swapSides}} düğmesine tıklayarak düzlemi yerinde 180° çevirin — kesim kaymadan iki yarı rollerini değiştirir. Kırlangıç kuyruğu, eksi yarının artı yarıdan daha çok oluğa yer verdiği bir kesimde, örneğin kesimin yalnızca bir yanında kalınlaştırılmış bir parçada, rolleri kendiliğinden değiştirir; böylece her kesim dillerini korur.
@@ -513,6 +533,12 @@ Ayrıntılar: [Bölme](chapter:solids-and-holes#boelme)
 Şekil kitaplığından {{ui:shape.loft}} şeklini alın ({{ui:library.section.vessels}} bölümünde). İki dış hattı da {{ui:loft.round}} yapın, alta ve üste kendi genişliklerini ve uzunluklarını verin (iki çapınız), yüksekliği ve bir {{ui:prop.loftWall}} ayarlayın, örneğin 3 mm: gövde iki ucu açık bir boruya dönüşür. {{ui:prop.loftTopWall}} üst kısma kendi duvarını verir, üstün kaydırması ve eğimi onu yana yatırır, örneğin bir dökme ağzı için, {{ui:prop.loftSegments}} ise ne kadar yuvarlak olacağını belirler.
 
 Ayrıntılar: [Geçiş (loft)](chapter:threads-and-mechanics#gecis-loft)
+
+### Açılabilen bir yumurtaya Voronoi desenini nasıl eklerim?
+
+Bir {{ui:shape.egg}} yerleştirin, {{ui:prop.eggParts}} altından menteşeli, vidalı, geçmeli, tıklamalı veya kırık yarımları seçin ve {{ui:editor.tool.hollow}} aracını kullanmadan doğrudan yumurtanın ayarlarından {{ui:shell.openWall}} seçeneğini açın; yarımların içi zaten boştur. Birleşim halkası, bağlantı, menteşe boğumları, dil, düz taban ve ip deliği dolu kalır; {{ui:shell.openWallSupportFree}} varsayılan olarak açıktır.
+
+Ayrıntılar: [Yumurta](chapter:shapes#yumurta)
 
 ### Bir metni silindire sardıktan sonra nasıl değiştiririm?
 
@@ -637,7 +663,7 @@ Daha fazla bilgi: [Açık bir gövde için kapak](chapter:edges-and-hollowing#ac
 
 ### Kapak menteşeleri ve mandalları: hangisini seçmeliyim?
 
-{{ui:lid.hingeStyle}} altındaki menteşelerde {{ui:lid.hingeStyle.outside}} en geniş açılır ve pimsiz {{ui:lid.hingeSnap}} klipsleri ile bölünmüş kapakları destekler, {{ui:lid.hingeStyle.flush}} mafsalları duvara gömer (yaklaşık 140° açılır) ve {{ui:lid.hingeStyle.pivot}} gömme kapağı yan pimler üzerinde döndürür (yaklaşık 95°). {{ui:lid.latchStyle}} altındaki mandallarda {{ui:lid.latchStyle.draw}} en sıkı çeker ({{ui:lid.gasket}} ile en iyisidir), {{ui:lid.latchStyle.snap}} ayrı parça olmadan doğrudan kapakta basılır ve klips mandallar da {{ui:lid.latchInPlace}} ile yerinde basılabilir. PLA ile basıyor ve kutuyu sık açıyorsanız plastiği esnetmeyen {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} veya {{ui:lid.latchStyle.hook}} seçin.
+{{ui:lid.hingeStyle}} altındaki menteşelerde {{ui:lid.hingeStyle.outside}} en geniş açılır ve pimsiz {{ui:lid.hingeSnap}} klipsleri ile bölünmüş kapakları destekler, {{ui:lid.hingeStyle.flush}} mafsalları duvara gömer (yaklaşık 140° açılır) ve {{ui:lid.hingeStyle.pivot}} gömme kapağı yan pimler üzerinde döndürür (yaklaşık 95°). Küçük bir kutuda {{ui:lid.hingeDots}}, kırılabilecek bir pim gerektirmez: iki çıkıntı kapağa tık diye oturur. {{ui:lid.latchStyle}} altındaki mandallarda {{ui:lid.latchStyle.draw}} en sıkı çeker ({{ui:lid.gasket}} ile en iyisidir), {{ui:lid.latchStyle.snap}} ayrı parça olmadan doğrudan kapakta basılır ve klips mandallar da {{ui:lid.latchInPlace}} ile yerinde basılabilir. PLA ile basıyor ve kutuyu sık açıyorsanız plastiği esnetmeyen {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} veya {{ui:lid.latchStyle.hook}} seçin.
 
 Ayrıntılar: [Açık bir gövde için kapak](chapter:edges-and-hollowing#ac-k-bir-goevde-icin-kapak)
 

@@ -96,7 +96,7 @@ Lagi: [Memasang sebagai aplikasi](chapter:offline-and-install#installing-as-an-a
 
 ### Adakah layerling berfungsi tanpa internet?
 
-Ya, selepas lawatan pertama ia boleh dimulakan tanpa rangkaian, dan paling baik dipasang sebagai aplikasi — sebaik sahaja salinan luar talian disimpan di latar belakang, kernel CAD turut disimpan pada komputer anda. Hanya set aksara Jepun dan Cina serta gambar panduan diambil apabila diperlukan.
+Ya, selepas lawatan pertama ia boleh dimulakan tanpa rangkaian, dan paling baik dipasang sebagai aplikasi — sebaik sahaja salinan luar talian disimpan di latar belakang, kernel CAD turut disimpan pada komputer anda. Hanya set aksara Jepun dan Cina serta gambar panduan diambil apabila diperlukan. Daripada bahasa antara muka, salinan luar talian mengandungi bahasa Inggeris dan bahasa yang anda gunakan di sini; pilih bahasa lain sekali semasa anda bersambung, dan ia juga berfungsi di luar talian.
 
 Lagi: [Memasang sebagai aplikasi](chapter:offline-and-install#installing-as-an-app)
 
@@ -390,11 +390,23 @@ Kumpulan yang diubah saiz meregangkan segala-galanya di dalamnya, seolah-olah di
 
 Lagi: [Mengubah saiz kumpulan: mengekalkan lubang dan bahagian kecil](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
 
+### Mengapa sambungan dovetail saya menjadi lebih besar apabila saya menjadikannya lubang?
+
+Supaya separuh yang satu lagi dapat meluncur masuk: sebagai lubang, {{ui:shape.dovetail}} membesar pada setiap sisi mengikut {{ui:prop.dovetailClearance}}, 0.2 mm pada mulanya. Lebar dan panjang yang dipaparkan kekal seperti bentuk pejal. {{ui:shape.profileBar}} juga begitu. Jika anda hanya mahukan trapezoid, tetapkan {{ui:prop.dovetailClearance}} kepada 0, dan lubang itu sama besar dengan bentuk pejal. Jika bahagian itu berada dalam kumpulan, buka kumpulan dengan {{ui:group.edit}} dan pilih bahagian itu untuk mengubahnya.
+
+Lagi: [Ekor merpati](chapter:threads-and-mechanics#ekor-merpati)
+
 ### Mengapa benang saya kekal sama saiz apabila saya membesarkan kumpulan?
 
 Benang pada plat atau tanpa dinding bulat di sekelilingnya mengekalkan saiznya supaya skru masih muat. Benang pada dinding badan bulat, seperti balang atau penutup, membesar diameternya bersama badan itu apabila anda membesarkan kumpulan secara sama rata pada kedua-dua arah melintang paksinya. Picnya kekal sama. Ubah saiz kedua-dua bahagian (balang dan penutup) dengan cara yang sama supaya ia masih muat bersama. Untuk menetapkan diameter sendiri, buka kumpulan atau nyahkumpulkannya, pilih benang dan taip diameternya.
 
 Lagi: [Mengubah saiz kumpulan: mengekalkan lubang dan bahagian kecil](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
+
+### Mengapa lubang berulir saya lebih kecil daripada saiz yang saya taip?
+
+Lebar yang ditunjukkan pada lubang berulir dalam paparan termasuk serongan di mulutnya, yang lebih lebar daripada ulir itu sendiri. Jika anda menaip 97.5 mm di situ, ulir dengan pic 2 mm menjadi kira-kira 95.3 mm, dan picnya juga berubah sedikit. Sebaliknya, taip saiz itu dalam {{ui:prop.diameter}} pada panel sifat, untuk lubang dan untuk bolt yang sepadan, dan berikan nilai {{ui:prop.pitch}} yang sama kepada kedua-duanya. Nilai {{ui:prop.clearance}} kemudian ditambah pada lubang dan menjadikannya lebih lebar, tidak sekali-kali lebih sempit. Jika diukur antara hujung-hujung ulir, setiap lubang berulir lebih sempit daripada diameternya.
+
+Lagi: [Ulir untuk percetakan 3D](chapter:threads-and-mechanics#threads-for-3d-printing)
 
 ### Mengapa silinder saya kekal bulat apabila saya menarik satu sisi?
 
@@ -502,6 +514,14 @@ Dengan lebih daripada dua kepingan, anda tidak boleh meletakkan setiap potongan 
 
 Lagi: [Pembelahan](chapter:solids-and-holes#pembelahan)
 
+### Bagaimanakah cara membahagikan sebahagian model sahaja, contohnya dinding rumah tanpa bumbung?
+
+{{ui:split.title}} hanya memotong apa yang dipilih, dan satahnya sentiasa menembusi keseluruhannya. Jika bumbung ialah objek yang berasingan, pilih dinding sahaja dan pisahkan; bumbung kekal utuh. Jika kedua-duanya berada dalam satu kumpulan, klik {{ui:editor.tool.ungroup}} dahulu.
+
+Jika rumah itu satu jasad sahaja, asingkan bumbung dahulu: tetapkan {{ui:split.orientation}} kepada **Z**, gerakkan satah betul-betul di bawah bumbung dan pisahkan. Kemudian pilih bahagian bawah sahaja dan pisahkan di tempat yang anda mahu. Untuk potongan kedua yang menyilang potongan pertama, pilih kedua-dua belahan.
+
+Lagi: [Pembelahan](chapter:solids-and-holes#pembelahan)
+
 ### Bagaimanakah cara memilih separuh pembelahan mana yang mendapat pasak?
 
 Dengan {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} dan {{ui:split.connectors.snaps}}, pasak, bibir, lidah atau sirip sentiasa berada pada separuh di belakang anak panah satah potongan (separuh minus) dan lubang, lekuk, alur atau slot berada pada separuh yang ditunjuk anak panah (separuh plus). Klik {{ui:split.swapSides}} dalam tetingkap {{ui:split.title}} untuk memusingkan satah 180° di tempatnya — kedua-dua separuh bertukar peranan tanpa mengalihkan potongan. Ekor merpati menukarnya sendiri bagi potongan yang separuh bertanda tolaknya ada ruang untuk lebih banyak alur berbanding separuh bertanda tambah, seperti pada bahagian yang ditebalkan di satu sisi potongan sahaja, supaya setiap potongan mengekalkan lidahnya.
@@ -513,6 +533,12 @@ Lagi: [Pembelahan](chapter:solids-and-holes#pembelahan)
 Ambil {{ui:shape.loft}} daripada pustaka bentuk (di bawah {{ui:library.section.vessels}}). Tetapkan kedua-dua kontur kepada {{ui:loft.round}}, beri bahagian bawah dan atas lebar dan panjang masing-masing (dua diameter anda), tetapkan ketinggian dan {{ui:prop.loftWall}}, contohnya 3 mm: badan menjadi tiub yang terbuka di kedua-dua hujung. {{ui:prop.loftTopWall}} memberi bahagian atas dinding sendiri, anjakan dan kecondongan bahagian atas mencondongkannya ke tepi, seperti untuk muncung tuang, dan {{ui:prop.loftSegments}} menentukan betapa bulatnya.
 
 Lagi: [Loft](chapter:threads-and-mechanics#loft)
+
+### Bagaimanakah cara mendapatkan corak Voronoi pada telur yang boleh dibuka?
+
+Letakkan {{ui:shape.egg}}, pilih belahan berengsel, skru, sorong, klik atau pecah di bawah {{ui:prop.eggParts}}, kemudian hidupkan {{ui:shell.openWall}} terus dalam tetapan telur — {{ui:editor.tool.hollow}} tidak diperlukan kerana belahannya sudah berongga. Gelang cantuman, sambungan, buku engsel, tab, tapak rata dan lubang tali kekal bertutup, dan {{ui:shell.openWallSupportFree}} dihidupkan secara lalai untuk cetakan tanpa sokongan.
+
+Lagi: [Telur](chapter:shapes#telur)
 
 ### Bagaimana saya menukar teks selepas membalutnya mengelilingi silinder?
 
@@ -637,7 +663,7 @@ Lagi: [Penutup untuk jasad terbuka](chapter:edges-and-hollowing#penutup-untuk-ja
 
 ### Engsel dan selak penutup: yang manakah harus saya pilih?
 
-Bagi engsel di bawah {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} terbuka paling luas serta menyokong klip tanpa pin {{ui:lid.hingeSnap}} dan penutup terpisah, {{ui:lid.hingeStyle.flush}} menyembunyikan buku engsel di dalam dinding (terbuka sekitar 140°), dan {{ui:lid.hingeStyle.pivot}} memutarkan penutup terbenam pada pin sisi (sekitar 95°). Bagi selak di bawah {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} menarik paling kuat (terbaik dengan {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} dicetak terus pada penutup tanpa bahagian longgar, dan selak klip juga boleh dicetak di tempatnya dengan {{ui:lid.latchInPlace}}. Jika anda mencetak dengan PLA dan kerap membuka kotak, pilih {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} atau {{ui:lid.latchStyle.hook}} yang mengunci tanpa membengkokkan plastik.
+Bagi engsel di bawah {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} terbuka paling luas serta menyokong klip tanpa pin {{ui:lid.hingeSnap}} dan penutup terpisah, {{ui:lid.hingeStyle.flush}} menyembunyikan buku engsel di dalam dinding (terbuka sekitar 140°), dan {{ui:lid.hingeStyle.pivot}} memutarkan penutup terbenam pada pin sisi (sekitar 95°). Pada kotak kecil, {{ui:lid.hingeDots}} tidak memerlukan pin yang boleh patah: dua bonjol masuk ke penutup dengan bunyi klik. Bagi selak di bawah {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} menarik paling kuat (terbaik dengan {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} dicetak terus pada penutup tanpa bahagian longgar, dan selak klip juga boleh dicetak di tempatnya dengan {{ui:lid.latchInPlace}}. Jika anda mencetak dengan PLA dan kerap membuka kotak, pilih {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} atau {{ui:lid.latchStyle.hook}} yang mengunci tanpa membengkokkan plastik.
 
 Lagi: [Penutup untuk jasad terbuka](chapter:edges-and-hollowing#penutup-untuk-jasad-terbuka)
 

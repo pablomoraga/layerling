@@ -55,6 +55,7 @@ import { createCagedLadderGeometry } from "@/lib/cagedLadderGeometry";
 import { createHouseRoofGeometry } from "@/lib/houseRoofGeometry";
 import { createLatticeTowerGeometry } from "@/lib/latticeTowerGeometry";
 import { latticeTowerNaturalSize } from "@/lib/latticeTower";
+import { createPanelScaleGeometry } from "@/lib/panelScaleGeometry";
 import { createMarbleTrackGeometry } from "@/lib/marbleTrackGeometry";
 import { marbleTrackNaturalSize } from "@/lib/marbleTrack";
 import { createEntryStairsGeometry } from "@/lib/entryStairsGeometry";
@@ -1280,10 +1281,10 @@ describe("palette icons of the Nordic Hook and the tools beside the shapes", () 
       elevation: 28,
       build: () => rail,
     });
-    const peg = createSkadisGeometry({ width: 20, height: 4.8, depth: 20, skadisPart: "railPeg" });
+    const peg = createSkadisGeometry({ width: 20, height: 3.95, depth: 20, skadisPart: "railPeg" });
     render({
       name: "apps/web/public/assets/editor/shape-icons-gray/skadisRailPeg.png",
-      height: 4.8,
+      height: 3.95,
       lay: false,
       azimuth: 35,
       elevation: 40,
@@ -1641,6 +1642,38 @@ describe("palette icon of the lattice tower", () => {
       azimuth: 20,
       elevation: 22,
       build: () => createLatticeTowerGeometry(tower),
+    });
+  });
+});
+
+describe("palette icon of the panel scale", () => {
+  it("renders a crisp dial scale with connecting arc and readable numbers", async () => {
+    const runtime = await manifoldModule();
+    runtime.setup();
+    rememberManifoldRuntime(runtime);
+    await loadTextFonts();
+    const scale = {
+      panelScaleType: "dial" as const,
+      panelScaleDiameter: 20,
+      panelScaleAngle: 270,
+      panelScaleFrom: 0,
+      panelScaleTo: 10,
+      panelScaleSteps: 5,
+      panelScaleMinor: 1,
+      panelScaleTickLength: 4.5,
+      panelScaleTickWidth: 1.4,
+      panelScaleTextSize: 6,
+      panelScaleNumbers: "outside" as const,
+      panelScaleArc: true,
+      height: 2.2,
+    };
+    render({
+      name: "apps/web/public/assets/editor/shape-icons-gray/panelScale.png",
+      height: scale.height,
+      lay: false,
+      azimuth: 0,
+      elevation: 62,
+      build: () => createPanelScaleGeometry(scale),
     });
   });
 });

@@ -96,7 +96,7 @@ Mer: [Installere som app](chapter:offline-and-install#installing-as-an-app) og [
 
 ### Fungerer layerling uten internett?
 
-Ja, etter det første besøket starter det uten nettverk, helst installert som en app – så snart frakoblet-kopien er lagret i bakgrunnen, ligger også CAD-kjernen på datamaskinen din. Bare de japanske og kinesiske tegnsettene og bildene i veiledningen hentes ved behov.
+Ja, etter det første besøket starter det uten nettverk, helst installert som en app – så snart frakoblet-kopien er lagret i bakgrunnen, ligger også CAD-kjernen på datamaskinen din. Bare de japanske og kinesiske tegnsettene og bildene i veiledningen hentes ved behov. Av språkene i grensesnittet inneholder frakoblet-kopien engelsk og dem du bruker her; velg et annet én gang mens du er tilkoblet, så virker det også uten nett.
 
 Mer: [Installere som app](chapter:offline-and-install#installing-as-an-app)
 
@@ -390,11 +390,23 @@ En gruppe som endrer størrelse, strekker alt i seg, som om det var tegnet på g
 
 Mer: [Endre størrelse på en gruppe: beholde hull og små deler](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
 
+### Hvorfor blir svalehalen min større når jeg gjør den til et hull?
+
+For at den andre halvdelen skal kunne gli inn: Som hull blir en {{ui:shape.dovetail}} større på hver side med verdien i {{ui:prop.dovetailClearance}}, 0,2 mm i starten. Bredden og lengden som vises, er fortsatt målene til den solide formen. Det samme gjelder {{ui:shape.profileBar}}. Trenger du bare et trapes, setter du {{ui:prop.dovetailClearance}} til 0, og hullet blir nøyaktig like stort som den solide formen. Er delen i en gruppe, åpner du den med {{ui:group.edit}} og velger delen.
+
+Mer: [Svalehale](chapter:threads-and-mechanics#svalehale)
+
 ### Hvorfor beholder gjengen min samme størrelse når jeg gjør en gruppe større?
 
 En gjenge i en plate eller uten en rund vegg rundt seg beholder størrelsen sin, slik at skruen fortsatt passer. En gjenge på veggen til en rund kropp, som en boks eller et lokk, vokser i diameter med den når du gjør gruppen likt større i begge retningene på tvers av aksen. Stigningen forblir den samme. Endre størrelsen på begge halvdelene (boks og lokk) likt, slik at de fortsatt passer sammen. Vil du sette diameteren selv, åpne gruppen eller løs den opp, velg gjengen og skriv inn diameteren.
 
 Mer: [Endre størrelse på en gruppe: beholde hull og små deler](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
+
+### Hvorfor måler det gjengede hullet mitt mindre enn målet jeg skrev inn?
+
+Bredden som vises på et gjenget hull i visningen, tar med fasen ved åpningen, og den er bredere enn selve gjengen. Skriver du inn 97,5 mm der, blir en gjenge med stigning på 2 mm omtrent 95,3 mm, og stigningen endrer seg også litt. Skriv heller målet i {{ui:prop.diameter}} i egenskapspanelet, både for hullet og for bolten som hører til, og gi begge samme verdi i {{ui:prop.pitch}}. {{ui:prop.clearance}} legges da til hullet og gjør det bredere, aldri smalere. Målt mellom gjengetoppene er ethvert gjenget hull smalere enn diameteren sin.
+
+Mer: [Gjenger for 3D-utskrift](chapter:threads-and-mechanics#threads-for-3d-printing)
 
 ### Hvorfor forblir sylinderen min rund når jeg drar i én side?
 
@@ -502,6 +514,14 @@ Med mer enn to biter kan du ikke plassere hvert snitt for hånd. For snitt på d
 
 Mer: [Deling](chapter:solids-and-holes#deling)
 
+### Hvordan deler jeg bare en del av en modell, for eksempel veggene i et hus uten taket?
+
+{{ui:split.title}} skjærer bare i det som er valgt, og planet går alltid helt gjennom. Er taket et eget objekt, velger du bare veggene og deler dem; taket forblir helt. Er begge i en gruppe, klikker du først på {{ui:editor.tool.ungroup}}.
+
+Er huset én enkelt kropp, skjærer du av taket først: sett {{ui:split.orientation}} til **Z**, flytt planet til rett under taket og del. Velg deretter bare den nederste delen og del den der du vil. Til et snitt nummer to på tvers av det første velger du begge halvdelene.
+
+Mer: [Deling](chapter:solids-and-holes#deling)
+
 ### Hvordan velger jeg hvilken halvdel av en deling som får tappene?
 
 Med {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} og {{ui:split.connectors.snaps}} står tappene, kanten, fjæren eller finnene alltid på halvdelen bak pilen på snittplanet (minushalvdelen), og hullene, forsenkningen, sporet eller slissen i halvdelen pilen peker mot (plushalvdelen). Klikk {{ui:split.swapSides}} i vinduet {{ui:split.title}} for å snu planet 180° på stedet — halvdelene bytter roller uten at snittet flytter seg. En svalehale bytter dem selv ved et snitt der minus-halvdelen har plass til flere av sporene enn pluss-halvdelen, som ved en del som er gjort tykkere på den ene siden av snittet; slik beholder hvert snitt tungene sine.
@@ -513,6 +533,12 @@ Mer: [Deling](chapter:solids-and-holes#deling)
 Ta {{ui:shape.loft}} fra formbiblioteket (under {{ui:library.section.vessels}}). Sett begge konturene til {{ui:loft.round}}, gi bunnen og toppen hver sin bredde og lengde (dine to diametre), still inn høyden og en {{ui:prop.loftWall}}, for eksempel 3 mm: kroppen blir et rør som er åpent i begge ender. {{ui:prop.loftTopWall}} gir toppen en egen vegg, forskyvningen og helningen av toppen heller den til siden, som for en helletut, og {{ui:prop.loftSegments}} bestemmer hvor rund den blir.
 
 Mer: [Loft](chapter:threads-and-mechanics#loft)
+
+### Hvordan får jeg et Voronoi-mønster på et egg som kan åpnes?
+
+Legg ut et {{ui:shape.egg}}, velg hengslede, skrudde, skyvbare, klikkbare eller knuste halvdeler under {{ui:prop.eggParts}}, og slå på {{ui:shell.openWall}} direkte i eggets innstillinger — {{ui:editor.tool.hollow}} trengs ikke siden halvdelene allerede er hule. Skjøtering, kobling, hengselledd, åpnetapp, flat bunn og snorhull forblir hele, og {{ui:shell.openWallSupportFree}} er på som standard for utskrift uten støtte.
+
+Mer: [Egg](chapter:shapes#egg)
 
 ### Hvordan endrer jeg en tekst etter at jeg har viklet den rundt en sylinder?
 
@@ -637,7 +663,7 @@ Mer: [Et lokk til et åpent legeme](chapter:edges-and-hollowing#et-lokk-til-et-a
 
 ### Lokkhengsler og låser: hvilken bør jeg velge?
 
-Blant hengsler under {{ui:lid.hingeStyle}} åpner {{ui:lid.hingeStyle.outside}} videst og støtter stiftløse {{ui:lid.hingeSnap}}-klips og delte lokk, {{ui:lid.hingeStyle.flush}} skjuler leddene i veggen (åpner ca. 140°), og {{ui:lid.hingeStyle.pivot}} lar et innfelt lokk svinge på sidepinner (ca. 95°). Blant låser under {{ui:lid.latchStyle}} trekker {{ui:lid.latchStyle.draw}} strammest til (best med {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} skrives ut rett på lokket uten løse deler, og klipslåser kan også skrives ut på plass med {{ui:lid.latchInPlace}}. Skriver du ut i PLA og åpner boksen ofte, velg {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} eller {{ui:lid.latchStyle.hook}}, som låser uten å bøye plast.
+Blant hengsler under {{ui:lid.hingeStyle}} åpner {{ui:lid.hingeStyle.outside}} videst og støtter stiftløse {{ui:lid.hingeSnap}}-klips og delte lokk, {{ui:lid.hingeStyle.flush}} skjuler leddene i veggen (åpner ca. 140°), og {{ui:lid.hingeStyle.pivot}} lar et innfelt lokk svinge på sidepinner (ca. 95°). På en liten boks klarer {{ui:lid.hingeDots}} seg uten en pinne som kan brekke: to knotter klikker inn i lokket. Blant låser under {{ui:lid.latchStyle}} trekker {{ui:lid.latchStyle.draw}} strammest til (best med {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} skrives ut rett på lokket uten løse deler, og klipslåser kan også skrives ut på plass med {{ui:lid.latchInPlace}}. Skriver du ut i PLA og åpner boksen ofte, velg {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} eller {{ui:lid.latchStyle.hook}}, som låser uten å bøye plast.
 
 Mer: [Et lokk til et åpent legeme](chapter:edges-and-hollowing#et-lokk-til-et-apent-legeme)
 

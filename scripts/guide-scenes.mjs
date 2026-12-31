@@ -588,6 +588,8 @@ scenes["print-check"] = async (ctx) => {
   await ctx.evaluate(`localStorage.setItem("layerling.printCheck", JSON.stringify({ nozzle: 0.4 })); true`);
   await ctx.click(ctx.t("editor.tool.printCheck"));
   await ctx.wait(6000);
+  // The thin walls are in the view already: hidden and shown again, the camera goes to them.
+  await ctx.click(`${ctx.t("printCheck.hide")}: ${ctx.t("printCheck.thin.title")}`);
   await ctx.click(`${ctx.t("printCheck.show")}: ${ctx.t("printCheck.thin.title")}`);
   await quiet(ctx, 3000);
   await ctx.shot("print-check");
@@ -1384,6 +1386,17 @@ scenes["egg"] = async (ctx) => {
   await ctx.reveal(ctx.t("prop.eggParts"));
   await quiet(ctx);
   await ctx.shot("egg");
+};
+// A hinged egg with an open Voronoi wall, open halves beside each other, its open-wall settings shown.
+scenes["egg-open-wall"] = async (ctx) => {
+  await freshEditor(ctx);
+  const hinged = await create(ctx, { kind: "egg", x: 0, z: 0, eggParts: "hinge", eggOpenWall: true, eggPointedCeiling: false, color: "#e8b84a" });
+  await ctx.wait(3000);
+  await select(ctx, [hinged]);
+  await frameSelection(ctx);
+  await ctx.reveal(ctx.t("shell.openWall"));
+  await quiet(ctx);
+  await ctx.shot("egg-open-wall");
 };
 // The nine sections of the profile bar in two rows, their front ends to the viewer; the slotted one shows its settings.
 scenes["profile-bar"] = async (ctx) => {

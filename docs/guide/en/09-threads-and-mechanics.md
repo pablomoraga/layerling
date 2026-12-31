@@ -147,17 +147,25 @@ The {{ui:bentTube.profileUChannel}} profile is an open channel for an LED strip,
 
 ![A U channel round a bend, and in front of it its lid, upside down as it is printed. The Snap-on lid switch in the settings is on.](shot:u-channel-lid)
 
+For a round pipe with a round opening, {{ui:prop.bellEnd}} widens the start, the end or both into a push-fit socket for another pipe of the same outside diameter, with {{ui:prop.bellDepth}}, {{ui:prop.bellClearance}} (starting from your printer's measured play) and a 45° stop cone inside. The bell sits within the straight end piece, and when {{ui:prop.tubeBoreHole}} is enabled its wider bore cuts along with the hole. Standing a bell down on the build plate needs no supports because the inner cone is 45° (a bell on top prints too); test-print a short piece first to verify the fit, and note that printed push-fit joints are not guaranteed airtight.
+
 ## Pipe fittings
 
-A {{ui:shape.pipeFitting}} connects pipes or hoses for exhaust, dust collection and adapters without assembling separate tubes. Under {{ui:prop.pipeFittingType}} you choose {{ui:pipeFitting.type.elbow}} (15° to 90°, two ends), {{ui:pipeFitting.type.tee}} (90° branch, three ends) or {{ui:pipeFitting.type.wye}} (30° to 60° branch, three ends).
+A {{ui:shape.pipeFitting}} connects pipes or hoses for exhaust, dust collection and adapters without assembling separate tubes. Under {{ui:prop.pipeFittingType}} you choose {{ui:pipeFitting.type.elbow}} (15° to 180°, two ends), {{ui:pipeFitting.type.coupler}} (two straight ends on one axis), {{ui:pipeFitting.type.tee}} (90° branch, three ends) or {{ui:pipeFitting.type.wye}} (30° to 60° branch, three ends).
 
 ![An elbow with two different pipe sizes and a wye with three sizes on the build plate, with the pipe fitting settings on the right.](shot:pipe-fitting)
+
+An {{ui:pipeFitting.type.elbow}} bends up to 180°: with {{ui:prop.pipeFittingAngle}} at 180° it is a U-bend, both openings facing down. {{ui:prop.pipeFittingEndACentre}} and {{ui:prop.pipeFittingEndBCentre}} set how far an opening lies from the centre of the bend, for example 305 mm for a 12-inch drop. The centre is the point where the two axes cross; past 90° it is level with the highest point of the bend's centre line. A straight pipe fills the distance, and the end keeps its own length.
+
+On a {{ui:pipeFitting.type.coupler}}, End A sits at the bottom and End B at the top on one straight axis — making a coupler (two sockets), reducer (two sizes), extension (socket and spigot) or inner connector (two spigots) from the same rules. {{ui:prop.pipeFittingMiddleLength}} (0 to 200 mm, default 0) adds a straight piece between the two ends' cones; at 0, two equal sockets share one middle stop that prints at 45° on both sides.
+
+On a {{ui:pipeFitting.type.tee}} or {{ui:pipeFitting.type.wye}}, switching on {{ui:prop.pipeFittingCurvedBranch}} curves the branch smoothly out of the run instead of meeting straight — like a sanitary tee (leaving at 60° and sweeping to 90°) or a long-sweep wye (leaving at 45° and sweeping to 60°–90°, 90° by default). {{ui:prop.pipeFittingBendRadius}} then controls the curve just as on an elbow.
 
 End A stands at the bottom with its rim flat on the build plate, End B is the outlet of an elbow or the top of a tee and wye, and End C is the branch. For each end you pick {{ui:pipeFitting.connection.socket}} (socket, with an internal 45° stop ledge) or {{ui:pipeFitting.connection.spigot}} (spigot). Combining one of each on an elbow gives a street elbow that plugs directly into the next fitting.
 
 Measure carefully before typing the diameter: for {{ui:pipeFitting.connection.socket}}, enter the **outside diameter** of the pipe that goes in; for {{ui:pipeFitting.connection.spigot}}, enter the **inside diameter** of the pipe or fitting it goes into. {{ui:prop.pipeFittingClearance}} adds push-fit play per side (starting from your printer's measured play), and {{ui:prop.pipeFittingWall}} sets one uniform wall thickness everywhere. The line under the settings shows the smallest free passage.
 
-Print the fitting standing upright on End A. A 45° wye prints without supports; the horizontal branch of a tee and the outside of a 90° elbow need supports. Test-print one short end first to check the fit before printing a large fitting. PLA softens near warm or hot exhaust, so use PETG, ABS or ASA where air gets warm. Printed push-fit joints are not guaranteed to be airtight or safe for fumes — always check the joints and seal them with tape where needed.
+Print the fitting standing upright on End A. A 45° wye prints without supports; the horizontal branch of a tee and the outside of a 90° elbow need supports. {{ui:pipeFitting.testRings}} in its settings puts a ring 8 mm high on the plate for each end, with the same diameters and clearance: print these first and try them on your pipes before you print a large fitting. PLA softens near warm or hot exhaust, so use PETG, ABS or ASA where air gets warm. Printed push-fit joints are not guaranteed to be airtight or safe for fumes — always check the joints and seal them with tape where needed.
 
 ## Loft
 
@@ -349,9 +357,9 @@ If the joiner's pegs would take slots you want to use, the {{ui:shape.skadisEdge
 
 ### Slot back and peg
 
-The {{ui:shape.skadisRail}} and the {{ui:shape.skadisRailPeg}} are for the other common kind of wall, on a 25 mm grid, where parts slide down onto round pegs instead of hooking into slots. The back is a plate with upright slots in its back face, 25 mm apart and centred, as many as its width holds; the line under the width says how many. Each slot is open at the bottom, 15.3 mm wide at the back face, widens at 45° to 20.3 mm and is 5 mm deep, with a round stop 12.5 mm below the top edge, so the part is set on the pegs from above and hangs on them. {{ui:prop.skadisRailSlot}} sets the slots' kind. {{ui:skadis.railSlotRound}} is the slot above, for round pegs such as the {{ui:shape.skadisRailPeg}}; such a wall's own pegs fit too, the older ones with a dimple and the newer ones with snaps, and they slide in and out freely because the slot has no click. {{ui:skadis.railSlotOctagon}} is for walls whose own pegs are eight-sided: 13.75 mm wide at the back face, 17 mm inside and 2.5 mm deep, with an eight-sided stop. {{ui:prop.skadisRailDepth}} is the plate's thickness, at least 6.5 mm. Put what it should hold against its front and group the two, as with the hook.
+The {{ui:shape.skadisRail}} and the {{ui:shape.skadisRailPeg}} are for the other common kind of wall, on a 25 mm grid, where parts slide down onto round pegs instead of hooking into slots. The back is a plate with upright slots in its back face, 25 mm apart and centred, as many as its width holds; the line under the width says how many. Each slot is open at the bottom, 15.3 mm wide at the back face, widens at 45° to 20.3 mm and is 4.15 mm deep, with a round stop 12.5 mm below the top edge, so the part is set on the pegs from above and hangs on them. {{ui:prop.skadisRailSlot}} sets the slots' kind. {{ui:skadis.railSlotRound}} is the slot above, for round pegs such as the {{ui:shape.skadisRailPeg}}; such a wall's own pegs fit too, the older ones with a dimple and the newer ones with snaps, and they slide in and out freely because the slot has no click. {{ui:skadis.railSlotOctagon}} is for walls whose own pegs are eight-sided: 13.75 mm wide at the back face, 17 mm inside and 2.5 mm deep, with an eight-sided stop. {{ui:prop.skadisRailDepth}} is the plate's thickness, at least 6.5 mm. Put what it should hold against its front and group the two, as with the hook.
 
-The {{ui:shape.skadisRailPeg}} has one size, 20 mm across and 4.8 mm tall, with a countersunk hole for a 4 mm screw: screw it to a wall or a plank, or use the pegs of such a wall. Print the back lying on its front, the slots facing up, and the peg standing on its neck; neither needs supports.
+The {{ui:shape.skadisRailPeg}} has one size, 20 mm across and 3.95 mm tall, with a countersunk hole for a 4 mm screw: screw it to a wall or a plank, or use the pegs of such a wall. Print the back lying on its front, the slots facing up, and the peg standing on its neck; neither needs supports.
 
 ### openGrid
 
@@ -420,6 +428,8 @@ When {{ui:prop.hingeAngle}} folds the leaves into each other for the current siz
 As on the lid's hinge, {{ui:prop.hingeTeardrop}} gives the bores a 45° point on top, so they do not sag when the hinge prints lying flat. The point always faces up, also with the front leaf folded by {{ui:prop.hingeAngle}}, and leaves at least 0.8 mm of the knuckle above it; with a large pin in a small knuckle it starts a little lower. It works with every style but {{ui:hinge.styleCone}}, which has no bore, and {{ui:hinge.styleSnap}}, whose clips are open on top. For a piece of filament as the pin, choose {{ui:prop.hingePinless}}, set the {{ui:prop.hingePinDiameter}} to your filament (1.75 mm) and switch on {{ui:prop.hingePinTight}}: the back leaf's bores are then only half the clearance (at least 0.05 mm) per side larger than the pin, so it sits tight there and does not slide out, and the front leaf turns on it with the full clearance, the same rule as on the lid's hinge. If the filament will not go in, raise the {{ui:prop.hingeClearance}}.
 
 Scaling a hinge with {{ui:inspector.keepProportions}} scales the pin, leaf thickness, cone, corner rounding and knuckle width along, and keeps the play.
+
+For the lid of a small box you need no hinge shape: the {{ui:editor.tool.lid}} tool makes one that turns on two dots instead of a pin (tick {{ui:lid.hingeDots}}). See [A lid for an open body](chapter:edges-and-hollowing#a-lid-for-an-open-body).
 
 ## Folding handle
 
@@ -527,13 +537,19 @@ The {{ui:shape.linearRail}} is a miniature rail true to size, MGN9 or MGN12, and
 
 ![A linear rail with its carriage in the shape library.](shot:linear-rail)
 
-Drag the carriage along the rail; it goes with the rail when you move or turn that. Switch {{ui:linearRail.carriage}} off, and it lies beside the rail as a body of its own, which you can also use without a rail. C is the short carriage, H the long one.
+Drag the carriage ({{ui:shape.linearCarriage}}) along the rail; it goes with the rail when you move or turn that. Switch {{ui:linearRail.carriage}} off, and it lies beside the rail as a body of its own, which you can also use without a rail. C is the short carriage, H the long one.
 
 Make the rail or the carriage a hole and group it with your part, and it cuts its own place. {{ui:stepperMotor.clearance}} adds room, and {{ui:stepperMotor.screwReach}} takes the screw holes on through your part: the rail's behind it, the carriage's upwards.
 
 Printed, the carriage slides on a printed rail: two wedges in its slot sit in the ball grooves. {{ui:linearCarriage.slotGap}} is the room between them, 0.2 mm to start with: choose more if it sticks, less if it is loose. Print the carriage standing as it is, without supports. For a clean bridge over its slot, set the bridge flow to 1.6 and the bridge speed to 10 mm/s in Bambu Studio. These values were tried with PETG and a 0.4 mm nozzle on a Bambu Lab P2S.
 
 ![The carriage standing on the plate as it is printed, its slot at the bottom.](still:linear-carriage-print)
+
+### Fans
+
+The {{ui:shape.fan}} is a true-to-size solid model for fitting a fan duct, a mount or a case around: a spiral casing with its front nozzle and mounting lugs for radial blowers, or a square frame for axial fans, with the inlet, hub, outlet and mounting holes drawn on its faces. Choose from 16 sizes under {{ui:fan.fan}}: five radial blowers (5015, 5015 with wide outlet, 5020, 4020 and the square 4010) and eleven axial fans (25 × 10, 30 × 10, 40 × 10, 40 × 20, 50 × 15, 50 × 20, 60 × 15, 60 × 25, 80 × 25, 92 × 25 and 120 × 25 mm). The mounting holes sit in the lugs or the four corners at their true diameters and spacing (two holes on 5015 and 5020, three on 4020, four on the square 4010 and every axial fan). The dimensions come from published drawings and measured fans; another maker's fan can differ slightly, so measure yours before you print.
+
+Because the body is solid, switching it to {{ui:inspector.hole}} and combining it with your part via {{ui:editor.tool.group}} cuts a clean pocket for the fan. {{ui:fan.clearance}} adds extra room on every side of the body and the air openings — 0.2 to 0.5 mm for a printed part — while the screw holes keep their diameter and position. Set {{ui:fan.inletReach}} to carry the air inlet up through a wall, {{ui:fan.outletReach}} to carry the outlet out of a blower's front nozzle or down from an axial fan's underside, and {{ui:fan.screwReach}} to carry the screw holes through both faces — each a little more than the wall thickness. At 0 they stay drawn on the fan. Any change rebuilds the fan where it stands.
 
 ## Counterbore and countersink
 

@@ -39,6 +39,10 @@ export const SETTING_PICTURE_IDS = [
   "slope-angle",
   "torus-hollow",
   "knurl-chamfer",
+  "egg-open-wall",
+  "bell-end",
+  "curved-branch",
+  "centre-to-opening",
 ] as const;
 
 export type SettingPictureId = (typeof SETTING_PICTURE_IDS)[number];
@@ -86,6 +90,12 @@ export const PROPERTY_PICTURE: Partial<Record<string, SettingPictureId>> = {
   hingeClearance: "clearance",
   shelfConnectorClearance: "clearance",
   pipeFittingClearance: "clearance",
+  bellClearance: "clearance",
+  bellEnd: "bell-end",
+  bellDepth: "bell-end",
+  pipeFittingCurvedBranch: "curved-branch",
+  pipeFittingEndACentre: "centre-to-opening",
+  pipeFittingEndBCentre: "centre-to-opening",
   pipeClampPlay: "clearance",
   teeth: "gear-teeth",
   gearModule: "gear-teeth",
@@ -107,6 +117,7 @@ export const PROPERTY_PICTURE: Partial<Record<string, SettingPictureId>> = {
   wedgeAngle: "slope-angle",
   torusHollow: "torus-hollow",
   knurlChamfer: "knurl-chamfer",
+  eggOpenWall: "egg-open-wall",
 };
 
 export function settingPictureFor(propertyId: string | undefined): SettingPictureId | undefined {
@@ -130,10 +141,13 @@ export const DEFAULT_PROPERTY_HINT_KEYS: Partial<Record<string, MessageKey>> = {
   cornerSeparate: "prop.cornerSeparateHint",
   endsSeparate: "prop.endsSeparateHint",
   boxFrame: "prop.boxFrameHint",
+  boxFrameEven: "prop.boxFrameEvenHint",
   boxFrameInnerLinked: "prop.boxFrameInnerLinkedHint",
   boxFrameInnerEach: "prop.boxFrameInnerEachHint",
   boxFrameInnerRadius: "prop.boxFrameInnerRadiusHint",
   boxFrameInnerTop: "prop.boxFrameInnerRadiusHint",
+  boxFrameInnerFront: "prop.boxFrameInnerRadiusHint",
+  boxFrameInnerSide: "prop.boxFrameInnerRadiusHint",
   cylinderAngle: "prop.cylinderAngleHint",
   sectorAngle: "prop.sectorAngleHint",
   torusRingAngle: "prop.torusRingAngleHint",
@@ -312,8 +326,10 @@ export const DEFAULT_PROPERTY_HINT_KEYS: Partial<Record<string, MessageKey>> = {
   shelfConnectorBaseScrews: "prop.shelfConnectorBaseScrewsHint",
   shelfConnectorSideScrews: "prop.shelfConnectorSideScrewsHint",
   pipeFittingType: "prop.pipeFittingTypeHint",
+  pipeFittingCurvedBranch: "prop.pipeFittingCurvedBranchHint",
   pipeFittingAngle: "prop.pipeFittingAngleHint",
   pipeFittingBendRadius: "prop.pipeFittingBendRadiusHint",
+  pipeFittingMiddleLength: "prop.pipeFittingMiddleLengthHint",
   pipeFittingClearance: "prop.pipeFittingClearanceHint",
   pipeFittingWall: "prop.pipeFittingWallHint",
   pipeFittingEndADiameter: "prop.pipeFittingDiameterSocketHint",
@@ -322,9 +338,14 @@ export const DEFAULT_PROPERTY_HINT_KEYS: Partial<Record<string, MessageKey>> = {
   pipeFittingEndAConnection: "prop.pipeFittingConnectionHint",
   pipeFittingEndBConnection: "prop.pipeFittingConnectionHint",
   pipeFittingEndCConnection: "prop.pipeFittingConnectionHint",
+  pipeFittingEndACentre: "prop.pipeFittingCentreHint",
+  pipeFittingEndBCentre: "prop.pipeFittingCentreHint",
   pipeFittingEndALength: "prop.pipeFittingLengthHint",
   pipeFittingEndBLength: "prop.pipeFittingLengthHint",
   pipeFittingEndCLength: "prop.pipeFittingLengthHint",
+  bellEnd: "prop.bellEndHint",
+  bellDepth: "prop.bellDepthHint",
+  bellClearance: "prop.bellClearanceHint",
   honeycombCellSize: "prop.honeycombCellSizeHint",
   honeycombWallThickness: "prop.honeycombWallThicknessHint",
   honeycombFrameWidth: "prop.honeycombFrameWidthHint",
@@ -511,6 +532,11 @@ export const DEFAULT_PROPERTY_HINT_KEYS: Partial<Record<string, MessageKey>> = {
   towerFace: "prop.towerFaceHint",
   towerEnd: "prop.towerEndHint",
   towerPlay: "prop.towerPlayHint",
+  panelScaleType: "prop.panelScaleTypeHint",
+  panelScaleAngle: "prop.panelScaleAngleHint",
+  panelScaleSteps: "prop.panelScaleStepsHint",
+  panelScaleMinor: "prop.panelScaleMinorHint",
+  panelScaleArc: "prop.panelScaleArcHint",
 };
 
 export function defaultPropertyHintKey(propertyId: string | undefined): MessageKey | undefined {
@@ -575,7 +601,12 @@ export function inlineHelpCardFor(hit: Element | null): InlineSettingCard | null
   const direct = settingCardOf(hit);
   if (direct) return direct;
   if (!hit) return null;
-  const row = hit.closest(".range-property, .select-property, .check-property, .text-property, .edge-modifier-field, .edge-modifier-check");
+  const label = hit.closest("label");
+  if (label) {
+    const namedInLabel = label.querySelector<HTMLElement>(`[${SETTING_CARD_TEXT}]`);
+    if (namedInLabel) return readInlineCard(namedInLabel);
+  }
+  const row = hit.closest(".range-property, .select-property, .check-property, .text-property, .edge-modifier-field, .edge-modifier-check, .split-position-control, .mesh-compare-check, .icon-tag-width");
   if (!row) return null;
   const named = row.querySelector<HTMLElement>(`[${SETTING_CARD_TEXT}]`);
   return named ? readInlineCard(named) : null;

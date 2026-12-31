@@ -21,7 +21,7 @@ import { hingeScaledPatch } from "@/lib/hingeGeometry";
 import { textShrinkPatch } from "@/lib/nameTag";
 import type { ShapeUpdatePatch } from "@/lib/editorMeshCore";
 import { scaledSlopePatch } from "@/lib/edgeTreatmentHistory";
-import { footprintFollowerPatch, keptProportionsPatch, scaledHorizontalShapePatch, worldBoxOfShapes } from "@/lib/scaleByPercent";
+import { footprintFollowerPatch, keptProportionsPatch, pipeClampScaledPatch, scaledHorizontalShapePatch, worldBoxOfShapes } from "@/lib/scaleByPercent";
 import { boxFrameHeightFollowerPatch } from "@/lib/boxFrame";
 import { POSITION_TYPED_LIMIT } from "@/lib/workplaneSettings";
 import { heightPatchKeepingBase, shapeIsTurned } from "@/lib/rotationPivot";
@@ -33,6 +33,7 @@ import type { WorkplaneShape } from "@/types/layerling";
 import { directionIsOwnShapeAxis } from "@/lib/geometryRotation";
 import { isBakedShelfConnector, shelfConnectorScaledPatch, shelfConnectorSizedPatch } from "@/lib/shelfConnector";
 import { isBakedPipeFitting, pipeFittingScaledPatch, pipeFittingSizedPatch } from "@/lib/pipeFittingPlan";
+import { tubeBellSizedPatch, tubeHasActiveBell } from "@/lib/tubeBell";
 import { isBakedTurningKnob, turningKnobScaledPatch, turningKnobSizedPatch } from "@/lib/turningKnob";
 import { threadFootprintPatch } from "@/lib/threadGeometry";
 import { measuredShapeExtent, measuredShapesExtent, projectShapeExtent, quaternionForShape, shapeCenter } from "@/components/workplane/ViewportOverlays";
@@ -127,11 +128,12 @@ function isParametricSized(shape: WorkplaneShape) {
     || isParametricEgg(shape)
     || isParametricLatch(shape)
     || isParametricShapedCylinder(shape)
-    || ((shape.kind === "bearing" || shape.kind === "pulley" || shape.kind === "turningKnob" || shape.kind === "shelfConnector" || shape.kind === "pipeFitting") && !shape.importedMesh && !shape.cadBrep && !shape.groupedShapes?.length);
+    || ((shape.kind === "bearing" || shape.kind === "pulley" || shape.kind === "turningKnob" || shape.kind === "shelfConnector" || shape.kind === "pipeFitting") && !shape.importedMesh && !shape.cadBrep && !shape.groupedShapes?.length)
+    || ((shape.kind === "tube" || shape.kind === "ring") && tubeHasActiveBell(shape));
 }
 
 /** Whether `patch` already carries own parametric settings (from Inspector/MCP) rather than a pure box-size request. */
-function hasOwnParametricSetting(shape: WorkplaneShape, patch: Partial<WorkplaneShape>) {
+export function hasOwnParametricSetting(shape: WorkplaneShape, patch: Partial<WorkplaneShape>) {
   const keys = Object.keys(patch);
   if (shape.kind === "brick") return keys.some((key) => key.startsWith("brick"));
   if (shape.kind === "braille") return keys.some((key) => key.startsWith("braille"));
@@ -143,6 +145,7 @@ function hasOwnParametricSetting(shape: WorkplaneShape, patch: Partial<Workplane
   if (shape.kind === "turningKnob") return keys.some((key) => key.startsWith("turningKnob") || key === "centerHoleSize" || key.startsWith("bore"));
   if (shape.kind === "shelfConnector") return keys.some((key) => key.startsWith("shelfConnector"));
   if (shape.kind === "pipeFitting") return keys.some((key) => key.startsWith("pipeFitting"));
+  if (shape.kind === "tube" || shape.kind === "ring") return keys.some((key) => key.startsWith("bell"));
   return false;
 }
 
@@ -166,7 +169,7 @@ function brickAxisIsFixed(shape: WorkplaneShape, axis: "width" | "depth" | "heig
 export function builtDraft(shape: WorkplaneShape, patch: Partial<WorkplaneShape>): WorkplaneShape {
   const sizedPatch = fittedParametricBoxPatch(shape, patch);
   const draft = { ...shape, ...sizedPatch } as WorkplaneShape;
-  return isParametricPipeClamp(shape) || isParametricClampedSkadis(draft) || shape.kind === "gridfinity" || shape.kind === "thread" ? canonicalizeShape(draft) : draft;
+  return isParametricSized(shape) || isParametricPipeClamp(shape) || isParametricClampedSkadis(draft) || shape.kind === "gridfinity" || shape.kind === "thread" ? canonicalizeShape(draft) : draft;
 }
 
 /** An egg's size along one of its own axes when it is asked to be `next` there. */
@@ -719,8 +722,18 @@ export function patchWithResizeAnchor(
   if (axis === "height") {
     const keep = anchor?.shapeId === shape.id && anchor.pressedY === "bottom" ? "top" : "bottom";
     // A turned body grows along its own up axis from the middle of its base, as with the handle; keeping only its
-    // lowest point at the same height let the base slide along a sloped face (#808).
-    if (shapeIsTurned(shape)) return heightPatchKeepingBase(shape, patch, keep === "top" ? "top" : "base");
+    // lowest point at the same height let the base slide along a sloped face (#808). When height also changes width
+    // or depth (e.g. a 3D shelf connector) on a body resting on the plate, keep its lowest point on the plate too.
+    if (shapeIsTurned(shape)) {
+      const kept = heightPatchKeepingBase(shape, patch, keep === "top" ? "top" : "base");
+      const draft = builtDraft(shape, kept);
+      const coupledAcross = Math.abs(shapeWidth(draft) - shapeWidth(shape)) > 1e-6 || Math.abs(shapeDepth(draft) - shapeDepth(shape)) > 1e-6;
+      if (coupledAcross && keep !== "top") {
+        const frame = selectionFrameForShapes([shape], [shape.id]);
+        if (frame && restsAt(frame, restHeights)) return patchWithPreservedWorldBottom(shape, kept);
+      }
+      return kept;
+    }
     return patchWithPreservedWorldYEdge(shape, patch, keep);
   }
 
@@ -1318,10 +1331,11 @@ function resizeShapeFromFrameHandleBox(
     if (signs.x) nextWidth = clampAxis(frame.xAxis, nextWidth);
     if (signs.z) nextDepth = clampAxis(frame.zAxis, nextDepth);
   }
+  let preScaledTurningKnob: Partial<WorkplaneShape> | null = null;
   if (isParametricTurningKnob(shape) && (signs.x || signs.z)) {
     if (!lying) {
       const fitted = uniformScale !== 1
-        ? turningKnobScaledPatch(shape, nextWidth / Math.max(MIN_SHAPE_SIZE, width), nextDepth / Math.max(MIN_SHAPE_SIZE, depth), uniformScale)
+        ? (preScaledTurningKnob = turningKnobScaledPatch(shape, nextWidth / Math.max(MIN_SHAPE_SIZE, width), nextDepth / Math.max(MIN_SHAPE_SIZE, depth), uniformScale))
         : turningKnobSizedPatch(shape, { ...(signs.x ? { width: nextWidth } : {}), ...(signs.z ? { depth: nextDepth } : {}) });
       if (typeof fitted.width === "number") nextWidth = fitted.width;
       if (typeof fitted.depth === "number") nextDepth = fitted.depth;
@@ -1335,7 +1349,7 @@ function resizeShapeFromFrameHandleBox(
         scales[ownX] = nextWidth / Math.max(MIN_SHAPE_SIZE, width);
         scales[ownZ] = nextDepth / Math.max(MIN_SHAPE_SIZE, depth);
         scales[ownY] = uniformScale;
-        fitted = turningKnobScaledPatch(shape, scales.width, scales.depth, scales.height);
+        fitted = preScaledTurningKnob = turningKnobScaledPatch(shape, scales.width, scales.depth, scales.height);
       } else {
         const wanted: Partial<WorkplaneShape> = {};
         if (ownX && signs.x) wanted[ownX] = nextWidth;
@@ -1602,11 +1616,12 @@ function resizeShapeFromFrameHandleBox(
       staysRoundWhenSized(shape),
       uniformScale !== 1,
       altKey,
+      preScaledTurningKnob,
     ));
   }
   const scaleX = nextWidth / Math.max(MIN_SHAPE_SIZE, width);
   const scaleZ = nextDepth / Math.max(MIN_SHAPE_SIZE, depth);
-  const proportionalFollow = uniformScale !== 1 ? keptProportionsPatch(shape, scaleX, scaleZ, uniformScale) : {};
+  const proportionalFollow = preScaledTurningKnob ?? (uniformScale !== 1 ? keptProportionsPatch(shape, scaleX, scaleZ, uniformScale) : {});
   if (shapeHasTaper(shape)) {
     const scaled = scaledHorizontalShapePatch(shape, scaleX, scaleZ);
     return anchorBuiltHorizontal(patchWithUniformHeightScale(shape, {
@@ -1695,8 +1710,9 @@ export function resizeKeepingProportionsFromHeight(
     }
     if (isParametricPipeFitting(startShape)) {
       const minPf = pipeFittingSizedPatch(startShape, { width: MIN_SHAPE_SIZE, depth: MIN_SHAPE_SIZE, height: MIN_SHAPE_SIZE });
-      // Depth is fixed (outer diameter) and holds nothing back.
-      return Math.max((minPf.height ?? startShape.height) / startShape.height, (minPf.width ?? shapeWidth(startShape)) / shapeWidth(startShape));
+      // Depth is fixed (outer diameter) and holds nothing back; a coupler's width is fixed too.
+      const widthRatio = startShape.pipeFittingType === "coupler" ? 0 : (minPf.width ?? shapeWidth(startShape)) / shapeWidth(startShape);
+      return Math.max((minPf.height ?? startShape.height) / startShape.height, widthRatio);
     }
     if (isParametricThread(startShape)) {
       const minThread = threadFootprintPatch({ ...startShape, width: MIN_SHAPE_SIZE, depth: MIN_SHAPE_SIZE });
@@ -2198,6 +2214,19 @@ export function resizeShapeAlongFrameNormal(
       return sizedPatchKeepingBase(shape, resizeShapeAlongFrameNormalBox(shape, frame, mapped, resizingFromBottom), own !== "height");
     }
   }
+  if ((shape.kind === "tube" || shape.kind === "ring") && tubeHasActiveBell(shape)) {
+    const own = ownMeasureAlong(shape, frame.yAxis);
+    if (own) {
+      const mapped = mappedParametricFrameHeight(
+        frame,
+        ownAxisSize(shape, own),
+        nextFrameHeight,
+        (asked) => (tubeBellSizedPatch(shape, { [own]: asked })[own] as number | undefined) ?? asked,
+        () => (tubeBellSizedPatch(shape, { [own]: MIN_SHAPE_SIZE })[own] as number | undefined) ?? MIN_SHAPE_SIZE,
+      );
+      return pulleySizedPatch(shape, resizeShapeAlongFrameNormalBox(shape, frame, mapped, resizingFromBottom, alone));
+    }
+  }
   if (isParametricThread(shape)) {
     const own = ownMeasureAlong(shape, frame.yAxis);
     if (own === "width" || own === "depth") {
@@ -2576,8 +2605,33 @@ export function scaleSelectionItems(
         patch: { ...draft, elevation: cleanNearZero(clamp((draft.elevation ?? 0) + delta, MIN_ELEVATION, MAX_ELEVATION), 0.0005) },
       };
     }
+    if (
+      isParametricPipeClamp(item.startShape)
+      && proportional
+      && !ownHeightStays
+      && Math.abs(itemUniformScale - 1) > 1e-9
+    ) {
+      const clampScaled = pipeClampScaledPatch(item.startShape, itemUniformScale, sized(item.startShape.height * itemUniformScale));
+      const draft: Partial<WorkplaneShape> = {
+        ...clampScaled,
+        x: cleanNearZero(nextItemCenter.x, 0.0005),
+        z: cleanNearZero(nextItemCenter.z, 0.0005),
+        elevation: cleanNearZero(nextItemCenter.y - (clampScaled.height ?? item.startShape.height) / 2, 0.0005),
+      };
+      const startBottom = worldBoxOfShapes([item.startShape]).min.y;
+      const wantedBottom = heightAnchor + (startBottom - heightAnchor) * itemUniformScale;
+      const delta = wantedBottom - worldBoxOfShapes([builtDraft(item.startShape, draft)]).min.y;
+      return {
+        id: item.id,
+        patch: { ...draft, elevation: cleanNearZero(clamp((draft.elevation ?? 0) + delta, MIN_ELEVATION, MAX_ELEVATION), 0.0005) },
+      };
+    }
     const width = sized(shapeWidth(item.startShape) * Math.abs(nextX.scale));
-    const depth = sized(shapeDepth(item.startShape) * Math.abs(nextZ.scale));
+    const depth = isParametricOpenGrid(item.startShape)
+      ? shapeDepth(item.startShape)
+      : isParametricSkadisHolder(item.startShape) && proportional
+        ? sized(skadisDepthForHolder(skadisHolderDepth(shapeDepth(item.startShape), item.startShape.skadisClearance) * Math.abs(nextZ.scale), item.startShape.skadisClearance))
+        : sized(shapeDepth(item.startShape) * Math.abs(nextZ.scale));
     const actualScaleX = width / Math.max(MIN_SHAPE_SIZE, shapeWidth(item.startShape));
     const actualScaleZ = depth / Math.max(MIN_SHAPE_SIZE, shapeDepth(item.startShape));
     const box: Partial<WorkplaneShape> = {
@@ -2704,6 +2758,8 @@ export function turnedItemScalePatch(
   proportional?: boolean,
   /** True for Alt / Grow from the centre: keep the body's centre on heightAnchor instead of predicting bottom from uniformScale. */
   centred = false,
+  /** Pre-clamped proportional patch already computed from the un-clamped drag ratios (turningKnob). */
+  preScaledPatch?: Partial<WorkplaneShape> | null,
 ): Partial<WorkplaneShape> {
   const turn = quaternionForShape(shape);
   const stretch = (own: THREE.Vector3) => {
@@ -2739,6 +2795,20 @@ export function turnedItemScalePatch(
   const eggScaled = isParametricEgg(shape) && (proportionalAll || (!frame.lying && innerFollow && Math.abs(uniformScale - 1) > 1e-9))
     ? eggScaledPatch(shape, proportionalAll ? widthScale : uniformScale)
     : null;
+  const pipeClampScaled = isParametricPipeClamp(shape) && innerFollow && (proportionalAll || Math.abs(uniformScale - 1) > 1e-9)
+    ? pipeClampScaledPatch(shape, proportionalAll ? widthScale : uniformScale, height)
+    : null;
+  const innerPatch = preScaledPatch ?? (innerFollow ? keptProportionsPatch(shape, actualScaleX, actualScaleZ, actualScaleY) : {});
+  const rawPatch: Partial<WorkplaneShape> = {
+    ...scaledHorizontalShapePatch(shape, actualScaleX, actualScaleZ),
+    ...(height !== shape.height ? { height, ...boxFrameHeightFollowerPatch(shape, height) } : {}),
+    ...innerPatch,
+    x: center.x,
+    z: center.z,
+    elevation: center.y - (innerPatch.height ?? height) / 2,
+  };
+  const innerPreScaled = (shape.kind === "turningKnob" || shape.kind === "shelfConnector" || shape.kind === "pipeFitting" || shape.kind === "shapedCylinder")
+    && hasOwnParametricSetting(shape, innerPatch);
   const patch: Partial<WorkplaneShape> = eggScaled
     ? {
         ...eggScaled,
@@ -2746,14 +2816,16 @@ export function turnedItemScalePatch(
         z: center.z,
         elevation: center.y - (eggScaled.height ?? height) / 2,
       }
-    : pulleySizedPatch(shape, {
-        ...scaledHorizontalShapePatch(shape, actualScaleX, actualScaleZ),
-        ...(height !== shape.height ? { height, ...boxFrameHeightFollowerPatch(shape, height) } : {}),
-        ...(innerFollow ? keptProportionsPatch(shape, actualScaleX, actualScaleZ, actualScaleY) : {}),
-        x: center.x,
-        z: center.z,
-        elevation: center.y - height / 2,
-      });
+    : pipeClampScaled
+      ? {
+          ...pipeClampScaled,
+          x: center.x,
+          z: center.z,
+          elevation: center.y - (pipeClampScaled.height ?? height) / 2,
+        }
+      : innerPreScaled
+        ? rawPatch
+        : pulleySizedPatch(shape, rawPatch);
   const axis = heightHoldAxis(frame);
   const bottomOf = (body: WorkplaneShape) => (axis.y === 1 ? worldBoxOfShapes([body]).min.y : measuredShapesExtent([body], axis, axis, axis, new THREE.Vector3()).min.x);
   const centerOf = (body: WorkplaneShape) => {

@@ -96,7 +96,7 @@ Mai mult: [Instalarea ca aplicație](chapter:offline-and-install#installing-as-a
 
 ### Funcționează layerling fără internet?
 
-Da, după prima vizită pornește fără rețea, cel mai bine instalat ca aplicație — odată ce copia offline a fost salvată în fundal, și nucleul CAD rămâne pe computerul tău. Doar seturile de caractere japoneze și chinezești și imaginile ghidului se descarcă la nevoie.
+Da, după prima vizită pornește fără rețea, cel mai bine instalat ca aplicație — odată ce copia offline a fost salvată în fundal, și nucleul CAD rămâne pe computerul tău. Doar seturile de caractere japoneze și chinezești și imaginile ghidului se descarcă la nevoie. Dintre limbile interfeței, copia offline conține engleza și pe cele pe care le folosești aici; alege alta o dată cât timp ești conectat și funcționează și ea offline.
 
 Mai mult: [Instalarea ca aplicație](chapter:offline-and-install#installing-as-an-app)
 
@@ -390,11 +390,23 @@ Un grup redimensionat întinde tot ce conține, ca și cum ar fi desenat pe cauc
 
 Mai mult: [Redimensionarea unui grup: păstrarea găurilor și a pieselor mici](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
 
+### De ce se mărește coada de rândunică atunci când o transform în gaură?
+
+Pentru ca cealaltă jumătate să poată aluneca înăuntru: ca gaură, o {{ui:shape.dovetail}} crește pe fiecare latură cu valoarea {{ui:prop.dovetailClearance}}, la început 0,2 mm. Lățimea și lungimea afișate rămân cele ale solidului. La fel se comportă și {{ui:shape.profileBar}}. Dacă vrei doar un trapez, setează {{ui:prop.dovetailClearance}} la 0, iar gaura va fi exact cât solidul. Dacă piesa se află într-un grup, deschide-l cu {{ui:group.edit}} și selectează piesa pentru a o modifica.
+
+Mai mult: [Coadă de rândunică](chapter:threads-and-mechanics#coada-de-randunica)
+
 ### De ce își păstrează filetul meu aceeași mărime când măresc un grup?
 
 Un filet într-o placă sau fără un perete rotund în jurul lui își păstrează mărimea, ca șurubul să se potrivească în continuare. Un filet aflat pe peretele unui corp rotund, cum ar fi un borcan sau un capac, crește în diametru odată cu el când mărești grupul la fel în ambele direcții transversale pe axă. Pasul rămâne același. Redimensionează ambele jumătăți (borcanul și capacul) la fel, ca să se potrivească în continuare. Dacă vrei să alegi tu diametrul, deschide grupul sau degrupează-l, selectează filetul și scrie diametrul.
 
 Mai mult: [Redimensionarea unui grup: păstrarea găurilor și a pieselor mici](chapter:solids-and-holes#resizing-a-group-keeping-holes-and-small-parts)
+
+### De ce gaura mea filetată este mai mică decât mărimea pe care am scris-o?
+
+Lățimea afișată în vedere la o gaură filetată include teșitura de la gură, care este mai largă decât filetul însuși. Dacă scrii acolo 97,5 mm, un filet cu pasul de 2 mm iese de aproximativ 95,3 mm, iar pasul se schimbă și el puțin. Scrie în schimb mărimea la {{ui:prop.diameter}} în panoul de proprietăți, pentru gaură și pentru șurubul potrivit, și dă-le amândurora aceeași valoare la {{ui:prop.pitch}}. Valoarea {{ui:prop.clearance}} se adaugă apoi la gaură și o face mai largă, niciodată mai îngustă. Măsurată între vârfurile filetului, orice gaură filetată este mai îngustă decât diametrul ei.
+
+Mai mult: [Filete pentru printare 3D](chapter:threads-and-mechanics#threads-for-3d-printing)
 
 ### De ce cilindrul meu rămâne rotund când trag de o latură?
 
@@ -502,6 +514,14 @@ Cu mai mult de două bucăți nu poți așeza fiecare tăietură manual. Pentru 
 
 Mai mult: [Divizare](chapter:solids-and-holes#divizare)
 
+### Cum împart doar o parte dintr-un model, de exemplu pereții unei case fără acoperiș?
+
+{{ui:split.title}} taie doar ce este selectat, iar planul trece întotdeauna complet prin selecție. Dacă acoperișul este un obiect separat, selectează doar pereții și împarte-i; acoperișul rămâne întreg. Dacă ambele sunt într-un grup, fă clic mai întâi pe {{ui:editor.tool.ungroup}}.
+
+Dacă toată casa este un singur corp, desprinde mai întâi acoperișul: setează {{ui:split.orientation}} la **Z**, mută planul chiar sub acoperiș și împarte. Apoi selectează doar partea de jos și împarte-o unde vrei. Pentru o a doua tăietură care o intersectează pe prima, selectează ambele jumătăți.
+
+Mai mult: [Divizare](chapter:solids-and-holes#divizare)
+
 ### Cum aleg ce jumătate a unei divizări primește știfturile?
 
 La {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} și {{ui:split.connectors.snaps}}, cepurile, buza, pana sau lamelele stau întotdeauna pe jumătatea din spatele săgeții planului de tăiere (jumătatea minus), iar găurile, locașul, canalul sau fanta intră în jumătatea spre care arată săgeata (jumătatea plus). Apasă {{ui:split.swapSides}} în fereastra {{ui:split.title}} pentru a întoarce planul cu 180° pe loc — cele două jumătăți își schimbă rolurile fără a muta tăietura. O coadă de rândunică le schimbă singură la o tăietură în care jumătatea cu minus are loc pentru mai multe șanțuri decât jumătatea cu plus, ca la o piesă îngroșată doar pe o parte a tăieturii; așa fiecare tăietură își păstrează limbile.
@@ -513,6 +533,12 @@ Mai mult: [Divizare](chapter:solids-and-holes#divizare)
 Alege {{ui:shape.loft}} din biblioteca de forme (în {{ui:library.section.vessels}}). Setează ambele contururi pe {{ui:loft.round}}, dă bazei și părții de sus câte o lățime și o lungime proprii (cele două diametre ale tale), setează înălțimea și o {{ui:prop.loftWall}}, de exemplu 3 mm: corpul devine un tub deschis la ambele capete. {{ui:prop.loftTopWall}} dă părții de sus un perete propriu, decalajul și înclinarea părții de sus o înclină într-o parte, ca la un cioc de turnare, iar {{ui:prop.loftSegments}} stabilește cât de rotundă este.
 
 Mai mult: [Loft](chapter:threads-and-mechanics#loft)
+
+### Cum pun un model Voronoi pe un ou care se deschide?
+
+Așază un {{ui:shape.egg}}, alege jumătăți cu balama, filet, glisare, clic sau sparte la {{ui:prop.eggParts}} și activează {{ui:shell.openWall}} direct din setările oului — nu ai nevoie de {{ui:editor.tool.hollow}} deoarece jumătățile sunt deja goale. Inelul de îmbinare, prinderea, balamalele, limba, baza plată și gaura pentru șnur rămân pline, iar {{ui:shell.openWallSupportFree}} este activat implicit pentru printare fără suporturi.
+
+Mai mult: [Ou](chapter:shapes#ou)
 
 ### Cum modific un text după ce l-am înfășurat în jurul unui cilindru?
 
@@ -637,7 +663,7 @@ Mai mult: [Un capac pentru un corp deschis](chapter:edges-and-hollowing#un-capac
 
 ### Balamale și încuietori pentru capace: pe care să o aleg?
 
-La balamalele din {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} se deschide cel mai mult și suportă cleme fără ax {{ui:lid.hingeSnap}} și capace împărțite, {{ui:lid.hingeStyle.flush}} ascunde balamaua în perete (deschidere de cca. 140°), iar {{ui:lid.hingeStyle.pivot}} rotește un capac încastrat pe pini laterali (cca. 95°). La încuietorile din {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} strânge cel mai ferm (ideal cu {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} se imprimă direct pe capac fără piese separate, iar clemele se imprimă și pe poziție cu {{ui:lid.latchInPlace}}. Dacă imprimi în PLA și deschizi des cutia, alege {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} sau {{ui:lid.latchStyle.hook}}, unde plasticul nu se îndoaie.
+La balamalele din {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} se deschide cel mai mult și suportă cleme fără ax {{ui:lid.hingeSnap}} și capace împărțite, {{ui:lid.hingeStyle.flush}} ascunde balamaua în perete (deschidere de cca. 140°), iar {{ui:lid.hingeStyle.pivot}} rotește un capac încastrat pe pini laterali (cca. 95°). La o cutie mică, {{ui:lid.hingeDots}} nu are nevoie de un ax care s-ar putea rupe: două proeminențe se prind cu un clic în capac. La încuietorile din {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} strânge cel mai ferm (ideal cu {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} se imprimă direct pe capac fără piese separate, iar clemele se imprimă și pe poziție cu {{ui:lid.latchInPlace}}. Dacă imprimi în PLA și deschizi des cutia, alege {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} sau {{ui:lid.latchStyle.hook}}, unde plasticul nu se îndoaie.
 
 Mai mult: [Un capac pentru un corp deschis](chapter:edges-and-hollowing#un-capac-pentru-un-corp-deschis)
 

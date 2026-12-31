@@ -7,13 +7,16 @@ import { loftEffectiveLips, loftMeasures } from "@/lib/loftGeometry";
 import { normalizeShapedFullness, normalizeShapedRim, normalizeShapedSide, normalizeShapedWall, normalizeShapedWidest, shapedBulges, shapedCylinderPlan } from "@/lib/shapedCylinder";
 import { TURNING_KNOB_KEYS, turningKnobFieldsOf, turningKnobPlan } from "@/lib/turningKnob";
 import { SHELF_CONNECTOR_KEYS, shelfConnectorFieldsOf, shelfConnectorPlan } from "@/lib/shelfConnector";
-import { PIPE_FITTING_KEYS, pipeFittingFieldsOf, pipeFittingPlan } from "@/lib/pipeFittingPlan";
+import { PIPE_FITTING_KEYS, pipeFittingFieldsOf, pipeFittingHasBranch, pipeFittingPlan } from "@/lib/pipeFittingPlan";
+import { PANEL_SCALE_KEYS, panelScaleDialShowsNumbers, panelScaleLinearNumberSide, panelScaleSettings } from "@/lib/panelScale";
+import { bentTubeBellPlanFromSettings, tubeBellPlan } from "@/lib/tubeBell";
+import { bentTubeSettings } from "@/lib/bentTubeGeometry";
 import { CUSTOM_THREAD_INSERT } from "@/lib/threadInsert";
 import { corrugatedLayout } from "@/lib/corrugatedSheet";
 import { gemstoneLayout } from "@/lib/gemstone";
 import { normalizeProfileBarClearance, normalizeProfileBarType, PROFILE_BAR_SLOT_TYPES, profileBarLayout } from "@/lib/profileBar";
 import { roundSideCount } from "@/lib/roundSideCount";
-import { eggSides, isParametricEgg } from "@/lib/eggPlan";
+import { eggHasOpenWall, eggPlan, eggSides, isParametricEgg, MIN_EGG_HOLE, MIN_EGG_NECK } from "@/lib/eggPlan";
 import { tubeProfileHasRoundCurve, tubeProfilesOf } from "@/lib/tubeProfile";
 import { tubeInnerDiameter } from "@/lib/tubeDiameters";
 import { washerSizeFor } from "@/lib/washerSizes";
@@ -165,6 +168,16 @@ function mcpShapeSettings(shape: WorkplaneShape): Record<string, string | number
   // An egg says how many sides it is drawn with: halves that go into each other are never coarser than their size asks.
   if (isParametricEgg(shape)) {
     settings.sides = eggSides(shape);
+    // The hole and the neck as built: a small egg has room for less than was asked. Not below what the bridge takes back.
+    const plan = eggPlan(shape);
+    const hole = Math.round(plan.holeRadius * 2e3) / 1e3;
+    if (typeof settings.eggHole === "number" && settings.eggHole > hole && hole >= MIN_EGG_HOLE) settings.eggHole = hole;
+    const neck = plan.joint ? Math.floor(plan.joint.neck * 1e3) / 1e3 : 0;
+    if (typeof settings.eggNeck === "number" && plan.parts !== "hinge" && settings.eggNeck > neck && neck >= MIN_EGG_NECK) settings.eggNeck = neck;
+    // An open wall kept from halves means nothing on an egg in one piece, and the bridge would refuse it if sent back.
+    if (!eggHasOpenWall(shape)) {
+      for (const key of ["eggOpenWall", "eggOpenWallCell", "eggOpenWallWeb", "eggOpenWallSeed", "eggOpenWallSupportFree"]) delete settings[key];
+    }
     if (shape.sides === undefined) settings.sidesFollowSize = true;
   }
   // Ein Uebergang meldet seine Enden so, wie der Koerper sie zeigt, nicht wie sie gespeichert sind (#188).
@@ -185,6 +198,36 @@ function mcpShapeSettings(shape: WorkplaneShape): Record<string, string | number
   if (shape.kind === "pipeFitting" && !shape.importedMesh && !shape.groupedShapes?.length) {
     for (const key of PIPE_FITTING_KEYS) delete settings[key];
     Object.assign(settings, mcpPipeFittingSettings(shape));
+  }
+  // A panel scale reports only active resolved values for its dial or linear mode, matching ShapeInspector.
+  if (shape.kind === "panelScale" && !shape.importedMesh && !shape.groupedShapes?.length) {
+    for (const key of PANEL_SCALE_KEYS) delete settings[key];
+    Object.assign(settings, mcpPanelScaleSettings(shape));
+  }
+  // Tube and Bent Tube report active resolved bell end settings (matching ShapeInspector).
+  if ((shape.kind === "tube" || shape.kind === "ring") && !shape.importedMesh && !shape.groupedShapes?.length) {
+    const bell = tubeBellPlan(shape);
+    if (bell.active && bell.effectiveBellEnd !== "none") {
+      settings.bellEnd = bell.effectiveBellEnd;
+      settings.bellDepth = bell.depth;
+      settings.bellClearance = bell.clearance;
+    } else {
+      delete settings.bellEnd;
+      delete settings.bellDepth;
+      delete settings.bellClearance;
+    }
+  }
+  if (shape.kind === "bentTube" && !shape.importedMesh && !shape.groupedShapes?.length) {
+    const bell = bentTubeBellPlanFromSettings(bentTubeSettings(shape));
+    if (bell.active && bell.effectiveBellEnd !== "none") {
+      settings.bellEnd = bell.effectiveBellEnd;
+      settings.bellDepth = bell.depth;
+      settings.bellClearance = bell.clearance;
+    } else {
+      delete settings.bellEnd;
+      delete settings.bellDepth;
+      delete settings.bellClearance;
+    }
   }
   // So do a corrugated sheet and a profile bar: the stored measures may be more than the section takes.
   if ((shape.kind === "corrugatedSheet" || shape.kind === "profileBar") && !shape.importedMesh && !shape.groupedShapes?.length) {
@@ -654,23 +697,50 @@ function mcpShelfConnectorSettings(shape: WorkplaneShape): Record<string, string
 /** The pipe fitting's active values as built (pipeFittingPlan), matching ShapeInspector. */
 function mcpPipeFittingSettings(shape: WorkplaneShape): Record<string, string | number | boolean> {
   const plan = pipeFittingPlan(pipeFittingFieldsOf(shape));
+  const hasBranch = pipeFittingHasBranch(plan.type);
   const out: Record<string, string | number | boolean> = {
     pipeFittingType: plan.type,
-    ...(plan.type !== "tee" ? { pipeFittingAngle: plan.angle } : {}),
-    ...(plan.type === "elbow" ? { pipeFittingBendRadius: plan.bendRadius } : {}),
+    ...(hasBranch ? { pipeFittingCurvedBranch: plan.curvedBranch } : {}),
+    ...(plan.type === "elbow" || plan.type === "wye" ? { pipeFittingAngle: plan.angle } : {}),
+    ...(plan.type === "elbow" || plan.curvedBranch ? { pipeFittingBendRadius: plan.bendRadius } : {}),
+    ...(plan.type === "coupler" ? { pipeFittingMiddleLength: plan.middleLength } : {}),
     pipeFittingWall: plan.wall,
     pipeFittingClearance: plan.clearance,
     pipeFittingEndAConnection: plan.ends.a.connection,
     pipeFittingEndADiameter: plan.ends.a.diameter,
     pipeFittingEndALength: plan.ends.a.length,
+    ...(plan.type === "elbow" ? { pipeFittingEndACentre: plan.ends.a.centre } : {}),
     pipeFittingEndBConnection: plan.ends.b.connection,
     pipeFittingEndBDiameter: plan.ends.b.diameter,
     pipeFittingEndBLength: plan.ends.b.length,
+    ...(plan.type === "elbow" ? { pipeFittingEndBCentre: plan.ends.b.centre } : {}),
   };
-  if (plan.type !== "elbow") {
+  if (hasBranch) {
     out.pipeFittingEndCConnection = plan.ends.c.connection;
     out.pipeFittingEndCDiameter = plan.ends.c.diameter;
     out.pipeFittingEndCLength = plan.ends.c.length;
   }
   return out;
+}
+
+/** The panel scale's active values as built (panelScaleSettings), matching ShapeInspector. */
+function mcpPanelScaleSettings(shape: WorkplaneShape): Record<string, string | number | boolean> {
+  const s = panelScaleSettings(shape);
+  const isDial = s.panelScaleType === "dial";
+  return {
+    panelScaleType: s.panelScaleType,
+    ...(isDial
+      ? { panelScaleDiameter: s.panelScaleDiameter, panelScaleAngle: s.panelScaleAngle, panelScaleArc: s.panelScaleArc }
+      : { panelScaleLength: s.panelScaleLength }),
+    panelScaleFrom: s.panelScaleFrom,
+    panelScaleTo: s.panelScaleTo,
+    panelScaleSteps: s.panelScaleSteps,
+    panelScaleMinor: s.panelScaleMinor,
+    panelScaleTickLength: s.panelScaleTickLength,
+    panelScaleTickWidth: s.panelScaleTickWidth,
+    panelScaleTextSize: s.panelScaleTextSize,
+    panelScaleNumbers: isDial
+      ? (panelScaleDialShowsNumbers(s.panelScaleNumbers) ? "outside" : "none")
+      : panelScaleLinearNumberSide(s.panelScaleNumbers),
+  };
 }

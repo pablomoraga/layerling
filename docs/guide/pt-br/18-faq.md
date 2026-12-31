@@ -96,7 +96,7 @@ Saiba mais: [Instalando como app](chapter:offline-and-install#instalando-como-ap
 
 ### O layerling funciona sem internet?
 
-Sim, depois da primeira visita ele abre sem rede, de preferência instalado como app — assim que a cópia offline é guardada em segundo plano, o núcleo CAD também fica no seu computador. Só os conjuntos de caracteres japoneses e chineses e as imagens do guia são baixados quando necessários.
+Sim, depois da primeira visita ele abre sem rede, de preferência instalado como app — assim que a cópia offline é guardada em segundo plano, o núcleo CAD também fica no seu computador. Só os conjuntos de caracteres japoneses e chineses e as imagens do guia são baixados quando necessários. Dos idiomas da interface, a cópia offline contém o inglês e os que você usa aqui; escolha outro uma vez enquanto estiver conectado, e ele também funciona offline.
 
 Saiba mais: [Instalando como app](chapter:offline-and-install#instalando-como-app)
 
@@ -390,11 +390,23 @@ Um grupo redimensionado estica tudo o que está dentro dele, como se estivesse d
 
 Saiba mais: [Redimensionando um grupo de união: mantendo furos e peças pequenas](chapter:solids-and-holes#redimensionando-um-grupo-de-uniao-mantendo-furos-e-pecas-pequenas)
 
+### Por que o meu rabo de andorinha fica maior quando o transformo em buraco?
+
+Para que a outra metade deslize para dentro: como buraco, um {{ui:shape.dovetail}} cresce de cada lado o valor de {{ui:prop.dovetailClearance}}, 0,2 mm no início. A largura e o comprimento mostrados continuam sendo os do sólido. O mesmo vale para a forma {{ui:shape.profileBar}}. Se você só quer um trapézio, coloque {{ui:prop.dovetailClearance}} em 0, e o buraco fica exatamente do tamanho do sólido. Se a peça estiver em um grupo, abra-o com {{ui:group.edit}} e selecione a peça para alterá-la.
+
+Saiba mais: [Rabo de andorinha](chapter:threads-and-mechanics#rabo-de-andorinha)
+
 ### Por que minha rosca continua do mesmo tamanho quando aumento um grupo?
 
 Uma rosca em uma placa ou sem uma parede redonda ao redor mantém o tamanho para que o parafuso continue servindo. Uma rosca na parede de um corpo redondo, como um pote ou uma tampa, cresce em diâmetro com ele quando você aumenta o grupo igualmente nas duas direções transversais ao eixo. O passo continua o mesmo. Redimensione as duas metades (pote e tampa) da mesma forma para que continuem encaixando. Para definir o diâmetro por conta própria, abra o grupo ou desagrupe, selecione a rosca e digite o diâmetro.
 
 Saiba mais: [Redimensionando um grupo de união: mantendo furos e peças pequenas](chapter:solids-and-holes#redimensionando-um-grupo-de-uniao-mantendo-furos-e-pecas-pequenas)
+
+### Por que meu furo roscado mede menos do que o tamanho que digitei?
+
+A largura mostrada na vista em um furo roscado inclui o chanfro da boca, que é mais largo que a própria rosca. Se você digitar 97,5 mm ali, uma rosca com passo de 2 mm fica com cerca de 95,3 mm, e o passo também muda um pouco. Em vez disso, digite a medida em {{ui:prop.diameter}} no painel de propriedades, para o furo e para o parafuso correspondente, e dê aos dois o mesmo valor em {{ui:prop.pitch}}. O valor de {{ui:prop.clearance}} é então somado ao furo e o deixa mais largo, nunca mais estreito. Medido entre as pontas da rosca, todo furo roscado é mais estreito que o seu diâmetro.
+
+Saiba mais: [Roscas para impressão 3D](chapter:threads-and-mechanics#roscas-para-impressao-3d)
 
 ### Por que meu cilindro continua redondo quando puxo um lado?
 
@@ -502,6 +514,14 @@ Com mais de duas partes você não pode posicionar cada corte à mão. Para cort
 
 Saiba mais: [Dividindo](chapter:solids-and-holes#dividindo)
 
+### Como divido só uma parte de um modelo, por exemplo as paredes de uma casa sem o telhado?
+
+{{ui:split.title}} só corta o que está selecionado, e o plano sempre atravessa tudo. Se o telhado for um objeto separado, selecione só as paredes e divida-as; o telhado continua inteiro. Se os dois estiverem em um grupo, clique primeiro em {{ui:editor.tool.ungroup}}.
+
+Se a casa for um único corpo, separe primeiro o telhado: defina {{ui:split.orientation}} como **Z**, mova o plano para logo abaixo do telhado e divida. Depois selecione só a parte de baixo e divida-a onde quiser. Para um segundo corte que cruze o primeiro, selecione as duas metades.
+
+Saiba mais: [Dividindo](chapter:solids-and-holes#dividindo)
+
 ### Como escolho qual metade de uma divisão recebe os pinos?
 
 Com {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} e {{ui:split.connectors.snaps}}, os pinos, o rebordo, a lingueta ou as aletas ficam sempre na metade atrás da seta do plano de corte (a metade menos), e os furos, o rebaixo, o rasgo ou a fenda vão na metade para onde a seta aponta (a metade mais). Clique em {{ui:split.swapSides}} na janela {{ui:split.title}} para virar o plano 180° no lugar — as duas metades invertem os papéis sem mover o corte. Uma cauda de andorinha troca os papéis sozinha num corte em que a metade com o sinal de menos tem espaço para mais sulcos do que a metade com o sinal de mais, como numa peça engrossada só de um lado do corte; assim cada corte mantém suas línguas.
@@ -513,6 +533,12 @@ Saiba mais: [Dividindo](chapter:solids-and-holes#dividindo)
 Pegue {{ui:shape.loft}} na biblioteca de formas (em {{ui:library.section.vessels}}). Defina os dois contornos como {{ui:loft.round}}, dê à base e ao topo largura e comprimento próprios (seus dois diâmetros), ajuste a altura e uma {{ui:prop.loftWall}}, por exemplo 3 mm: o corpo vira um tubo aberto nas duas pontas. {{ui:prop.loftTopWall}} dá ao topo uma parede própria, o deslocamento e a inclinação do topo o inclinam para o lado, como num bico de vazamento, e {{ui:prop.loftSegments}} define o quanto fica redondo.
 
 Saiba mais: [Transição](chapter:threads-and-mechanics#transicao)
+
+### Como coloco um padrão Voronoi em um ovo que abre?
+
+Coloque um {{ui:shape.egg}}, escolha metades com dobradiça, rosca, encaixe, clique ou quebradas em {{ui:prop.eggParts}} e ative {{ui:shell.openWall}} diretamente nas configurações do ovo — não é preciso usar {{ui:editor.tool.hollow}} porque as metades já são ocas. O anel de junção, o encaixe, os elos da dobradiça, a aba, a base plana e o furo para cordão ficam maciços, e {{ui:shell.openWallSupportFree}} já vem ativado para imprimir sem suportes.
+
+Saiba mais: [Ovo](chapter:shapes#ovo)
 
 ### Como altero um texto depois de envolvê-lo em um cilindro?
 
@@ -637,7 +663,7 @@ Saiba mais: [Uma tampa para um corpo aberto](chapter:edges-and-hollowing#uma-tam
 
 ### Dobradiças e fechos de tampa: qual escolher?
 
-Nas dobradiças em {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} abre mais e suporta clipes sem pino {{ui:lid.hingeSnap}} e tampas divididas, {{ui:lid.hingeStyle.flush}} esconde os elos na parede (abre cerca de 140°) e {{ui:lid.hingeStyle.pivot}} faz uma tampa embutida girar em pinos laterais (cerca de 95°). Nos fechos em {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} aperta mais forte (ideal com {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} imprime direto na tampa sem peças soltas e os clipes também imprimem no lugar com {{ui:lid.latchInPlace}}. Se você imprime em PLA e abre a caixa com frequência, escolha {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} ou {{ui:lid.latchStyle.hook}}, que travam sem flexionar plástico.
+Nas dobradiças em {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} abre mais e suporta clipes sem pino {{ui:lid.hingeSnap}} e tampas divididas, {{ui:lid.hingeStyle.flush}} esconde os elos na parede (abre cerca de 140°) e {{ui:lid.hingeStyle.pivot}} faz uma tampa embutida girar em pinos laterais (cerca de 95°). Em uma caixa pequena, {{ui:lid.hingeDots}} dispensa um pino que possa quebrar: dois ressaltos encaixam na tampa. Nos fechos em {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} aperta mais forte (ideal com {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} imprime direto na tampa sem peças soltas e os clipes também imprimem no lugar com {{ui:lid.latchInPlace}}. Se você imprime em PLA e abre a caixa com frequência, escolha {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} ou {{ui:lid.latchStyle.hook}}, que travam sem flexionar plástico.
 
 Saiba mais: [Uma tampa para um corpo aberto](chapter:edges-and-hollowing#uma-tampa-para-um-corpo-aberto)
 

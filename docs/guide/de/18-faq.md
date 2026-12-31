@@ -96,7 +96,7 @@ Mehr dazu: [Als App installieren](chapter:offline-and-install#als-app-installier
 
 ### Läuft layerling ohne Internet?
 
-Ja, nach dem ersten Besuch startet es ohne Netz, am besten als App installiert – sobald die Offline-Kopie im Hintergrund gespeichert ist, liegt auch der CAD-Kern auf dem Rechner. Erst bei Bedarf geholt werden nur die japanischen und chinesischen Zeichensätze und die Bilder der Anleitung.
+Ja, nach dem ersten Besuch startet es ohne Netz, am besten als App installiert – sobald die Offline-Kopie im Hintergrund gespeichert ist, liegt auch der CAD-Kern auf dem Rechner. Erst bei Bedarf geholt werden nur die japanischen und chinesischen Zeichensätze und die Bilder der Anleitung. Von den Sprachen der Oberfläche enthält die Offline-Kopie Englisch und die, die du hier benutzt; wähle eine andere einmal, solange du verbunden bist, dann geht auch sie ohne Netz.
 
 Mehr dazu: [Als App installieren](chapter:offline-and-install#als-app-installieren)
 
@@ -390,11 +390,23 @@ Eine Gruppe, deren Größe geändert wird, streckt alles in ihr, als wäre es au
 
 Mehr dazu: [Größe ändern: Aussparungen und kleine Teile behalten](chapter:solids-and-holes#groesse-aendern-aussparungen-und-kleine-teile-behalten)
 
+### Warum wird mein Schwalbenschwanz größer, wenn ich ihn zur Aussparung mache?
+
+Damit das Gegenstück hineinpasst: Als Aussparung wird ein {{ui:shape.dovetail}} auf jeder Seite um {{ui:prop.dovetailClearance}} größer, anfangs 0,2 mm. Die angezeigte Breite und Länge bleiben die des Körpers. Beim {{ui:shape.profileBar}} ist es genauso. Brauchst du nur ein Trapez, stelle {{ui:prop.dovetailClearance}} auf 0, dann ist die Aussparung genau so groß wie der Körper. Steckt das Teil in einer Gruppe, öffne sie mit {{ui:group.edit}} und wähle es dort aus.
+
+Mehr dazu: [Schwalbenschwanz](chapter:threads-and-mechanics#schwalbenschwanz)
+
 ### Warum bleibt mein Gewinde gleich groß, wenn ich eine Gruppe größer mache?
 
 Ein Gewinde in einer Platte oder ohne runde Wand darum herum behält seine Größe, damit die Schraube weiter passt. Ein Gewinde an der Wand eines runden Körpers, etwa einer Dose oder eines Deckels, wächst im Durchmesser mit, wenn du die Gruppe quer zur Achse gleichmäßig vergrößerst. Die Steigung bleibt gleich. Ändere beide Hälften (Dose und Deckel) gleichermaßen, damit sie weiter zusammenpassen. Wenn du den Durchmesser selbst festlegen willst, öffne die Gruppe oder hebe die Gruppierung auf, wähle das Gewinde und tippe den Durchmesser ein.
 
 Mehr dazu: [Größe ändern: Aussparungen und kleine Teile behalten](chapter:solids-and-holes#groesse-aendern-aussparungen-und-kleine-teile-behalten)
+
+### Warum misst mein Gewindeloch weniger, als ich eingetippt habe?
+
+Die Breite, die im Bild an einem Gewindeloch steht, zählt die Fase an der Mündung mit, und die ist weiter als das Gewinde selbst. Tippst du dort 97,5 mm ein, wird ein Gewinde mit 2 mm Steigung etwa 95,3 mm weit, und auch die Steigung ändert sich ein wenig. Tippe das Maß stattdessen in den Eigenschaften bei {{ui:prop.diameter}} ein, beim Loch und beim passenden Bolzen, und gib beiden denselben Wert bei {{ui:prop.pitch}}. {{ui:prop.clearance}} kommt beim Loch dann noch dazu und macht es weiter, nie enger. Über die Gewindespitzen gemessen ist jedes Gewindeloch enger als sein Durchmesser.
+
+Mehr dazu: [Gewinde für den 3D-Druck](chapter:threads-and-mechanics#gewinde-fuer-den-3d-druck)
 
 ### Warum bleibt mein Zylinder rund, wenn ich an einer Seite ziehe?
 
@@ -502,6 +514,14 @@ Bei mehr als zwei Stücken lassen sich die Schnitte nicht einzeln platzieren. F�
 
 Mehr dazu: [Teilen](chapter:solids-and-holes#teilen)
 
+### Wie teile ich nur einen Teil eines Modells, etwa die Wände eines Hauses ohne das Dach?
+
+{{ui:split.title}} schneidet nur, was ausgewählt ist, und die Ebene geht immer ganz hindurch. Ist das Dach ein eigenes Objekt, wähle nur die Wände aus und teile sie; das Dach bleibt ganz. Stecken beide in einer Gruppe, klicke zuerst auf {{ui:editor.tool.ungroup}}.
+
+Ist das Haus ein einziger Körper, trenne zuerst das Dach ab: Stelle {{ui:split.orientation}} auf **Z**, schiebe die Ebene knapp unter das Dach und teile. Wähle dann nur den unteren Teil aus und teile ihn, wo du willst. Für einen zweiten Schnitt quer zum ersten wähle beide Hälften aus.
+
+Mehr dazu: [Teilen](chapter:solids-and-holes#teilen)
+
 ### Wie wähle ich, welche Hälfte beim Teilen die Zapfen bekommt?
 
 Bei {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} und {{ui:split.connectors.snaps}} sitzen Zapfen, Kragen, Feder oder Finnen immer auf der Hälfte hinter dem Pfeil der Schnittebene (der Minus-Hälfte), und Löcher, Aussparung, Nut oder Schlitz in der Hälfte, auf die der Pfeil zeigt (der Plus-Hälfte). Klicke im Fenster {{ui:split.title}} auf {{ui:split.swapSides}}, um die Ebene an Ort und Stelle um 180° zu drehen – die Hälften tauschen die Rollen, ohne dass der Schnitt sich verschiebt. Ein Schwalbenschwanz tauscht sie bei einem Schnitt von selbst, wenn die Minus-Hälfte für mehr seiner Nuten Platz hat als die Plus-Hälfte, etwa bei einem Teil, das nur auf einer Seite des Schnitts verdickt ist; so behält jeder Schnitt seine Leisten.
@@ -513,6 +533,12 @@ Mehr dazu: [Teilen](chapter:solids-and-holes#teilen)
 Nimm den {{ui:shape.loft}} aus der Formenbibliothek (unter {{ui:library.section.vessels}}). Stelle beide Umrisse auf {{ui:loft.round}}, gib Unter- und Oberseite je eine eigene Breite und Länge (deine beiden Durchmesser), stelle die Höhe und eine {{ui:prop.loftWall}} ein, etwa 3 mm: Der Körper wird zu einem Rohr, das an beiden Enden offen ist. {{ui:prop.loftTopWall}} gibt der Oberseite eine eigene Wand, Versatz und Neigung der Oberseite lehnen sie zur Seite, etwa für einen Gießschnabel, und {{ui:prop.loftSegments}} bestimmt, wie rund er wird.
 
 Mehr dazu: [Übergang](chapter:threads-and-mechanics#uebergang)
+
+### Wie bekomme ich ein Voronoi-Muster auf ein Ei, das sich öffnen lässt?
+
+Lege ein {{ui:shape.egg}} auf die Platte, wähle unter {{ui:prop.eggParts}} aufklappbare, schraubbare, steckbare, klickbare oder aufgebrochene Hälften und schalte {{ui:shell.openWall}} direkt in den Einstellungen des Eis ein – {{ui:editor.tool.hollow}} brauchst du dafür nicht, weil die Hälften schon hohl sind. Nahtring, Verbindung, Scharniergelenke, Griffzunge, flacher Boden und Fadenloch bleiben geschlossen, damit das Ei sauber schließt. {{ui:shell.openWallSupportFree}} ist von Anfang an aktiv, sodass die Zellen ohne Stützen drucken.
+
+Mehr dazu: [Ei](chapter:shapes#ei)
 
 ### Wie ändere ich einen Text, nachdem ich ihn um einen Zylinder gewickelt habe?
 
@@ -637,7 +663,7 @@ Mehr dazu: [Ein Deckel für einen offenen Körper](chapter:edges-and-hollowing#e
 
 ### Deckelscharniere und -verschlüsse: Welchen nehme ich?
 
-Bei den Scharnieren unter {{ui:lid.hingeStyle}} öffnet {{ui:lid.hingeStyle.outside}} am weitesten und unterstützt das stiftlose {{ui:lid.hingeSnap}} sowie geteilte Deckel, {{ui:lid.hingeStyle.flush}} versenkt die Gelenke bündig in der Wand (öffnet bis etwa 140°) und {{ui:lid.hingeStyle.pivot}} lässt einen eingelegten Deckel auf seitlichen Stiften drehen (etwa 95°). Bei den Verschlüssen unter {{ui:lid.latchStyle}} ziehen {{ui:lid.latchStyle.draw}} am kräftigsten zu (am besten mit {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} drucken ohne lose Teile direkt am Deckel, und Clip-Verschlüsse lassen sich mit {{ui:lid.latchInPlace}} ebenfalls am Stück drucken. Druckst du in PLA und öffnest die Box oft, wähle {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} oder {{ui:lid.latchStyle.hook}} – dort biegt sich kein Kunststoff.
+Bei den Scharnieren unter {{ui:lid.hingeStyle}} öffnet {{ui:lid.hingeStyle.outside}} am weitesten und unterstützt das stiftlose {{ui:lid.hingeSnap}} sowie geteilte Deckel, {{ui:lid.hingeStyle.flush}} versenkt die Gelenke bündig in der Wand (öffnet bis etwa 140°) und {{ui:lid.hingeStyle.pivot}} lässt einen eingelegten Deckel auf seitlichen Stiften drehen (etwa 95°). Bei einer kleinen Box kommt {{ui:lid.hingeDots}} ohne einen Stift aus, der brechen könnte: Zwei Noppen rasten in den Deckel ein. Bei den Verschlüssen unter {{ui:lid.latchStyle}} ziehen {{ui:lid.latchStyle.draw}} am kräftigsten zu (am besten mit {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} drucken ohne lose Teile direkt am Deckel, und Clip-Verschlüsse lassen sich mit {{ui:lid.latchInPlace}} ebenfalls am Stück drucken. Druckst du in PLA und öffnest die Box oft, wähle {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} oder {{ui:lid.latchStyle.hook}} – dort biegt sich kein Kunststoff.
 
 Mehr dazu: [Ein Deckel für einen offenen Körper](chapter:edges-and-hollowing#ein-deckel-fuer-einen-offenen-koerper)
 

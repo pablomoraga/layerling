@@ -50,7 +50,7 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 
 {{ui:shape.cylinder}}也可以用同樣的方式切掉一部分：{{ui:prop.cylinderAngle}}小於 360° 時，會從十二點鐘方向順時針留下一塊，像一塊蛋糕。此時對這一塊不起作用的設定（例如邊數）會隱藏。切出的這一塊仍是精確實體。
 
-{{ui:prop.boxFrame}}一步就把{{ui:shape.box}}變成鏤空框架：只留下沿十二條稜的桿。{{ui:prop.boxFrameX}}、{{ui:prop.boxFrameY}}和{{ui:prop.boxFrameZ}}設定開口，開口在三個方向上都貫通；寬度、長度和高度減去開口後剩下的部分就是桿，初始為 2 mm 粗。帶傾斜、收窄或錐度的長方體不能做成框架，因此那時開關為灰色。框架仍是精確實體，可用於圓角和 STEP。 開口為 0 時，需要它的切口會被省去：{{ui:prop.boxFrameZ}}為 0 時，長方體變成方管。 {{ui:shape.roundedBox}}也可以做成框架：它的圓角把框架垂直的外稜倒圓，頂部和底部的圓角把頂面和底面四周的外稜倒圓，每個開口至少與側面、頂面和底面保持這段距離。除了角上的點，前面還有一個點用來設定頂邊圓角；普通{{ui:shape.box}}第一次拖動就會變成{{ui:shape.roundedBox}}。在普通{{ui:shape.box}}的屬性中，{{ui:prop.cornerFillet}}和{{ui:prop.topBottomFillet}}與這兩個點的作用相同，只是直接輸入數值。 三個開口的角在全部六個面上同時倒圓：{{ui:prop.boxFrameInnerLinked}}開啟時與外側角相同；關閉後由{{ui:prop.boxFrameInnerRadius}}單獨設定，每個開口最大為其較窄一邊的一半。 開啟{{ui:prop.boxFrameInnerEach}}後，每個開口都有自己的滑桿：上/下、前/後、左/右。
+{{ui:prop.boxFrame}}一步就把{{ui:shape.box}}變成鏤空框架：只留下沿十二條稜的桿。{{ui:prop.boxFrameX}}、{{ui:prop.boxFrameY}}和{{ui:prop.boxFrameZ}}設定開口，開口在三個方向上都貫通；寬度、長度和高度減去開口後剩下的部分就是桿，初始為 2 mm 粗。帶傾斜、收窄或錐度的長方體不能做成框架，因此那時開關為灰色。框架仍是精確實體，可用於圓角和 STEP。 開口為 0 時，需要它的切口會被省去：{{ui:prop.boxFrameZ}}為 0 時，長方體變成方管。 {{ui:shape.roundedBox}}也可以做成框架：它的圓角把框架垂直的外稜倒圓，頂部和底部的圓角把頂面和底面四周的外稜倒圓，每個開口至少與側面、頂面和底面保持這段距離。除了角上的點，前面還有一個點用來設定頂邊圓角；普通{{ui:shape.box}}第一次拖動就會變成{{ui:shape.roundedBox}}。在普通{{ui:shape.box}}的屬性中，{{ui:prop.cornerFillet}}和{{ui:prop.topBottomFillet}}與這兩個點的作用相同，只是直接輸入數值。 三個開口的角在全部六個面上同時倒圓：{{ui:prop.boxFrameInnerLinked}}開啟時與外側角相同；關閉後由{{ui:prop.boxFrameInnerRadius}}單獨設定，每個開口最大為其較窄一邊的一半。 開啟{{ui:prop.boxFrameInnerEach}}後，每個開口都有自己的滑桿：上/下、前/後、左/右。做成方管時，即{{ui:prop.boxFrameZ}}為 0 且拐角為圓角，{{ui:prop.boxFrameEven}}使拐角處的壁與各邊一樣厚，此時壁厚可以小於{{ui:prop.cornerFillet}}；關閉後壁厚不會小於它。
 
 {{ui:shape.polygon}} 在 {{ui:prop.sides}} 下方有 {{ui:prop.cornerFillet}} 滑桿，模型上還有一個拖曳點，與 {{ui:shape.roundedBox}} 一樣。無論有多少條邊，一個半徑適用於所有角。它以公釐為單位，所以拉伸後的多邊形仍保持圓角；最大值是相鄰圓角恰好相接的位置，0 則是普通多邊形。
 
@@ -99,7 +99,7 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 | {{ui:shape.loft}} | 在兩個不同輪廓間平滑過渡的造型，例如方轉圓風管轉接頭。設定{{ui:prop.loftWall}}可做成空心管壁，開啟{{ui:prop.loftSmooth}}則形成柔順的S形曲線。 |
 | {{ui:shape.tube}} | 圓形、方形、六角或八角截面的筆直空心管或套筒。在{{ui:prop.outerDiameter}}、{{ui:prop.innerDiameter}}與{{ui:prop.bentTubeWall}}中任填兩項，第三項會自動算好。 |
 | {{ui:shape.bentTube}} | 最多由12段直管與彎管組成的管路或U型線槽，適合走管與整線。U型線槽也能搭配{{ui:prop.uChannelLid}}一起使用。 |
-| {{ui:shape.pipeFitting}} | 用於排煙、集塵與軟管轉接的彎頭（15° 至 90°）、三通或 Y 形三通（30° 至 60°），各端可自由選擇承口（{{ui:pipeFitting.connection.socket}}）或插口（{{ui:pipeFitting.connection.spigot}}）與尺寸。 |
+| {{ui:shape.pipeFitting}} | 用於排煙、集塵與軟管轉接的彎頭（15° 至 180°）、直通接頭、三通或 Y 形三通（30° 至 60°），各端可自由選擇承口（{{ui:pipeFitting.connection.socket}}）或插口（{{ui:pipeFitting.connection.spigot}}）與尺寸。 |
 | {{ui:shape.vase}} | 可自訂輪廓、直肋、扭轉與表面花紋的花瓶或籃子。開啟{{ui:prop.vaseVaseMode}}就能以單層螺旋花瓶模式列印。 |
 | {{ui:vase.purposePot}} | 底部配有{{ui:prop.vaseDrainHoles}}的花盆，並可依需求搭配合身的{{ui:prop.vaseSaucer}}、內盆或壁掛架。 |
 | {{ui:prop.vaseLamp}} | 免支撐列印的燈罩，提供圓錐、鐘形、圓頂、燈籠與圓鼓造型，附帶燈座支架或底座。{{ui:prop.vaseLampBulb}}可幫忙檢查燈泡是否放得進去。 |
@@ -137,6 +137,7 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 | {{ui:shape.snapFit}} | 帶有彈性的卡鉤與對應卡槽，讓盒蓋免用螺絲就能咔噠扣上。用{{ui:prop.snapFitPart}}選擇同時放置或單獨放置其中一半，並透過{{ui:prop.snapFitRetainAngle}}設定永久固定或可拆開。 |
 | {{ui:shape.latch}} | 由兩支箱壁固定銷與一個扣夾組成的外掛盒扣。用{{ui:prop.snapFitPart}}決定一起放或分開擺，再用{{ui:prop.latchSpacing}}對齊盒蓋接縫。 |
 | {{ui:shape.rib}} | 用來強化薄壁與底板的直條補強肋或三角形轉角支撐。開啟{{ui:prop.ribFoot}}可加上較寬的底座來減少列印翹曲。 |
+| {{ui:shape.panelScale}} | 在 {{ui:panelScale.type}} 中選擇 {{ui:panelScale.type.dial}} 或 {{ui:panelScale.type.linear}}，為前面板產生刻度線與正向數字。切換為 {{ui:inspector.hole}} 可凹刻，點擊 {{ui:panelScale.addShaftHole}} 或 {{ui:panelScale.addSliderSlot}} 可新增相符開孔。 |
 
 **{{ui:library.section.mechanics}}**
 
@@ -311,7 +312,7 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 - **{{ui:inspector.transparent}}：** 讓你能看穿實體，例如看清它後面的形狀。
 - **{{ui:inspector.finish}}：** 在顏色下方，用於展示模型：{{ui:finish.matte}}、{{ui:finish.glossy}}、{{ui:finish.metal}}、{{ui:finish.brushed}}、{{ui:finish.wood}} 或 {{ui:finish.stone}}。顏色仍由你決定：灰色金屬看起來像鋼，金色像黃銅；木材沿長度方向顯示年輪，石材顯示帶紋理的斑點。下方的 {{ui:inspector.finishPresets}}（如 {{ui:finishPreset.steel}}、{{ui:finishPreset.brass}} 或 {{ui:finishPreset.oak}}）一鍵設定外觀和合適的顏色。{{ui:finish.standard}} 取消外觀。它和 {{ui:inspector.transparent}} 一樣只影響顯示：列印、檔案中的顏色和所有匯出都不變。
 - **{{ui:inspector.multicolor}}：** 適用於群組或綁定；[[Shift]]+[[M]] 可切換。開啟後，群組中的每個部件都顯示自己的顏色，被孔挖成單一實體的群組也一樣（孔留下的壁會採用被挖入實體的顏色）。群組中的兩個部件平齊疊在一起時，重疊處取物件清單中位置較高的那個部件的顏色；在綁定中，那裡顯示的是較小的部件。為群組選顏色會關閉這個選項，並為整個群組上色；各部件自己的顏色仍保留在底下，因此再次開啟時會恢復。綁定一開始就是開啟的；關閉後，綁定會以單一顏色顯示與匯出。你新建立的純實體群組一開始是關閉的，顯示為一個整體；先前建立的群組仍顯示各部件的顏色。為某個群組開啟後，之後新建立的群組也會一開始就開啟，直到你再次為某個群組關閉它；瀏覽器會記住這個選擇。匯出 3MF 時每個部件都保留顏色，切片軟體便能據此把各部件對應到線材；OBJ 把顏色記錄在頂點上，因此那裡兩種顏色的交界會稍微粗糙一些。開關下方的 {{ui:inspector.partColors}} 列出群組或綁定中的實體部件（超過 12 個時沒有此清單；孔不列出，被挖成單一網格的群組也沒有此清單），每個部件附一個色塊：選一次顏色只會為該部件重新上色，不必開啟群組，並算作一個復原步驟。將多種顏色的{{ui:editor.tool.bundle}}與匯入的實體或孔一起群組時會保留顏色：群組時開關預設開啟。含有已上色實體的群組也是如此。
-- **{{ui:inspector.properties}}：** 尺寸以及屬於這個形狀的一切。圓柱有直徑、高度與邊數。圓管或圓環則有 {{ui:prop.outerDiameter}}、{{ui:prop.innerDiameter}}（用於已知軸徑的襯套）與壁厚：任意兩個值可得出第三個，輸入順序不拘。最後輸入的值保持不變，第三個隨之改變：壁厚 1 公釐，再輸入外徑 30 公釐，內徑就是 28 公釐。尚未輸入任何一個時：設定外徑時內孔保持不變、壁厚隨之改變；設定內徑時外徑保持不變、壁厚隨之改變；內孔比管更寬時，外徑會按壁厚增大。管的長度就是它的高度。被拉過一邊、不再是圓形的管，會以長度與寬度兩個值取代原本的單一外徑；在那裡改變寬度時壁厚保持不變。在 {{ui:prop.bentTubeProfile}} 與 {{ui:prop.bentTubeInnerProfile}} 下，直管也能像 {{ui:shape.bentTube}} 一樣，在外部或內部採用 {{ui:bentTube.profileSquare}}、{{ui:bentTube.profileHexagon}} 或 {{ui:bentTube.profileOctagon}}（以對邊距離量測），或選擇 {{ui:bentTube.innerNone}} 做成實心棒。在那裡，輸入比管子更寬的內部尺寸時，管子同樣會依壁厚變大。齒輪有齒數，彈簧有圈數。離開預設值的數值，名稱旁會出現一個小箭頭：點擊它只還原該數值，無論你之後還做了什麼，這點與復原不同。按兩下滑桿也一樣，這裡以及工作區設定中的滑桿都是如此。用滑鼠拖曳時，長度滑桿會吸附到吸附步距，因此高度會落在整數公釐（格線關閉時與短滑桿上不會）；輸入的值與滑桿上的方向鍵仍保持精確。底部的 {{ui:inspector.saveDefaults}} 會把目前的值設為這類形狀的起始值（等同設定中的 {{ui:workspace.shapeDefaults}}），{{ui:inspector.resetDefaults}} 則還原為應用程式自己的預設值。 開啟{{ui:prop.tubeBoreHole}}後，管子群組時其孔算作空洞：它也會切開與管子群組在一起的實體的壁，於是T形相接的兩根管子彼此貫通。帶有開口的彎管也有相同的開關。
+- **{{ui:inspector.properties}}：** 尺寸以及屬於這個形狀的一切。圓柱有直徑、高度與邊數。圓管或圓環則有 {{ui:prop.outerDiameter}}、{{ui:prop.innerDiameter}}（用於已知軸徑的襯套）與壁厚：任意兩個值可得出第三個，輸入順序不拘。最後輸入的值保持不變，第三個隨之改變：壁厚 1 公釐，再輸入外徑 30 公釐，內徑就是 28 公釐。尚未輸入任何一個時：設定外徑時內孔保持不變、壁厚隨之改變；設定內徑時外徑保持不變、壁厚隨之改變；內孔比管更寬時，外徑會按壁厚增大。管的長度就是它的高度。被拉過一邊、不再是圓形的管，會以長度與寬度兩個值取代原本的單一外徑；在那裡改變寬度時壁厚保持不變。在 {{ui:prop.bentTubeProfile}} 與 {{ui:prop.bentTubeInnerProfile}} 下，直管也能像 {{ui:shape.bentTube}} 一樣，在外部或內部採用 {{ui:bentTube.profileSquare}}、{{ui:bentTube.profileHexagon}} 或 {{ui:bentTube.profileOctagon}}（以對邊距離量測），或選擇 {{ui:bentTube.innerNone}} 做成實心棒。在那裡，輸入比管子更寬的內部尺寸時，管子同樣會依壁厚變大。齒輪有齒數，彈簧有圈數。離開預設值的數值，名稱旁會出現一個小箭頭：點擊它只還原該數值，無論你之後還做了什麼，這點與復原不同。按兩下滑桿也一樣，這裡以及工作區設定中的滑桿都是如此。用滑鼠拖曳時，長度滑桿會吸附到吸附步距，因此高度會落在整數公釐（格線關閉時與短滑桿上不會）；輸入的值與滑桿上的方向鍵仍保持精確。底部的 {{ui:inspector.saveDefaults}} 會把目前的值設為這類形狀的起始值（等同設定中的 {{ui:workspace.shapeDefaults}}），{{ui:inspector.resetDefaults}} 則還原為應用程式自己的預設值。 開啟{{ui:prop.tubeBoreHole}}後，管子群組時其孔算作空洞：它也會切開與管子群組在一起的實體的壁，於是T形相接的兩根管子彼此貫通。帶有開口的彎管也有相同的開關。 對於外圓內圓的管子，{{ui:prop.bellEnd}} 可將一端或兩端擴大為插接承口，用來接入另一根相同外徑的管子，具備 {{ui:prop.bellDepth}}、{{ui:prop.bellClearance}}（預設取印表機實測間隙）與內部 45° 止檔錐面。列印時將承口朝下放在列印板上即可免支撐（內部為 45° 錐面），承口朝上也能列印；建議先列印一小段試配，且列印的插接接頭不保證氣密。
 - **{{ui:inspector.makeEllipse}}：** 僅適用於圓柱。圓柱一律是圓的：只有一個直徑，每個控制點都會同時改變兩側。想要橢圓，點擊這個選項，它就會變成 {{ui:shape.ellipse}}——同一個實體，之後你可以分別設定長度與寬度。帶有倒角、圓角或壁的圓柱，經過包覆、切塊或群組的圓柱，以及已經轉成網格的圓柱，不能這樣轉換；這些情況請一開始就選用 {{ui:shape.ellipse}}。
 - **{{ui:inspector.taper}}：** 頂部與底部尺寸不同，例如做斜面或漏斗。開啟 {{ui:inspector.keepProportions}} 後，同一端的長度與寬度會依目前比例一起變化，方形頂部仍維持方形；頂部與底部互不影響。對於群組，這些數值適用於所有部件整體；{{ui:group.edit}}可顯示單個部件自己的數值。
 - **{{ui:inspector.twist}}：** 讓頂部相對底部扭轉，或往側邊偏移。這樣就能做出扭轉的柱子與傾斜的高塔。{{ui:prop.twistRoundHint}}
@@ -336,7 +337,7 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 
 {{ui:inspector.narrow}} 適用於上述相同的形狀，除了管與圓環以外（它們的壁厚橫向會比縱向變薄）。收窄的長方體，以及收窄、傾斜或兩者兼具的楔形與圓屋頂，都會以同樣方式保持精確形狀。目前顯示網格僅涵蓋其餘情況：收窄的圓柱、橢圓、多邊形或圓角長方體，以及同時傾斜與收窄的長方體。此時倒角、圓角與 STEP 匯出會作用在該網格上，而非精確實體上。
 
-輸入比拖曳更精確。所有數字欄位都接受一般數字，長度以公釐計。寬度、長度、高度和直徑還接受百分比：在 40 mm 的寬度欄位輸入「50 %」，就會得到 20 mm。它們也會計算：「15*3」、「120-2*4」或「(40+2)/2」分別得到 45、112 和 21；也可以用 x 代替 *。長度也可以連同單位一起輸入或貼上：「25 mm」、「2.5 cm」、「5/8 in」或「1 ft 2 in」會換算成該欄位的單位，在算式中也可以（「1 in + 3 mm」）；不帶單位的數字以該欄位的單位計算。欄位會記住算式，屬性面板與選取實體周圍尺寸框中的欄位都是如此：之後再次點入，只要數值仍與算式吻合，那裡顯示的就是算式而不是數字，你可以就地修改，把「(140+2)/2」改成「(40+6)/2」。用手把拖曳實體或縮放之後，算式不再吻合，欄位就只顯示數字。 在點擊過的數字欄中，滑鼠滾輪和 [[↑]]、[[↓]] 鍵會依一步改變數值，按住 [[Shift]] 步長較大，按住 [[Alt]] 步長較細。在尺寸或位置欄位中，[[Shift]] 改為依格線步長變化；格線關閉時依十個步長。 不點進輸入框也可以：在數值的名稱（例如「寬度」）上按住滑鼠，向左或向右拖曳，數值隨拖曳而變化，按鍵與滾輪相同。 在設定的{{ui:workspace.measurement}}中也可以開啟{{ui:workspace.showFieldStepButtons}}，在每個數值欄旁顯示 − 和 + 按鈕（{{ui:workspace.simpleMode}}下始終顯示）。點擊一次可將長度調整 0.1 mm，角度或數量等其他欄位則按各自的一步變化。按住按鈕會連續增減，只需復原一次即可退回整次按住的變化。[[Shift]]、[[Ctrl]] 與 [[Alt]] 和方向鍵一樣調整步長。
+輸入比拖曳更精確。所有數字欄位都接受一般數字，長度以公釐計。寬度、長度、高度和直徑還接受百分比：在 40 mm 的寬度欄位輸入「50 %」，就會得到 20 mm。百分比只能單獨使用或接在括號後面（「(40+10) %」）；系統不會讀取「10+10 %」，因為它可能表示 10.1 或 11。若要將尺寸放大十分之一，請輸入「110 %」或「10*1.1」。它們也會計算：「15*3」、「120-2*4」或「(40+2)/2」分別得到 45、112 和 21；也可以用 x 代替 *。長度也可以連同單位一起輸入或貼上：「25 mm」、「2.5 cm」、「5/8 in」或「1 ft 2 in」會換算成該欄位的單位，在算式中也可以（「1 in + 3 mm」）；不帶單位的數字以該欄位的單位計算。欄位會記住算式，屬性面板與選取實體周圍尺寸框中的欄位都是如此：之後再次點入，只要數值仍與算式吻合，那裡顯示的就是算式而不是數字，你可以就地修改，把「(140+2)/2」改成「(40+6)/2」。用手把拖曳實體或縮放之後，算式不再吻合，欄位就只顯示數字。 在點擊過的數字欄中，滑鼠滾輪和 [[↑]]、[[↓]] 鍵會依一步改變數值，按住 [[Shift]] 步長較大，按住 [[Alt]] 步長較細。在尺寸或位置欄位中，[[Shift]] 改為依格線步長變化；格線關閉時依十個步長。 不點進輸入框也可以：在數值的名稱（例如「寬度」）上按住滑鼠，向左或向右拖曳，數值隨拖曳而變化，按鍵與滾輪相同。 在設定的{{ui:workspace.measurement}}中也可以開啟{{ui:workspace.showFieldStepButtons}}，在屬性的數值欄旁以及工具視窗的滑桿旁顯示 − 和 + 按鈕（{{ui:workspace.simpleMode}}下始終顯示）。點擊一次可將長度調整 0.1 mm，角度或數量等其他欄位則按各自的一步變化。按住按鈕會連續增減，只需復原一次即可退回整次按住的變化。[[Shift]]、[[Ctrl]] 與 [[Alt]] 和方向鍵一樣調整步長。
 
 ### 選擇顏色
 
@@ -551,7 +552,7 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 
 ![{{ui:paint.title}}](shot:tool-paint)
 
-- {{ui:paint.mode.fill}}：點擊一下，把面一直填色到它的銳利邊緣，就像繪圖軟體裡的油漆桶：長方體的頂面、圓柱的側壁、凹槽的底面或孔的內壁，各點一下即可。{{ui:paint.angle}} 決定邊緣要多銳利才會讓填色停下；設為 90° 時會越過長方體的稜邊。
+- {{ui:paint.mode.fill}}：點擊一下，把面一直填色到它的銳利邊緣，就像繪圖軟體裡的油漆桶：長方體的頂面、圓柱的側壁、凹槽的底面或孔的內壁，各點一下即可。{{ui:paint.angle}} 決定邊緣要多銳利才會讓填色停下；設為 90° 時會越過長方體的稜邊。點擊之前，會填色的區域會在指標下亮起；按住 [[Ctrl]] 滾動滑鼠滾輪，可以邊看邊調大或調小角度。
 - {{ui:paint.mode.circle}}：點擊一下，在表面上放一個設定 {{ui:paint.diameter}} 的圓斑，圓心就在點擊處，曲面上也可以。它會在實體的銳利邊緣停下，也不會透到壁的背面。
 - {{ui:paint.mode.brush}}：在實體上按住滑鼠鍵或筆，畫出一條寬 {{ui:paint.diameter}} 的線。線條沿表面越過曲面和邊緣，絕不會透到牆的背面。使用筆或繪圖板時，{{ui:paint.pressure}} 讓輕觸畫得更細，最細為直徑的五分之一：適合畫眼睛、牙齒和細線。按住 [[Ctrl]] 滾動滑鼠滾輪，或按 [ 與 ] 鍵，可放大或縮小筆刷與圓圈；實體上的半透明球體會顯示塗抹範圍。開啟 {{ui:paint.ball}} 後，圓形和筆刷會像切片軟體的球體一樣，塗滿球內的一切，也包括邊緣周圍和凹處。
 - {{ui:paint.mode.height}}：點擊即在該高度繞整個實體畫一條高 {{ui:paint.band}} 的水平帶，像頭帶一樣；半透明的環顯示它經過的位置。
@@ -563,6 +564,8 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 可以一次為多個實體上色，例如一面積木牆：全部選取，然後開啟{{ui:paint.title}}。這時{{ui:paint.mode.lasso}}、{{ui:paint.mode.magnet}}、{{ui:paint.mode.brush}}和{{ui:paint.mode.height}}會為它們碰到的每個選取實體上色，{{ui:paint.mode.fill}}和{{ui:paint.mode.circle}}只為點擊的實體上色。每個實體仍然是獨立的，跨越全部實體的一筆在復原時也只算一步。在多個實體上畫套索時，被其他實體遮住的部分不會上色：站在後面的實體，以及兩塊積木相接觸的面。
 
 {{ui:paint.eraser}} 用同樣的工具把顏色去掉，{{ui:paint.clear}} 一次去掉全部顏色。每一筆都是獨立的一步，所以 [[Ctrl]]+[[Z]] 會復原最後一筆。兩筆之間仍然可以像平常一樣用滑鼠右鍵旋轉檢視；{{ui:paint.done}} 或 [[Esc]] 關閉面板。{{ui:paint.gaps}} 用於收尾：小於 {{ui:paint.gapArea}} 的單色區域會變成周圍的顏色，零散斑點消失，印表機換色更少。
+
+{{ui:paint.pick}} 可以從檢視中任意實體上取一種顏色：點擊顯示該顏色的地方，就能接著用它上色。{{ui:paint.replace}} 會把一種顏色換成另一種，凡是正在上色的實體上看得到它的地方都會換掉，實體本身的顏色也可以：先選擇要去掉的顏色，再點擊下方的按鈕。復原時這只算一步。
 
 圓和套索的邊緣會切進實體的網格：長方體面上的圓是圓的，而不是幾個三角形，實體也保持封閉。顏色屬於實體：它隨實體移動和旋轉，調整尺寸時隨之拉伸；修改後找不到位置的筆畫會被略過。匯出 3MF 時顏色會寫成已上色的面，OrcaSlicer、Bambu Studio 和 PrusaSlicer 會用各自的線材列印（見[檔案與儲存](chapter:files-and-saving)）；OBJ 也保留顏色，STL 仍是單色。反過來，在這些切片軟體中塗過色的 3MF 會把塗色的面作為實體上的顏色帶進來，你可以像自己塗的一樣修改它。
 
@@ -743,6 +746,8 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 
 {{ui:latticeTower.plan}}、{{ui:latticeTower.face}}、{{ui:latticeTower.leg}} 和插銷都相同的部件可以互相疊裝。一個部件塔腿上的插銷插進下一個部件底部的孔裡。列印一塊底板、任意數量的標準節和一個頂節，然後組裝起來。把 {{ui:latticeTower.pin}} 設為 0 則沒有插銷和孔。
 
+用於鐵道模型時，先選擇 {{ui:archPart.scale}}：塔架的所有尺寸都隨之變化，只有 {{ui:latticeTower.play}} 和 {{ui:latticeTower.bolt}} 保持不變。然後把想要的尺寸寫成實際尺寸除以比例，例如 N 比例輸入 `50ft/160`。小比例下桿件會細得無法列印，因此 {{ui:latticeTower.minRod}} 會變為 0.8 公釐。塔架會比實物略粗，塔腿裡也沒有放插銷的空間。
+
 {{ui:latticeTower.bracing}} 決定塔腿如何連接。節間均勻分布，每個都不高於 {{ui:latticeTower.bay}}。{{ui:latticeTower.end}} 設得大，塔腿兩端就露出來，例如用來埋進基礎。
 
 要在設計中把部件組合起來，請按中心對齊，再把每個部件抬高，直到它的底部立在下面塔腿的頂端。這時插銷正好在孔裡。
@@ -819,9 +824,13 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 - {{ui:eggParts.crack}}：一條槽沿鋸齒線繞蛋一周，由{{ui:prop.eggCrackWidth}}和{{ui:prop.eggCrackDepth}}設定。{{ui:eggParts.broken}}：兩片空心的蛋殼，鋸齒狀邊緣彼此吻合，但沒有固定它們的連接。在這兩種情況下，{{ui:prop.eggTeeth}}、{{ui:prop.eggToothHeight}}和{{ui:prop.eggCrackAt}}都決定裂紋的形狀。
 - 蛋會依其尺寸所需的邊數繪製。關閉 {{ui:prop.sidesFollowSize}} 後，你可以自行設定 {{ui:prop.sides}}，範圍為 32 到 512，每次增減 4；此值同時用於環繞方向與由下到上的方向。互相插接的兩半不會比其尺寸所需的更粗糙，以保留兩者之間的間隙。精確實體始終是圓的。
 
-兩半或兩片蛋殼並排放置，可直接列印；{{ui:inspector.separateParts}}會把它們變成兩個物件。它們本來就是空心的，厚度由{{ui:prop.bentTubeWall}}設定。無論哪種形式，蛋都是精確實體，STEP 匯出也會照此寫出。整體的蛋可用{{ui:editor.tool.hollow}}做成空心；如果帶有裂紋且壁{{ui:shell.direction.inward}}生長，它會隨之變成三角網格。 {{ui:prop.eggPointedCeiling}} 預設開啟，讓內部收尖，圓形兩端不需支撐即可列印；關閉後則為與外部相同的圓形空腔。
+兩半或兩片蛋殼並排放置，可直接列印；{{ui:inspector.separateParts}}會把它們變成兩個物件。它們本來就是空心的，厚度由{{ui:prop.bentTubeWall}}設定。無論哪種形式，蛋都是精確實體，STEP 匯出也會照此寫出。整體的蛋可用{{ui:editor.tool.hollow}}做成空心；如果帶有裂紋且壁{{ui:shell.direction.inward}}生長，它會隨之變成三角網格。 {{ui:prop.eggPointedCeiling}} 預設開啟，讓內部收尖，圓形兩端不需支撐即可列印；關閉後則為與外部相同的圓形空腔。又矮又寬的蛋容不下這麼陡的頂，仍可能需要支撐，較早版本的蛋也一樣。
 
 ![前面是由兩半旋合而成的蛋，後面是帶鋸齒狀裂紋的整體蛋，旁邊的設定中有寬度、高度、部分與最寬處。](shot:egg)
+
+在空心兩半與破殼蛋形上，開啟 {{ui:shell.openWall}} 會在兩部分上切出貫通的沃羅諾伊鏤空單元，同時保留接縫環、接口、鉸鏈節、開啟撥片、平底與穿繩孔為實體。{{ui:shell.openWallCell}}、{{ui:shell.openWallWeb}} 與 {{ui:shell.openWallShuffle}} 用於調整圖案；{{ui:shell.openWallSupportFree}} 預設開啟，會在列印方向上將每個單元頂部收尖以實現免支撐列印。開啟 {{ui:shell.openWall}} 時會自動關閉 {{ui:prop.eggPointedCeiling}}，讓壁厚一直到兩端都保持均勻（隨時可手動重新開啟；開啟後靠近兩端的內壁也不需支撐即可列印）。
+
+![帶鉸鏈與沃羅諾伊鏤空壁的蛋形，兩半並排擺放隨時可列印，右側顯示鏤空壁設定。](shot:egg-open-wall)
 
 ## 型材條
 
@@ -895,3 +904,14 @@ layerling 的每個零件都從一個形狀開始。其餘一切都是由形狀�
 要在編輯器中拼搭滑道，請把下一段較高的一端對到上一段較低的一端，高度保持一致。它是精確實體：可以為邊緣倒圓角，STEP 匯出也會如實寫出。
 
 ![彈珠軌道：一段圓槽直軌、一段平底直軌、一段彎軌和一段螺旋。](shot:marble-track)
+
+## 面板刻度
+
+{{ui:library.section.enclosure}} 下的 {{ui:shape.panelScale}} 為電子外殼前面板的旋鈕與滑桿產生刻度線與直立數字。形體不含底板，僅由刻度、可選連接弧與數字組成（預設高度 0.6 公釐）：保持實體可在前面板上凸起或多色列印，切換為 {{ui:inspector.hole}} 則可凹陷或雕刻。
+
+- **{{ui:panelScale.type.dial}}：** 沿旋鈕周圍的圓弧排列刻度。可設定 {{ui:panelScale.diameter}}（預設 24 公釐）與 {{ui:panelScale.angle}}（30° 至 360°，底部留缺口；360° 時會自動省略重複的終點刻度），並可選開啟 {{ui:panelScale.arc}} 連接所有刻度的內端。
+- **{{ui:panelScale.type.linear}}：** 沿 {{ui:panelScale.length}}（預設 60 公釐）的垂直軌道排列水平刻度，{{ui:panelScale.numbers}} 可選左側、右側或隱藏。
+- **數值與刻度：** 設定 {{ui:panelScale.from}} 與 {{ui:panelScale.to}}（支援 0 到 11 或 -20 到 3 等範圍）、{{ui:panelScale.steps}}、{{ui:panelScale.minor}}、{{ui:panelScale.tickLength}}、{{ui:panelScale.tickWidth}} 與 {{ui:panelScale.textSize}}。數字間距會依字高計算，過密的刻度或數字會自動精簡以免重疊。
+- **面板開孔：** {{ui:panelScale.addShaftHole}}（預設 7 公釐圓柱）或 {{ui:panelScale.addSliderSlot}}（與刻度等長的膠囊槽，預設寬 2 公釐）會新增與刻度對齊的一般孔洞，方便與前面板群組。
+
+這是精確的 CAD 實體，具備平面刻度面、真實圓弧面與精確字型曲線，適用於 STEP 匯出與邊緣工具。

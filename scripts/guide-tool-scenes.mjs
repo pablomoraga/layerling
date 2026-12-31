@@ -589,6 +589,19 @@ export const settingScenes = Object.fromEntries([
   settingScene("knurl-chamfer",
     (ctx) => make(ctx, "knurl", { width: 32, depth: 32, height: 28, knurlChamfer: 0 }),
     (ctx, id) => ctx.mcp("update_object", { id, knurlChamfer: 3.5, color: ORANGE }), { frame: 58 }),
+  settingScene("egg-open-wall",
+    (ctx) => make(ctx, "egg", { eggParts: "hinge", eggOpenWall: false }),
+    (ctx, id) => ctx.mcp("update_object", { id, eggOpenWall: true, eggPointedCeiling: false, color: ORANGE }), { face: "front-top", frame: 76 }),
+  settingScene("bell-end",
+    (ctx) => make(ctx, "tube", { width: 28, depth: 28, height: 48, bevel: 2.5 }),
+    (ctx, id) => ctx.mcp("update_object", { id, bellEnd: "start", bellDepth: 15, bellClearance: 0.2, color: ORANGE }), { frame: 58 }),
+  settingScene("curved-branch",
+    (ctx) => make(ctx, "pipeFitting", { pipeFittingType: "tee", pipeFittingEndADiameter: 32, pipeFittingEndBDiameter: 32, pipeFittingEndCDiameter: 32, pipeFittingEndALength: 16, pipeFittingEndBLength: 16, pipeFittingEndCLength: 16 }),
+    (ctx, id) => ctx.mcp("update_object", { id, pipeFittingCurvedBranch: true, color: ORANGE }), { face: "front-right-top", frame: 108 }),
+  // The same socket further from the bend, by a straight pipe.
+  settingScene("centre-to-opening",
+    (ctx) => make(ctx, "pipeFitting", { pipeFittingType: "elbow", pipeFittingEndADiameter: 32, pipeFittingEndBDiameter: 32, pipeFittingEndALength: 16, pipeFittingEndBLength: 16 }),
+    (ctx, id) => ctx.mcp("update_object", { id, pipeFittingEndACentre: 120, color: ORANGE }), { face: "front-right-top", frame: 150 }),
 ]);
 
 Object.assign(toolScenes, diagramScenes);

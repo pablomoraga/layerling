@@ -93,6 +93,7 @@ export type PrinterPlaySettingId =
   | "egg.gap"
   | "shell.clearance"
   | "pipeFitting.clearance"
+  | "bellEnd.clearance"
   | "latticeTower.play";
 
 /** Where a shape keeps the setting (`key`) and what the inspector calls its row (`property`). */
@@ -179,6 +180,8 @@ export const PRINTER_PLAY_SETTINGS: readonly PrinterPlaySetting[] = [
   { id: "shell.clearance", takes: "perSide" },
   // Pipe fitting (Discussion #3212): push fit per side for sockets (pipe + 2x clearance) and spigots (pipe - 2x clearance).
   { id: "pipeFitting.clearance", takes: "perSide", shape: { kind: "pipeFitting", key: "pipeFittingClearance", property: "pipeFittingClearance" } },
+  // Bell end on Tube and Bent Tube (Discussion #3229): same push-fit per-side socket clearance as pipeFitting.clearance.
+  { id: "bellEnd.clearance", takes: "perSide" },
   // Lattice tower (Discussion #3211): printed pins on one part going into printed holes under the next, room across the diameter (twice the per-side play).
   { id: "latticeTower.play", takes: "total", shape: { kind: "latticeTower", key: "towerPlay", property: "towerPlay" } },
 ];
@@ -213,6 +216,11 @@ export function printerPlayShapeStart(kind: ShapeKind, play: number | null, fiel
     if (setting.shape?.kind !== kind) continue;
     const value = shapeSettingStart(setting.id, play, fields);
     if (value !== null) start[setting.shape.key] = value;
+  }
+  // Bell end shares one setting across straight tubes, rings and bent tubes.
+  if (kind === "tube" || kind === "ring" || kind === "bentTube") {
+    const value = printerPlayStart("bellEnd.clearance", play);
+    if (value !== null) start.bellClearance = value;
   }
   return start as ShapeCustomization;
 }

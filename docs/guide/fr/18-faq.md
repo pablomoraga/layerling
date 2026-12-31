@@ -96,7 +96,7 @@ Pour en savoir plus : [Installation en tant qu'application](chapter:offline-and-
 
 ### layerling fonctionne-t-il sans internet ?
 
-Oui, après la première visite il démarre sans réseau, de préférence installé comme application — une fois la copie hors ligne enregistrée en arrière-plan, le noyau CAO est lui aussi conservé sur votre ordinateur. Seuls les jeux de caractères japonais et chinois et les images du guide sont chargés à la demande.
+Oui, après la première visite il démarre sans réseau, de préférence installé comme application — une fois la copie hors ligne enregistrée en arrière-plan, le noyau CAO est lui aussi conservé sur votre ordinateur. Seuls les jeux de caractères japonais et chinois et les images du guide sont chargés à la demande. Parmi les langues de l'interface, la copie hors ligne contient l'anglais et celles que vous utilisez ici ; choisissez-en une autre une fois pendant que vous êtes connecté, et elle fonctionne aussi hors ligne.
 
 Pour en savoir plus : [Installation en tant qu'application](chapter:offline-and-install#installation-en-tant-qu-application)
 
@@ -390,11 +390,23 @@ Un groupe que l'on redimensionne étire tout ce qu'il contient, comme si c'étai
 
 Pour en savoir plus : [Redimensionner un groupe : garder trous et petites pièces](chapter:solids-and-holes#redimensionner-un-groupe-garder-trous-et-petites-pieces)
 
+### Pourquoi ma queue d'aronde s'agrandit-elle quand j'en fais un trou ?
+
+Pour que l'autre moitié puisse y glisser : en tant que trou, une {{ui:shape.dovetail}} s'agrandit de chaque côté de la valeur {{ui:prop.dovetailClearance}}, 0,2 mm au départ. La largeur et la longueur affichées restent celles du solide. Il en va de même pour la forme {{ui:shape.profileBar}}. Si vous voulez seulement un trapèze, réglez {{ui:prop.dovetailClearance}} sur 0 : le trou a alors exactement la taille du solide. Si la pièce est dans un groupe, ouvrez-le avec {{ui:group.edit}} et sélectionnez-la pour la modifier.
+
+Pour en savoir plus : [Queue d'aronde](chapter:threads-and-mechanics#queue-d-aronde)
+
 ### Pourquoi mon filetage garde-t-il la même taille quand j'agrandis un groupe ?
 
 Un filetage dans une plaque ou sans paroi ronde autour de lui garde sa taille pour que la vis continue d'aller. Un filetage sur la paroi d'un corps rond, comme un pot ou un couvercle, change de diamètre avec lui lorsque vous agrandissez le groupe pareillement dans les deux directions perpendiculaires à son axe. Son pas reste le même. Redimensionnez les deux moitiés (pot et couvercle) de la même façon pour qu'elles s'emboîtent encore. Pour fixer le diamètre vous-même, ouvrez le groupe ou dissociez-le, sélectionnez le filetage et saisissez le diamètre.
 
 Pour en savoir plus : [Redimensionner un groupe : garder trous et petites pièces](chapter:solids-and-holes#redimensionner-un-groupe-garder-trous-et-petites-pieces)
+
+### Pourquoi mon trou taraudé mesure-t-il moins que la taille saisie ?
+
+La largeur affichée dans la vue sur un trou taraudé comprend le chanfrein de l'entrée, qui est plus large que le filetage lui-même. Si vous y saisissez 97,5 mm, un filetage au pas de 2 mm mesure environ 95,3 mm, et le pas change un peu lui aussi. Saisissez plutôt la taille dans {{ui:prop.diameter}}, dans le panneau des propriétés, pour le trou et pour la vis correspondante, et donnez aux deux la même valeur dans {{ui:prop.pitch}}. La valeur de {{ui:prop.clearance}} s'ajoute alors au trou et l'élargit, elle ne le rétrécit jamais. Mesuré entre les pointes du filetage, tout trou taraudé est plus étroit que son diamètre.
+
+Pour en savoir plus : [Filetages pour l'impression 3D](chapter:threads-and-mechanics#filetages-pour-l-impression-3d)
 
 ### Pourquoi mon cylindre reste-t-il rond quand je tire sur un côté ?
 
@@ -502,6 +514,14 @@ Avec plus de deux morceaux, vous ne pouvez pas placer chaque coupe à la main. P
 
 Pour en savoir plus : [Fractionnement](chapter:solids-and-holes#fractionnement)
 
+### Comment diviser seulement une partie d'un modèle, par exemple les murs d'une maison sans le toit ?
+
+{{ui:split.title}} ne coupe que ce qui est sélectionné, et le plan le traverse toujours entièrement. Si le toit est un objet à part, sélectionnez uniquement les murs et divisez-les ; le toit reste entier. Si les deux sont dans un groupe, cliquez d'abord sur {{ui:editor.tool.ungroup}}.
+
+Si la maison est un seul corps, séparez d'abord le toit : réglez {{ui:split.orientation}} sur **Z**, placez le plan juste sous le toit et divisez. Sélectionnez ensuite uniquement la partie inférieure et divisez-la où vous voulez. Pour une deuxième coupe qui croise la première, sélectionnez les deux moitiés.
+
+Pour en savoir plus : [Fractionnement](chapter:solids-and-holes#fractionnement)
+
 ### Comment choisir quelle moitié d'un fractionnement reçoit les tenons ?
 
 Avec {{ui:split.connectors.plugs}}, {{ui:split.connectors.lip}}, {{ui:split.connectors.dovetail}} et {{ui:split.connectors.snaps}}, les tenons, la lèvre, la languette ou les ailettes se trouvent toujours sur la moitié derrière la flèche du plan de coupe (la moitié moins), et les trous, le logement, la rainure ou la fente dans la moitié vers laquelle pointe la flèche (la moitié plus). Cliquez sur {{ui:split.swapSides}} dans la fenêtre {{ui:split.title}} pour retourner le plan de 180° sur place : les deux moitiés échangent leurs rôles sans déplacer la coupe. Une queue d’aronde les échange d’elle-même pour une coupe où la moitié marquée d’un moins a la place pour plus de rainures que la moitié marquée d’un plus, comme sur une pièce épaissie d’un seul côté de la coupe ; ainsi chaque coupe garde ses tenons.
@@ -513,6 +533,12 @@ Pour en savoir plus : [Fractionnement](chapter:solids-and-holes#fractionnement)
 Prenez {{ui:shape.loft}} dans la bibliothèque de formes (sous {{ui:library.section.vessels}}). Réglez les deux contours sur {{ui:loft.round}}, donnez au bas et au haut leur propre largeur et longueur (vos deux diamètres), réglez la hauteur et une {{ui:prop.loftWall}}, 3 mm par exemple : le corps devient un tube ouvert aux deux bouts. {{ui:prop.loftTopWall}} donne au haut sa propre paroi, le décalage et l'inclinaison du haut le penchent de côté, comme pour un bec verseur, et {{ui:prop.loftSegments}} règle son arrondi.
 
 Pour en savoir plus : [Transition](chapter:threads-and-mechanics#transition)
+
+### Comment mettre un motif de Voronoï sur un œuf qui s'ouvre ?
+
+Placez un {{ui:shape.egg}}, choisissez des moitiés à charnière, à visser, à emboîter, à clipser ou cassées sous {{ui:prop.eggParts}}, puis activez {{ui:shell.openWall}} directement dans les réglages de l'œuf — inutile d'utiliser {{ui:editor.tool.hollow}}, les moitiés sont déjà creuses. L'anneau de jointure, l'assemblage, les charnons, la languette, la base plate et le trou de ficelle restent pleins, et {{ui:shell.openWallSupportFree}} est activé par défaut pour imprimer sans supports.
+
+Pour en savoir plus : [Œuf](chapter:shapes#uf)
 
 ### Comment modifier un texte après l’avoir enroulé autour d’un cylindre ?
 
@@ -637,7 +663,7 @@ Pour en savoir plus : [Un couvercle pour un corps ouvert](chapter:edges-and-holl
 
 ### Charnières et fermoirs de couvercle : lequel choisir ?
 
-Pour les charnières sous {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} ouvre le plus largement et prend en charge les clips sans axe {{ui:lid.hingeSnap}} et les couvercles divisés, {{ui:lid.hingeStyle.flush}} dissimule les charnons dans la paroi (ouverture d'environ 140°) et {{ui:lid.hingeStyle.pivot}} fait pivoter un couvercle encastré sur deux axes latéraux (environ 95°). Pour les fermoirs sous {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} serre le plus fort (idéal avec {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} s'imprime directement sur le couvercle sans pièce détachée et les clips s'impriment aussi en place avec {{ui:lid.latchInPlace}}. Si vous imprimez en PLA et ouvrez souvent la boîte, choisissez {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} ou {{ui:lid.latchStyle.hook}}, qui tiennent sans fléchir le plastique.
+Pour les charnières sous {{ui:lid.hingeStyle}}, {{ui:lid.hingeStyle.outside}} ouvre le plus largement et prend en charge les clips sans axe {{ui:lid.hingeSnap}} et les couvercles divisés, {{ui:lid.hingeStyle.flush}} dissimule les charnons dans la paroi (ouverture d'environ 140°) et {{ui:lid.hingeStyle.pivot}} fait pivoter un couvercle encastré sur deux axes latéraux (environ 95°). Sur une petite boîte, {{ui:lid.hingeDots}} se passe d'un axe qui pourrait casser : deux bossages se clipsent dans le couvercle. Pour les fermoirs sous {{ui:lid.latchStyle}}, {{ui:lid.latchStyle.draw}} serre le plus fort (idéal avec {{ui:lid.gasket}}), {{ui:lid.latchStyle.snap}} s'imprime directement sur le couvercle sans pièce détachée et les clips s'impriment aussi en place avec {{ui:lid.latchInPlace}}. Si vous imprimez en PLA et ouvrez souvent la boîte, choisissez {{ui:lid.latchStyle.turn}}, {{ui:lid.latchStyle.bolt}}, {{ui:lid.latchStyle.slider}} ou {{ui:lid.latchStyle.hook}}, qui tiennent sans fléchir le plastique.
 
 Pour en savoir plus : [Un couvercle pour un corps ouvert](chapter:edges-and-hollowing#un-couvercle-pour-un-corps-ouvert)
 

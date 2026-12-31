@@ -417,6 +417,7 @@ function shellBody(cad: OcctKernel, solid: ShapeHandle, thickness: number, openi
           if (extended !== null) extendedBase = { volume: cad.getVolume(extended), bounds: cad.getBoundingBox(extended, false) };
           return extended;
         } catch (error) {
+          if (extended !== null && extended !== undefined) releaseAll(cad, [extended]);
           if (mustSurface(error)) throw error;
           return (extended = null);
         }
@@ -1583,7 +1584,7 @@ export function pulleyShellPlanOf(parts: readonly CadModifierMeshPart[]): Pulley
   if (!part.hole && part.enclosure?.kind === "patties" && !pattiesCanHollow(part.enclosure.fields)) return { kind: "refuse" };
   // A grating platform, a caged ladder or a lattice tower is bars, rails and hoops: there is nothing to hollow, and the kernel would
   // spend seconds finding that out (twelfth pass).
-  if (!part.hole && (part.enclosure?.kind === "gratingPlatform" || part.enclosure?.kind === "cagedLadder" || part.enclosure?.kind === "latticeTower")) return { kind: "refuse" };
+  if (!part.hole && (part.enclosure?.kind === "gratingPlatform" || part.enclosure?.kind === "cagedLadder" || part.enclosure?.kind === "latticeTower" || part.enclosure?.kind === "panelScale")) return { kind: "refuse" };
   // A slot back is a plate hardly thicker than its slots are deep: the kernel finds no wall that clears them, after
   // seconds of trying, so the editor says so at once. The slot peg is a ring round its screw hole, under 5 mm thick
   // at its neck, with no room for a cavity either. The snap peg is a thin spring, and a hook with its snap lock has
@@ -2079,11 +2080,12 @@ export function shellSolidOutwardClear(cad: OcctKernel, solid: ShapeHandle, thic
     return shellSolidOutward(cad, room, thickness, openings, edges, grownBy && (() => {
       const grown = grownBy(clearance + thickness);
       if (!grown || shellOpenSides(openings).includes("bottom")) return grown;
-      const above = cad.halfSpace({ x: 0, y: lowestOf(cad, solid) - thickness, z: 0 }, { x: 0, y: 1, z: 0 });
+      let above: ShapeHandle | null = null;
       try {
+        above = cad.halfSpace({ x: 0, y: lowestOf(cad, solid) - thickness, z: 0 }, { x: 0, y: 1, z: 0 });
         return cad.common(grown, above);
       } finally {
-        releaseAll(cad, [grown, above]);
+        releaseAll(cad, above !== null ? [grown, above] : [grown]);
       }
     }));
   } catch (error) {

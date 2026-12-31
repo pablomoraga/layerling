@@ -4,6 +4,7 @@ import { gemstoneScaledPatch } from "@/lib/gemstone";
 import { arrowScaledPatch } from "@/lib/arrowShape";
 import * as THREE from "three";
 import { CAGED_LADDER_KEYS, CAGED_LADDER_LIMITS, cagedLadderNaturalSize, cagedLadderSettings } from "@/lib/cagedLadder";
+import { boxFrameEvenFootprintPatch } from "@/lib/boxFrame";
 import { eggScaledPatch, eggSize, isParametricEgg } from "@/lib/eggPlan";
 import { scaledSlopePatch } from "@/lib/edgeTreatmentHistory";
 import { houseRoofScaledPatch } from "@/lib/houseRoof";
@@ -20,6 +21,7 @@ import { starSettingsForSize } from "@/lib/starGeometry";
 import { textFontsLoaded } from "@/lib/textFonts";
 import { curvedTextPatch } from "@/lib/textGeometry";
 import { threadFootprintPatch } from "@/lib/threadGeometry";
+import { tubeHasActiveBell } from "@/lib/tubeBell";
 import { canonicalizeShape, cleanNearZero, hasFixedSize, resizedShapeSize, shapeDepth, shapeHasTaper, shapeTaperDimensions, shapeWidth } from "@/lib/workplaneShapes";
 import type { WorkplaneShape } from "@/types/layerling";
 
@@ -52,6 +54,8 @@ export function footprintFollowerPatch(shape: WorkplaneShape, scaleX: number, sc
   if ((shape.kind === "box" || shape.kind === "roundedBox") && shape.boxFrame) {
     if (shape.boxFrameX) patch.boxFrameX = shape.boxFrameX * scaleX;
     if (shape.boxFrameY) patch.boxFrameY = shape.boxFrameY * scaleZ;
+    // A tube with an even wall keeps it even when only one side is pulled.
+    Object.assign(patch, boxFrameEvenFootprintPatch(shape, scaleX, scaleZ));
   }
   if (shape.extrudeTopOffsetX) patch.extrudeTopOffsetX = shape.extrudeTopOffsetX * scaleX;
   if (shape.extrudeTopOffsetZ) patch.extrudeTopOffsetZ = shape.extrudeTopOffsetZ * scaleZ;
@@ -86,6 +90,7 @@ export function keptProportionsPatch(shape: WorkplaneShape, scaleX: number, scal
   const plain = !shape.importedMesh && !shape.cadBrep && !shape.groupedShapes?.length;
   return {
     ...(scaledSlopePatch(shape, { x: scaleX, z: scaleZ, height: scaleHeight }) ?? {}),
+    ...(plain && shape.kind === "cagedLadder" ? cagedLadderMeasuresPatch(shape, scaleHeight) : {}),
     ...(plain ? innerMeasuresScaledPatch(shape, scaleX, scaleZ, scaleHeight) : {}),
   };
 }
@@ -129,18 +134,24 @@ export function scaledHorizontalShapePatch(shape: WorkplaneShape, scaleX: number
  * across. Its box is the new settings' own, stretched as much as the old box stretched the old ladder.
  */
 export function cagedLadderScaledPatch(shape: WorkplaneShape, factor: number): Partial<WorkplaneShape> {
-  const settings = cagedLadderSettings(shape);
-  const patch: Partial<WorkplaneShape> = {};
-  for (const key of CAGED_LADDER_KEYS) {
-    if (key === "ladderCage" || CAGED_LADDER_LIMITS[key].whole) continue;
-    patch[key] = settings[key] * factor;
-  }
+  const patch = cagedLadderMeasuresPatch(shape, factor);
   const before = cagedLadderNaturalSize(shape);
   const after = cagedLadderNaturalSize({ ...shape, ...patch });
   const ratio = (box: number, own: number) => (Number.isFinite(box) && box > 0 && own > 0 ? box / own : 1);
   const width = after.width * ratio(shapeWidth(shape), before.width);
   const depth = after.depth * ratio(shapeDepth(shape), before.depth);
   return { ...patch, width, depth, size: resizedShapeSize(width, depth) };
+}
+
+/** Its measures alone: a drag sets the box itself, each side on the grid. */
+function cagedLadderMeasuresPatch(shape: WorkplaneShape, factor: number): Partial<WorkplaneShape> {
+  const settings = cagedLadderSettings(shape);
+  const patch: Partial<WorkplaneShape> = {};
+  for (const key of CAGED_LADDER_KEYS) {
+    if (key === "ladderCage" || CAGED_LADDER_LIMITS[key].whole) continue;
+    patch[key] = settings[key] * factor;
+  }
+  return patch;
 }
 
 /** Whether every millimetre measure of a caged ladder scaled by `factor` without hitting its limits. */
@@ -324,7 +335,7 @@ export function scaleShapesByPercent(
       : plain && shape.kind === "pipeClamp" ? pipeClampScaledPatch(shape, factor, height)
         : plain && (shape.kind === "skadis" || shape.kind === "gridfinity" || shape.kind === "thread") ? canonicalScaledPatch(shape, patch)
           : null;
-    if (rebuilt || isSkadisHolder || isOpenGrid || shape.kind === "pulley" || shape.kind === "bearing" || shape.kind === "turningKnob" || shape.kind === "shelfConnector" || shape.kind === "pipeFitting" || (plain && (shape.kind === "egg" || shape.kind === "brick" || shape.kind === "braille" || shape.kind === "latch"))) {
+    if (rebuilt || isSkadisHolder || isOpenGrid || shape.kind === "pulley" || shape.kind === "bearing" || shape.kind === "turningKnob" || shape.kind === "shelfConnector" || shape.kind === "pipeFitting" || (plain && (shape.kind === "egg" || shape.kind === "brick" || shape.kind === "braille" || shape.kind === "latch" || ((shape.kind === "tube" || shape.kind === "ring") && tubeHasActiveBell(shape))))) {
       // Its sizes are not quite the box's times the factor where a setting reached its limit (or, on a clamp, the
       // screws set the least height, or, on a pulley, teeth or belt width snap): the middle stays where the scale puts
       // it, and the bottom is set as the scale says, so a turned one neither floats nor sinks under the plate.

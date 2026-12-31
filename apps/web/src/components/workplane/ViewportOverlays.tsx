@@ -112,6 +112,8 @@ export type ThreeState = {
   workplanePreviewLayer: THREE.Group;
   /** The face "Lay flat" would turn down, drawn while the pointer is over it. */
   layFlatHoverLayer?: THREE.Group;
+  /** The area a click with the paint tool's fill would paint, drawn while the pointer is over it (paintFillPreview.ts). */
+  paintFillLayer?: THREE.Group;
   /** The bent-tube segment the settings are about, drawn over the tube. */
   bentTubeSegmentLayer?: THREE.Group;
   /** Delete face: the faces picked and the one under the pointer. */
@@ -1425,6 +1427,23 @@ export function PointCoordinateField({ label, value, workspace, onCommit }: {
   // it on (it set the value Escape was meant to cancel; Antigravity, round 21).
   const cancelledRef = useRef(false);
   const editedRef = useRef(false);
+  const unitKey = `${workspace.units}|${workspace.scale}`;
+  const prevUnitRef = useRef({ key: unitKey, workspace });
+  useEffect(() => {
+    const prevUnit = prevUnitRef.current;
+    const unitChanged = prevUnit.key !== unitKey;
+    prevUnitRef.current = { key: unitKey, workspace };
+    if (!unitChanged || draftRef.current === null) return;
+    if (!editedRef.current) {
+      setDraft(shown);
+    } else {
+      const parsed = parseLengthInput(draftRef.current, prevUnit.workspace);
+      if (Number.isFinite(parsed)) {
+        const mm = displayToMillimeters(parsed, prevUnit.workspace);
+        setDraft(formatMeasurementNumber(millimetersToDisplay(mm, workspace), workspace.accuracy));
+      }
+    }
+  }, [shown, unitKey, workspace]);
   const fieldRef = useRef<HTMLInputElement | null>(null);
   useScrollBackWhenGone(fieldRef);
   const commit = () => {

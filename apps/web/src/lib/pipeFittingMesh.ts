@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { toCreasedNormals } from "@/lib/creasedNormals";
 import { automaticSideCount } from "@/lib/roundSideCount";
 import {
+  couplerProfiles,
   pipeFittingPlan,
   type PipeFittingEndPlan,
   type PipeFittingFields,
@@ -72,16 +73,32 @@ function createMeshBuilder(): MeshBuilder {
   return { positions, indices, addVertex, addRing, stitchRings, pushQuad, pushTri };
 }
 
+const unitCircleCache = new Map<number, Float64Array>();
+
+function unitCircleTable(n: number): Float64Array {
+  let table = unitCircleCache.get(n);
+  if (!table) {
+    table = new Float64Array(n * 2);
+    for (let k = 0; k < n; k += 1) {
+      const phi = (2 * Math.PI * k) / n;
+      table[k * 2] = Math.cos(phi);
+      table[k * 2 + 1] = Math.sin(phi);
+    }
+    unitCircleCache.set(n, table);
+  }
+  return table;
+}
+
 /**
  * Generates a circle of `n` points around `center` in the plane spanned by `radU` (angle 0)
  * and `radV` (angle +90 deg). Note: `radU x radV` is the positive axis direction.
  */
 function circlePoints(center: Vec3, radU: Vec3, radV: Vec3, radius: number, n: number): Vec3[] {
+  const table = unitCircleTable(n);
   const pts: Vec3[] = new Array(n);
   for (let k = 0; k < n; k += 1) {
-    const phi = (2 * Math.PI * k) / n;
-    const c = Math.cos(phi) * radius;
-    const s = Math.sin(phi) * radius;
+    const c = table[k * 2] * radius;
+    const s = table[k * 2 + 1] * radius;
     pts[k] = [
       center[0] + radU[0] * c + radV[0] * s,
       center[1] + radU[1] * c + radV[1] * s,
@@ -142,7 +159,7 @@ function addRimCap(mb: MeshBuilder, outerRim: number[], innerRim: number[]) {
 }
 
 function buildElbowMesh(mb: MeshBuilder, plan: PipeFittingPlan, n: number) {
-  const { xOffset, bendRadius, angleRad, bodyOuterRadius, bodyInnerRadius } = plan;
+  const { xOffset, yOffset, bendRadius, angleRad, bodyOuterRadius, bodyInnerRadius } = plan;
   const endA = plan.ends.a;
   const endB = plan.ends.b;
   const sinA = Math.sin(angleRad);
@@ -160,14 +177,14 @@ function buildElbowMesh(mb: MeshBuilder, plan: PipeFittingPlan, n: number) {
   const axisA: Vec3 = [0, 1, 0];
   const radUA: Vec3 = [1, 0, 0];
 
-  // 1. End A (s = 0 at y = 0, axis = +Y)
-  const rimACenter: Vec3 = [xOffset, 0, 0];
+  // 1. End A (s = 0 at y = yOffset, axis = +Y)
+  const rimACenter: Vec3 = [xOffset, yOffset, 0];
   const aOuter = addEndProfile(mb, endA.outerProfile, rimACenter, axisA, radUA, radV, n, true);
   const aInner = addEndProfile(mb, endA.innerProfile, rimACenter, axisA, radUA, radV, n, false);
   addRimCap(mb, aOuter.rimRing, aInner.rimRing);
 
   // 2. Torus bend from t = 0 to t = angleRad
-  const yBend = endA.totalEndLength;
+  const yBend = yOffset + endA.totalEndLength;
   let prevOuter = aOuter.bodyRing;
   let prevInner = aInner.bodyRing;
   for (let step = 1; step <= bendSteps; step += 1) {
@@ -215,6 +232,19 @@ function buildElbowMesh(mb: MeshBuilder, plan: PipeFittingPlan, n: number) {
   mb.stitchRings(bOuterRim, bInnerRim, false);
 }
 
+function buildCouplerMesh(mb: MeshBuilder, plan: PipeFittingPlan, n: number) {
+  const { outerProfile, innerProfile } = couplerProfiles(plan);
+  const origin: Vec3 = [plan.xOffset, 0, 0];
+  const axis: Vec3 = [0, 1, 0];
+  const radU: Vec3 = [1, 0, 0];
+  const radV: Vec3 = [0, 0, -1];
+  const outer = addEndProfile(mb, outerProfile, origin, axis, radU, radV, n, true);
+  const inner = addEndProfile(mb, innerProfile, origin, axis, radU, radV, n, false);
+  // Bottom rim faces -Y (flip = true via addRimCap); top rim faces +Y (flip = false).
+  addRimCap(mb, outer.rimRing, inner.rimRing);
+  mb.stitchRings(outer.bodyRing, inner.bodyRing, false);
+}
+
 /**
  * Builds the exact planar-ellipse junction surface of two equal-radius cylinders of radius `R`:
  * - Run cylinder along +Y from `yLow = junctionY - juncA` to `yHigh = junctionY + juncB`
@@ -232,7 +262,7 @@ function addJunctionSurface(
   n: number,
   outward: boolean,
 ): { runLowRing: number[]; runHighRing: number[]; branchEndRing: number[] } {
-  const { xOffset, junctionY, juncA, juncB, juncC, angleRad } = plan;
+  const { xOffset, junctionY, juncA, juncB, juncC, junctionAngleRad: angleRad } = plan;
   const sinA = Math.sin(angleRad);
   const cosA = Math.cos(angleRad);
   const tanHalf = Math.tan(angleRad / 2);
@@ -379,23 +409,72 @@ function buildTeeOrWyeMesh(mb: MeshBuilder, plan: PipeFittingPlan, n: number) {
   const collarB: Vec3 = [xOffset, runHeight - plan.ends.b.totalEndLength, 0];
   buildOutwardEnd(plan.ends.b, collarB, [0, 1, 0], [1, 0, 0], outerJunc.runHighRing, innerJunc.runHighRing);
 
-  // 4. End C (starts at s = juncC along u = (sinA, cosA, 0), runs to branchTotalLength)
-  const sCollarC = branchTotalLength - plan.ends.c.totalEndLength;
-  const collarC: Vec3 = [xOffset + sCollarC * sinA, junctionY + sCollarC * cosA, 0];
-  buildOutwardEnd(plan.ends.c, collarC, [sinA, cosA, 0], [cosA, -sinA, 0], outerJunc.branchEndRing, innerJunc.branchEndRing);
+  // 4. End C: either straight from juncC along angleRad, or curved through a torus bend from junctionAngleRad to angleRad
+  if (plan.curvedBranch) {
+    const alpha0 = plan.junctionAngleRad;
+    const sweepAngle = angleRad - alpha0;
+    const bendSteps = Math.max(8, Math.ceil((sweepAngle / (2 * Math.PI)) * n));
+    const [cx, cy] = plan.bendCenter;
+    let prevOuter = outerJunc.branchEndRing;
+    let prevInner = innerJunc.branchEndRing;
+    for (let step = 1; step <= bendSteps; step += 1) {
+      const t = alpha0 + (sweepAngle * step) / bendSteps;
+      const st = Math.sin(t);
+      const ct = Math.cos(t);
+      const center: Vec3 = [xOffset + cx - plan.bendRadius * ct, cy + plan.bendRadius * st, 0];
+      const radU: Vec3 = [ct, -st, 0];
+      const nextOuter = mb.addRing(circlePoints(center, radU, radV, bodyOuterRadius, n));
+      const nextInner = mb.addRing(circlePoints(center, radU, radV, bodyInnerRadius, n));
+      mb.stitchRings(prevOuter, nextOuter, false);
+      mb.stitchRings(prevInner, nextInner, true);
+      prevOuter = nextOuter;
+      prevInner = nextInner;
+    }
+
+    const outAxis: Vec3 = [sinA, cosA, 0];
+    const radUOut: Vec3 = [cosA, -sinA, 0];
+    let collarC: Vec3 = [xOffset + plan.bendEnd[0], plan.bendEnd[1], 0];
+    if (plan.branchOutStraight > 1e-6) {
+      collarC = [
+        collarC[0] + outAxis[0] * plan.branchOutStraight,
+        collarC[1] + outAxis[1] * plan.branchOutStraight,
+        0,
+      ];
+      const nextOuter = mb.addRing(circlePoints(collarC, radUOut, radV, bodyOuterRadius, n));
+      const nextInner = mb.addRing(circlePoints(collarC, radUOut, radV, bodyInnerRadius, n));
+      mb.stitchRings(prevOuter, nextOuter, false);
+      mb.stitchRings(prevInner, nextInner, true);
+      prevOuter = nextOuter;
+      prevInner = nextInner;
+    }
+    buildOutwardEnd(plan.ends.c, collarC, outAxis, radUOut, prevOuter, prevInner);
+  } else {
+    const sCollarC = branchTotalLength - plan.ends.c.totalEndLength;
+    const collarC: Vec3 = [xOffset + sCollarC * sinA, junctionY + sCollarC * cosA, 0];
+    buildOutwardEnd(plan.ends.c, collarC, [sinA, cosA, 0], [cosA, -sinA, 0], outerJunc.branchEndRing, innerJunc.branchEndRing);
+  }
 }
 
-/** Builds a clean closed two-manifold Three.js BufferGeometry from PipeFittingFields. */
-export function createPipeFittingGeometry(fields: PipeFittingFields = {}, sides?: number): THREE.BufferGeometry {
+/** Raw indexed mesh for PipeFittingFields (no creased normals; shared by viewport and mesh export/bounds). */
+export function pipeFittingRawMesh(fields: PipeFittingFields = {}, sides?: number): { positions: number[]; indices: number[] } {
   const plan = pipeFittingPlan(fields);
   const n = pipeFittingRadialSegments(plan, sides);
   const mb = createMeshBuilder();
 
   if (plan.type === "elbow") {
     buildElbowMesh(mb, plan, n);
+  } else if (plan.type === "coupler") {
+    buildCouplerMesh(mb, plan, n);
   } else {
     buildTeeOrWyeMesh(mb, plan, n);
   }
+
+  return { positions: mb.positions, indices: mb.indices };
+}
+
+/** Builds a clean closed two-manifold Three.js BufferGeometry from PipeFittingFields. */
+export function createPipeFittingGeometry(fields: PipeFittingFields = {}, sides?: number): THREE.BufferGeometry {
+  const mb = pipeFittingRawMesh(fields, sides);
 
   const raw = new THREE.BufferGeometry();
   raw.setAttribute("position", new THREE.Float32BufferAttribute(mb.positions, 3));

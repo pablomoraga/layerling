@@ -147,17 +147,25 @@ Das Profil {{ui:bentTube.profileUChannel}} ist ein offener Kanal für einen LED-
 
 ![Ein U-Kanal um eine Biegung und davor sein Deckel, kopfüber, wie er gedruckt wird. Der Schalter Aufschnappdeckel in den Einstellungen ist an.](shot:u-channel-lid)
 
+Bei einem runden Rohr mit runder Öffnung weitet {{ui:prop.bellEnd}} den Anfang, das Ende oder beide Enden zu einer Steckmuffe für ein weiteres Rohr gleichen Außendurchmessers — mit {{ui:prop.bellDepth}}, {{ui:prop.bellClearance}} (vom gemessenen Druckerspiel) und einem 45°-Anschlagkegel innen. Die Muffe liegt im geraden Endstück; bei aktivem {{ui:prop.tubeBoreHole}} schneidet auch ihre weitere Bohrung mit aus. Mit der Muffe nach unten auf der Bauplatte braucht der Druck wegen des 45°-Innenkegels keine Stützen (auch eine Muffe oben druckt sauber); drucke zuerst ein kurzes Probestück zur Passprobe — gedruckte Steckverbindungen sind nicht garantiert luftdicht.
+
 ## Rohrfittings
 
-Ein {{ui:shape.pipeFitting}} verbindet Rohre oder Schläuche für Abluft, Absaugung und Adapter in einem Stück. Unter {{ui:prop.pipeFittingType}} wählst du {{ui:pipeFitting.type.elbow}} (15° bis 90°, zwei Enden), {{ui:pipeFitting.type.tee}} (90°-Abzweig, drei Enden) oder {{ui:pipeFitting.type.wye}} (30° bis 60°-Abzweig, drei Enden).
+Ein {{ui:shape.pipeFitting}} verbindet Rohre oder Schläuche für Abluft, Absaugung und Adapter in einem Stück. Unter {{ui:prop.pipeFittingType}} wählst du {{ui:pipeFitting.type.elbow}} (15° bis 180°, zwei Enden), {{ui:pipeFitting.type.coupler}} (zwei gerade Enden auf einer Achse), {{ui:pipeFitting.type.tee}} (90°-Abzweig, drei Enden) oder {{ui:pipeFitting.type.wye}} (30° bis 60°-Abzweig, drei Enden).
 
 ![Ein Bogen mit zwei verschiedenen Rohrdurchmessern und ein Y-Abzweig mit drei Größen auf der Bauplatte, rechts die Einstellungen des Rohrfittings.](shot:pipe-fitting)
+
+Ein {{ui:pipeFitting.type.elbow}} biegt sich bis 180°: Mit {{ui:prop.pipeFittingAngle}} auf 180° wird er zum U-Bogen, beide Öffnungen zeigen nach unten. {{ui:prop.pipeFittingEndACentre}} und {{ui:prop.pipeFittingEndBCentre}} legen fest, wie weit eine Öffnung von der Mitte des Bogens entfernt liegt, zum Beispiel 305 mm für 12 Zoll nach unten. Die Mitte ist der Punkt, an dem sich die beiden Achsen kreuzen; über 90° liegt sie auf der Höhe des höchsten Punkts der Bogen-Mittellinie. Ein gerades Rohr füllt den Abstand, und das Ende behält seine eigene Länge.
+
+Beim {{ui:pipeFitting.type.coupler}} stehen Ende A unten und Ende B oben auf einer geraden Achse — so entstehen Verbinder (zwei Muffen), Reduzierstück (zwei Größen), Verlängerung (Muffe und Stutzen) oder Innenverbinder (zwei Stutzen) nach denselben Regeln. {{ui:prop.pipeFittingMiddleLength}} (0 bis 200 mm, Standard 0) setzt ein gerades Stück zwischen die Kegel beider Enden; bei 0 teilen sich zwei gleiche Muffen einen Anschlag in der Mitte, der auf beiden Seiten mit 45° ansteigt und sich ohne Stützen drucken lässt.
+
+Bei {{ui:pipeFitting.type.tee}} und {{ui:pipeFitting.type.wye}} führt {{ui:prop.pipeFittingCurvedBranch}} den Abzweig im Bogen aus dem Stammrohr statt gerade anzusetzen — wie ein Sanitär-T-Stück (Abgang bei 60°, Bogen auf 90°) oder ein langer Y-Bogen (Abgang bei 45°, Bogen auf 60°–90°, Standard 90°). {{ui:prop.pipeFittingBendRadius}} stellt den Bogen dann genau wie beim Bogen-Fitting ein.
 
 Ende A steht unten flach auf der Bauplatte, Ende B ist der Auslass eines Bogens bzw. das obere Ende von T- und Y-Stück, und Ende C ist der Abzweig. Für jedes Ende wählst du {{ui:pipeFitting.connection.socket}} (Muffe mit innerem 45°-Anschlag) oder {{ui:pipeFitting.connection.spigot}} (Stutzen). Ein Bogen mit je einem von beiden ergibt einen Steckbogen, der direkt in das nächste Fitting passt.
 
 Miss vor dem Eingeben genau: Bei {{ui:pipeFitting.connection.socket}} gibst du den **Außendurchmesser** des eingesteckten Rohrs an, bei {{ui:pipeFitting.connection.spigot}} den **Innendurchmesser** des Rohrs oder Fittings, in das der Stutzen gesteckt wird. {{ui:prop.pipeFittingClearance}} gibt das Steckspiel pro Seite an (startet beim gemessenen Spiel deines Druckers), und {{ui:prop.pipeFittingWall}} setzt eine einheitliche Wandstärke überall. Die Zeile unter den Einstellungen zeigt den kleinsten freien Durchgang.
 
-Drucke das Fitting stehend auf Ende A. Ein 45°-Y-Abzweig druckt ohne Stützen; der waagerechte Abzweig eines T-Stücks und die Außenseite eines 90°-Bogens brauchen Stützen. Drucke zuerst ein einzelnes Ende zur Probe, um die Passung zu prüfen. PLA wird bei warmer oder heißer Abluft weich — verwende dort besser PETG, ABS oder ASA. Gedruckte Steckverbindungen sind nicht automatisch luft- oder rauchdicht: Prüfe die Verbindungen immer und dichte sie bei Bedarf mit Klebeband ab.
+Drucke das Fitting stehend auf Ende A. Ein 45°-Y-Abzweig druckt ohne Stützen; der waagerechte Abzweig eines T-Stücks und die Außenseite eines 90°-Bogens brauchen Stützen. {{ui:pipeFitting.testRings}} in den Einstellungen legt für jedes Ende einen 8 mm hohen Ring mit denselben Durchmessern und demselben Spiel auf die Platte: Drucke diese zuerst und probiere sie an deinen Rohren, bevor du ein großes Fitting druckst. PLA wird bei warmer oder heißer Abluft weich — verwende dort besser PETG, ABS oder ASA. Gedruckte Steckverbindungen sind nicht automatisch luft- oder rauchdicht: Prüfe die Verbindungen immer und dichte sie bei Bedarf mit Klebeband ab.
 
 ## Übergang
 
@@ -349,9 +357,9 @@ Wenn die Zapfen des Verbinders Schlitze belegen würden, die du nutzen willst, v
 
 ### Schlitzrückwand und Knopf
 
-Die {{ui:shape.skadisRail}} und der {{ui:shape.skadisRailPeg}} sind für die andere verbreitete Art Wand im 25-mm-Raster, an der Teile auf runde Knöpfe geschoben statt in Schlitze gehängt werden. Die Rückwand ist eine Platte mit senkrechten Schlitzen in ihrer Rückseite, 25 mm auseinander und mittig, so viele, wie die Breite fasst; die Zeile unter der Breite sagt, wie viele. Jeder Schlitz ist unten offen, an der Rückseite 15,3 mm breit, weitet sich unter 45° auf 20,3 mm und ist 5 mm tief, mit einem runden Anschlag 12,5 mm unter der Oberkante: Das Teil wird also von oben auf die Knöpfe gesetzt und hängt an ihnen. {{ui:prop.skadisRailSlot}} legt die Art der Schlitze fest. {{ui:skadis.railSlotRound}} ist der Schlitz von oben, für runde Knöpfe wie den {{ui:shape.skadisRailPeg}}; auch die eigenen Knöpfe einer solchen Wand passen, die älteren mit Mulde und die neueren mit Rastnasen, und sie gleiten frei hinein und heraus, weil der Schlitz nicht einrastet. {{ui:skadis.railSlotOctagon}} ist für Wände mit eigenen achteckigen Knöpfen: an der Rückseite 13,75 mm breit, innen 17 mm und 2,5 mm tief, mit einem achteckigen Anschlag. {{ui:prop.skadisRailDepth}} ist die Dicke der Platte, mindestens 6,5 mm. Was sie halten soll, an ihre Vorderseite setzen und beides gruppieren, wie beim Haken.
+Die {{ui:shape.skadisRail}} und der {{ui:shape.skadisRailPeg}} sind für die andere verbreitete Art Wand im 25-mm-Raster, an der Teile auf runde Knöpfe geschoben statt in Schlitze gehängt werden. Die Rückwand ist eine Platte mit senkrechten Schlitzen in ihrer Rückseite, 25 mm auseinander und mittig, so viele, wie die Breite fasst; die Zeile unter der Breite sagt, wie viele. Jeder Schlitz ist unten offen, an der Rückseite 15,3 mm breit, weitet sich unter 45° auf 20,3 mm und ist 4,15 mm tief, mit einem runden Anschlag 12,5 mm unter der Oberkante: Das Teil wird also von oben auf die Knöpfe gesetzt und hängt an ihnen. {{ui:prop.skadisRailSlot}} legt die Art der Schlitze fest. {{ui:skadis.railSlotRound}} ist der Schlitz von oben, für runde Knöpfe wie den {{ui:shape.skadisRailPeg}}; auch die eigenen Knöpfe einer solchen Wand passen, die älteren mit Mulde und die neueren mit Rastnasen, und sie gleiten frei hinein und heraus, weil der Schlitz nicht einrastet. {{ui:skadis.railSlotOctagon}} ist für Wände mit eigenen achteckigen Knöpfen: an der Rückseite 13,75 mm breit, innen 17 mm und 2,5 mm tief, mit einem achteckigen Anschlag. {{ui:prop.skadisRailDepth}} ist die Dicke der Platte, mindestens 6,5 mm. Was sie halten soll, an ihre Vorderseite setzen und beides gruppieren, wie beim Haken.
 
-Der {{ui:shape.skadisRailPeg}} hat eine Größe, 20 mm breit und 4,8 mm hoch, mit einem Senkloch für eine 4-mm-Schraube: an eine Wand oder ein Brett schrauben oder die Knöpfe einer solchen Wand nutzen. Die Rückwand liegend auf ihrer Vorderseite drucken, die Schlitze nach oben, den Knopf stehend auf seinem Hals; beide brauchen keine Stützen.
+Der {{ui:shape.skadisRailPeg}} hat eine Größe, 20 mm breit und 3,95 mm hoch, mit einem Senkloch für eine 4-mm-Schraube: an eine Wand oder ein Brett schrauben oder die Knöpfe einer solchen Wand nutzen. Die Rückwand liegend auf ihrer Vorderseite drucken, die Schlitze nach oben, den Knopf stehend auf seinem Hals; beide brauchen keine Stützen.
 
 ### openGrid
 
@@ -420,6 +428,8 @@ Laufen die beiden Blätter bei den aktuellen Maßen durch {{ui:prop.hingeAngle}}
 Wie beim Scharnier des Deckels gibt {{ui:prop.hingeTeardrop}} den Bohrungen oben eine Spitze mit 45°, so hängen sie beim flachen Druck nicht durch. Die Spitze zeigt immer nach oben, auch wenn das vordere Blatt mit {{ui:prop.hingeAngle}} aufgeklappt ist, und lässt mindestens 0,8 mm Knöchel über sich; bei einem dicken Stift in einem kleinen Knöchel beginnt sie etwas tiefer. Das geht bei jeder Art außer {{ui:hinge.styleCone}}, das keine Bohrung hat, und {{ui:hinge.styleSnap}}, dessen Klammern oben offen sind. Für ein Stück Filament als Stift wählst du {{ui:prop.hingePinless}}, stellst den {{ui:prop.hingePinDiameter}} auf dein Filament (1,75 mm) und schaltest {{ui:prop.hingePinTight}} ein: Die Bohrungen des hinteren Blatts sind dann je Seite nur um das halbe Spiel (mindestens 0,05 mm) größer als der Stift, so sitzt er dort fest und rutscht nicht heraus, und das vordere Blatt dreht sich mit dem vollen Spiel darauf, nach derselben Regel wie beim Scharnier des Deckels. Geht das Filament nicht hinein, erhöhe das {{ui:prop.hingeClearance}}.
 
 Skalierst du ein Scharnier mit {{ui:inspector.keepProportions}}, wachsen Stift, Blattdicke, Kegel, Eckenrundung und Knöchelbreite mit; das Spiel bleibt gleich.
+
+Für den Deckel einer kleinen Box brauchst du diese Form nicht: Das Werkzeug {{ui:editor.tool.lid}} macht ein Scharnier, das sich auf zwei Noppen statt auf einem Stift dreht ({{ui:lid.hingeDots}} anhaken). Siehe [Ein Deckel für einen offenen Körper](chapter:edges-and-hollowing#ein-deckel-fuer-einen-offenen-koerper).
 
 ## Klappgriff
 
@@ -527,13 +537,19 @@ Die {{ui:shape.linearRail}} ist eine Miniaturschiene in echter Größe, MGN9 ode
 
 ![Eine Linearschiene mit ihrem Wagen in der Formenbibliothek.](shot:linear-rail)
 
-Zieh den Wagen an der Schiene entlang; er geht mit, wenn du die Schiene verschiebst oder drehst. Schalte {{ui:linearRail.carriage}} aus, dann liegt er als eigener Körper neben der Schiene, den du auch ohne Schiene nutzen kannst. C ist der kurze Wagen, H der lange.
+Zieh den Wagen ({{ui:shape.linearCarriage}}) an der Schiene entlang; er geht mit, wenn du die Schiene verschiebst oder drehst. Schalte {{ui:linearRail.carriage}} aus, dann liegt er als eigener Körper neben der Schiene, den du auch ohne Schiene nutzen kannst. C ist der kurze Wagen, H der lange.
 
 Mach die Schiene oder den Wagen zum Loch und gruppiere sie mit deinem Teil, dann schneiden sie ihren Platz aus. {{ui:stepperMotor.clearance}} gibt mehr Raum, und {{ui:stepperMotor.screwReach}} führt die Schraubenlöcher durch dein Teil weiter: bei der Schiene nach hinten, beim Wagen nach oben.
 
 Gedruckt gleitet der Wagen auf einer gedruckten Schiene: Zwei Keile in seiner Nut sitzen in den Kugelrillen. {{ui:linearCarriage.slotGap}} ist der Platz dazwischen, am Anfang 0,2 mm: Klemmt er, wähle mehr, wackelt er, weniger. Druck den Wagen stehend, wie er ist, ohne Stützen. Für eine saubere Brücke über seiner Nut stell in Bambu Studio den Brückenfluss auf 1,6 und die Brückengeschwindigkeit auf 10 mm/s. Diese Werte sind mit PETG und einer 0,4-mm-Düse auf einem Bambu Lab P2S erprobt.
 
 ![Der Wagen steht auf der Platte, wie er gedruckt wird, die Nut unten.](still:linear-carriage-print)
+
+### Lüfter
+
+Der {{ui:shape.fan}} ist ein massives Modell in echter Größe, um einen Luftkanal, eine Halterung oder ein Gehäuse passgenau darum zu bauen: ein Spiralgehäuse mit vorderer Düse und Befestigungslaschen bei Radiallüftern oder ein quadratischer Rahmen bei Axiallüftern, mit Einlass, Nabe, Auslass und Schraubenlöchern auf den Flächen gezeichnet. Unter {{ui:fan.fan}} wählst du aus 16 Größen: fünf Radiallüfter (5015, 5015 mit breitem Auslass, 5020, 4020 und der quadratische 4010) sowie elf Axiallüfter (25 × 10, 30 × 10, 40 × 10, 40 × 20, 50 × 15, 50 × 20, 60 × 15, 60 × 25, 80 × 25, 92 × 25 und 120 × 25 mm). Die Befestigungslöcher sitzen in den Laschen oder den vier Ecken in echtem Durchmesser und Abstand (zwei Löcher bei 5015 und 5020, drei bei 4020, vier beim quadratischen 4010 und bei jedem Axiallüfter). Die Maße stammen aus veröffentlichten Zeichnungen und vermessenen Lüftern; ein Lüfter eines anderen Herstellers kann leicht abweichen, miss deinen also vor dem Drucken nach.
+
+Weil der Körper massiv ist, schneidet er eine saubere Tasche aus, sobald du ihn auf {{ui:inspector.hole}} stellst und über {{ui:editor.tool.group}} mit deinem Teil verbindest. {{ui:fan.clearance}} gibt auf jeder Seite von Körper und Luftöffnungen Platz dazu — 0,2 bis 0,5 mm für ein gedrucktes Teil —, während die Schraubenlöcher ihren Durchmesser und ihren Platz behalten. Mit {{ui:fan.inletReach}} führst du den Einlass nach oben durch eine Wand, mit {{ui:fan.outletReach}} den Auslass vorn aus der Düse eines Radiallüfters oder nach unten aus der Unterseite eines Axiallüfters, und mit {{ui:fan.screwReach}} die Schraubenlöcher zu beiden Seiten durch die Wand — jeweils etwas mehr, als die Wand dick ist. Bei 0 bleiben sie auf den Lüfter gezeichnet. Jede Änderung baut den Lüfter an derselben Stelle neu.
 
 ## Stufen- und Senkbohrung
 
